@@ -1,0 +1,35 @@
+# Configuration for `cargo deny check`. Run by ci/check.sh.
+
+[graph]
+all-features = true
+# What the apps are built for. macOS waits for the Apple silicon check.
+targets = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"]
+
+[advisories]
+yanked = "deny"
+
+[licenses]
+# Extend this list only with a matching entry in DEPENDENCIES.md.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "Unicode-3.0",
+    "Zlib",
+    # Tauri reads HTML and CSS with Mozilla's libraries. The licence covers
+    # those files alone, which the apps use unchanged.
+    "MPL-2.0",
+]
+unused-allowed-license = "allow"
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+# The node's crates will come from its own repository, and from no other.
+unknown-git = "deny"
+allow-git = ["https://github.com/Th3farm3r/scarecrow"]

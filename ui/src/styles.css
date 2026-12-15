@@ -1,0 +1,57 @@
+@import "./fonts.css";
+@import "./tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Two rings. Straw alone is too faint on the light theme's ground, and the ink
+   ring beside it shows on both. */
+:focus-visible {
+  outline: 3px solid var(--straw);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.test-network {
+  display: inline-block;
+  border: 1.5px solid var(--line);
+  border-radius: 99px;
+  padding: 1px 9px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: it must win over every component. */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: it must win over every component. */
+    transition: none !important;
+  }
+}

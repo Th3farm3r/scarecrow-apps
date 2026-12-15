@@ -1,0 +1,16 @@
+[workspace]
+members = ["barn/indexer", "wallet/src-tauri"]
+resolver = "3"
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Th3farm3r/scarecrow-apps"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+strip = true

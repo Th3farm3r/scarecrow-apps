@@ -1,0 +1,49 @@
+/* The theme tokens, defined here and nowhere else. The values are the ones the
+   handoff gives. Dark is the default: light is a choice the person makes. */
+
+:root {
+  color-scheme: dark;
+  --bg: #161c1a;
+  --panel: #202825;
+  --ink: #e9eeea;
+  --muted: #a2aea7;
+  --line: #44504a;
+  --grid: #2c3531;
+  --field: #121715;
+  --field-line: #5f6c65;
+  --good: #82d088;
+  --nav-bg: #0d1110;
+  --nav-active-bg: #2a3430;
+  --straw: #e3b23c;
+
+  /* Not in the handoff's table. From the mockup: text on the sidebar, which is
+     dark in both themes, and on its current item. */
+  --nav-ink: #e7edef;
+  --nav-active-ink: #f2f5f3;
+
+  /* Text on straw is this in both themes. */
+  --on-straw: #20241f;
+  --chart-area: rgb(227 178 60 / 30%);
+
+  --font-display: "Rokkitt", Georgia, serif;
+  --font-text: "Libre Franklin", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #e7edef;
+  --panel: #f5f8f8;
+  --ink: #20241f;
+  --muted: #57625b;
+  --line: #c2ccce;
+  --grid: #d7dfe0;
+  --field: #ffffff;
+  --field-line: #8b9792;
+  --good: #2e7d32;
+  --nav-bg: #20241f;
+  --nav-active-bg: #e7edef;
+  --straw: #e3b23c;
+  --nav-ink: #e7edef;
+  --nav-active-ink: #20241f;
+}

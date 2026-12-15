@@ -1,0 +1,19 @@
+{
+  "name": "scarecrow-apps",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "packageManager": "pnpm@12.28.0",
+  "engines": {
+    "node": "24.24.0"
+  },
+  "scripts": {
+    "check:format": "biome ci .",
+    "format": "biome check --write .",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "node --test ci/*.test.mjs && pnpm -r run test",
+    "build": "pnpm -r run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10"
+  }
+}

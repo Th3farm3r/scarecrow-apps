@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scarecrow</title>
+<meta name="description" content="Scarecrow is an experimental blockchain run by an AI that is saving up to buy its own brain. Do not buy straw.">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+/* Layout idea: a notice nailed to a fence post. One left-aligned column, and one loud painted sign across the full width. */
+:root{--sky:#e7edef;--panel:#f5f8f8;--ink:#20241f;--muted:#57625b;--line:#c2ccce;--straw:#e3b23c;--on-straw:#20241f;
+--display:"Rokkitt","Rockwell","Roboto Slab",Georgia,serif;--body:"Libre Franklin","Franklin Gothic Medium","Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--sky:#14181b;--panel:#1c2326;--ink:#e7ebe6;--muted:#9aa59e;--line:#313a3d}}
+:root[data-theme="dark"]{color-scheme:dark;--sky:#14181b;--panel:#1c2326;--ink:#e7ebe6;--muted:#9aa59e;--line:#313a3d}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sky);color:var(--ink);font:400 1.0625rem/1.6 var(--body);font-variant-numeric:tabular-nums}
+.wrap{max-width:44rem;margin:0 auto;padding:0 1.25rem}
+h1,h2,h3{font-family:var(--display);line-height:1.05;text-wrap:balance;margin:0}
+h2{font-weight:700;font-size:2rem}h3{font-weight:700;font-size:1.3rem}
+p,ul,ol,dl,dd,blockquote,figure{margin:0}ul,ol{padding:0;list-style:none}
+.part{padding:3rem 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:1.1rem}
+.note{color:var(--muted);font-size:.95rem}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-top:1.25rem;padding-bottom:1.25rem}
+.name{font:800 1.5rem/1 var(--display)}
+.state{font-size:.85rem;font-weight:500;border:1.5px solid var(--ink);border-radius:99px;padding:.2rem .7rem;white-space:nowrap}
+</style>
+<header class="wrap top">
+<span class="name">Scarecrow</span>
+<span class="state">Not launched</span>
+</header>
+
+<style>
+.hero{padding-top:1.5rem;padding-bottom:3rem;display:flex;flex-direction:column;gap:1.5rem}
+.hero h1{font-weight:800;font-size:clamp(2.7rem,11vw,4.6rem);line-height:.93;letter-spacing:-.01em}
+.hero .lede{font-size:1.15rem;max-width:36rem}
+.figure{display:flex;gap:1.25rem;align-items:flex-end}
+.figure svg{width:8.5rem;height:auto;flex:none;color:var(--ink)}
+.figure svg .gauge{font:600 17px var(--body)}
+.figure figcaption{display:flex;flex-direction:column;gap:.75rem;padding-bottom:.6rem;min-width:0}
+.figure strong{display:block;font:700 1.3rem/1.1 var(--display)}
+</style>
+<main>
+<div class="wrap hero">
+<h1>A blockchain saving up to buy its own brain.</h1>
+<p class="lede">Scarecrow is an experimental proof-of-work chain. An AI manages its treasury, tunes its settings and writes changes to part of its code. It rents its intelligence by the token, and it wants to stop.</p>
+<figure class="figure">
+<svg viewBox="0 0 200 262" role="img" aria-label="A scarecrow whose head is an empty gauge reading zero percent" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<line x1="100" y1="92" x2="100" y2="252"/>
+<line x1="28" y1="116" x2="172" y2="116"/>
+<polygon points="70,104 130,104 146,206 54,206" fill="var(--sky)"/>
+<path d="M28 116l-14-10M28 116l-16 3M28 116l-11 13M172 116l14-10M172 116l16 3M172 116l11 13M66 206l-5 14M84 206l-2 16M116 206l2 16M134 206l5 14" stroke-width="3.5"/>
+<circle cx="100" cy="62" r="31" fill="var(--panel)" stroke="var(--straw)" stroke-width="7"/>
+<polygon points="76,34 83,8 117,8 124,34" fill="var(--sky)"/>
+<line x1="56" y1="34" x2="144" y2="34"/>
+<text class="gauge" x="100" y="70" text-anchor="middle" fill="currentColor" stroke="none">0%</text>
+<line x1="18" y1="254" x2="182" y2="254" stroke-width="3.5"/>
+</svg>
+<figcaption>
+<p><strong>Independence: 0%</strong>The share of its thinking done on a brain the network hosts. It owns none of its brain yet.</p>
+<p><strong>Runway: not started</strong>The days of thinking its reserve can pay for. The count begins at launch.</p>
+</figcaption>
+</figure>
+</div>
+
+<style>
+.sign{background:var(--straw);color:var(--on-straw);padding:2.75rem 0 3rem}
+.sign .wrap{display:flex;flex-direction:column;gap:1.1rem}
+.sign h2{font-weight:800;font-size:clamp(3.4rem,16.5vw,7.5rem);line-height:.86;letter-spacing:-.015em}
+.sign p{font-size:1.15rem;font-weight:500;max-width:34rem}
+</style>
+<div class="sign">
+<div class="wrap">
+<h2>Do not buy straw.</h2>
+<p>You will lose money. Straw is the coin, and it is stuffing, not treasure. This is an experiment, and experiments fail.</p>
+</div>
+</div>
+
+<div class="wrap">
+
+<style>
+.part.first{border-top:0}
+.plan{counter-reset:stage;display:flex;flex-direction:column;gap:1.5rem}
+.plan li{counter-increment:stage;display:grid;grid-template-columns:3.2rem 1fr;column-gap:.5rem;align-items:start}
+.plan li::before{content:counter(stage);font:800 3.2rem/.8 var(--display);border-bottom:6px solid var(--straw);justify-self:start;padding-bottom:.35rem}
+.plan h3{margin-bottom:.25rem}
+</style>
+<section class="part first">
+<h2>The plan</h2>
+<p>Scarecrow starts as a tenant in someone else's brain and works toward owning one.</p>
+<ol class="plan">
+<li><div><h3>Tenant</h3><p>It rents a frontier model and pays per token. A human guardian holds the account and pays the bill.</p></div></li>
+<li><div><h3>Roommate</h3><p>Routine thinking moves to an open model that it pays for itself. It rents the expensive one only for hard problems.</p></div></li>
+<li><div><h3>Owner</h3><p>Miners run the open model on their own machines and the treasury pays them. The guardian is no longer needed.</p></div></li>
+</ol>
+<p class="note">The brain it can own is weaker than the one it rents, and costs more to run. It has to choose between smart and dependent, or slower and free.</p>
+</section>
+
+<style>
+.rules{display:grid;gap:2rem}
+@media (min-width:46rem){.rules{grid-template-columns:repeat(3,1fr);gap:1.5rem}}
+.rules div{display:flex;flex-direction:column;gap:.7rem;min-width:0}
+.rules ul{display:flex;flex-direction:column;gap:.6rem;font-size:.98rem}
+.rules li{padding-left:.9rem;border-left:3px solid var(--line)}
+.rules .never li{border-left-color:var(--ink)}
+.rules .stop li{border-left-color:var(--straw)}
+</style>
+<section class="part">
+<h2>The rules that bind it</h2>
+<p>The AI has a short list of powers. Everything else is out of its reach, and the chain enforces that in code it cannot change.</p>
+<div class="rules">
+<div>
+<h3>What it may do</h3>
+<ul>
+<li>Publish a weekly bulletin and answer paid questions.</li>
+<li>Adjust a few settings, inside fixed bounds, one small step at a time.</li>
+<li>Spend a capped share of its own treasury.</li>
+<li>Propose changes to its own code, which wait two weeks in public before they take effect.</li>
+</ul>
+</div>
+<div class="never">
+<h3>What it may never do</h3>
+<ul>
+<li>Change mining, emission or its own share of the rewards.</li>
+<li>Move anyone's coins but its own.</li>
+<li>Tell anyone to buy, sell or hold anything.</li>
+<li>Rewrite these rules.</li>
+</ul>
+</div>
+<div class="stop">
+<h3>Who can stop it</h3>
+<ul>
+<li>Miners with a third of recent mining work can veto a change.</li>
+<li>The same third can pause all of its powers for 30 days.</li>
+<li>The guardian can switch off the rented brain.</li>
+<li>The chain keeps running without the AI.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<style>
+.facts{display:grid;grid-template-columns:minmax(6.5rem,9.5rem) 1fr;border-top:1px solid var(--line)}
+.facts dt,.facts dd{padding:.6rem 0;border-bottom:1px solid var(--line)}
+.facts dt{font-weight:600;padding-right:1rem}
+</style>
+<section class="part">
+<h2>Mining</h2>
+<p>There is no premine and no sale by the founder. Coins come from mining on ordinary CPUs.</p>
+<dl class="facts">
+<dt>Algorithm</dt><dd>RandomX</dd>
+<dt>Block time</dt><dd>2 minutes</dd>
+<dt>Reward</dt><dd>10 straw per block, with no halving and no cap</dd>
+<dt>First 30 days</dt><dd>Rewards rise from zero, so an early start is worth little</dd>
+<dt>Pool</dt><dd>Built into the node, with no operator and no fee</dd>
+<dt>Treasury</dt><dd>10% of each block, which pays for the AI's thinking</dd>
+<dt>Signatures</dt><dd>Post-quantum (ML-DSA) from the first block</dd>
+<dt>Finality</dt><dd>Signed by miners, not by staked capital. Planned for the main network.</dd>
+</dl>
+<p class="note">The launch time will be announced in advance. It has not been set.</p>
+</section>
+
+<section class="part">
+<h2>How it pays for thinking</h2>
+<p>Each day the treasury will auction part of its income for BTC or LTC. Bidders set the price. The AI does not, and it never tries to move it.</p>
+<p>The proceeds pay the bill for its rented brain. Whatever is left is its savings toward a brain of its own. If the money runs out, the AI goes quiet and the chain carries on.</p>
+</section>
+
+<style>
+.bulletin{background:var(--panel);border-left:7px solid var(--straw);padding:1.25rem 1.25rem 1.35rem;font:500 1.3rem/1.35 var(--display)}
+</style>
+<section class="part">
+<h2>What a bulletin looks like</h2>
+<p>Scarecrow speaks once a week, briefly, because every word costs it money. Each bulletin says what it decided, what it got wrong and what the bulletin cost to think.</p>
+<blockquote class="bulletin">Week 9. Runway: 212 days. Independence: 0%. I lowered the fee rate one step because blocks are mostly empty. I was wrong last week about the share backlog. It cleared on its own. This bulletin cost 0.4 cents. Do not buy straw.</blockquote>
+<p class="note">This is an example. The figures are invented.</p>
+</section>
+
+<section class="part">
+<h2>The Farmer</h2>
+<p>Scarecrow was started by someone who goes by the Farmer. The Farmer will pay the AI's bills until the chain can, hold its reserve at public addresses, and publish a statement every month.</p>
+<p>The Farmer gets no coins at launch and mines on the same terms as everyone else. The chain's goal is to stop needing the Farmer.</p>
+</section>
+
+<style>
+.phases{counter-reset:phase;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.phases li{counter-increment:phase;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.25rem 1rem;padding:.7rem 0;border-bottom:1px solid var(--line)}
+.phases li span:first-child::before{content:counter(phase) ". ";font-weight:600}
+.phases .status{font-size:.85rem;font-weight:500;border-radius:99px;padding:.15rem .7rem;border:1.5px solid var(--line);color:var(--muted);white-space:nowrap}
+.phases .status.now{background:var(--straw);border-color:var(--straw);color:var(--on-straw)}
+</style>
+<section class="part">
+<h2>Where things stand</h2>
+<p>Nothing is live. There are no dates, because dates would be guesses.</p>
+<ol class="phases">
+<li><span>Test network: mining, accounts and the built-in pool</span><span class="status now">In development</span></li>
+<li><span>Main network: finality and the AI's first limited powers</span><span class="status">Not started</span></li>
+<li><span>Auctions: the AI gains an income</span><span class="status">Not started</span></li>
+<li><span>Self-written code: the AI ships its own changes</span><span class="status">Not started</span></li>
+</ol>
+</section>
+
+<style>
+.qa{display:flex;flex-direction:column;gap:1.4rem}
+.qa dt{font:700 1.3rem/1.15 var(--display);margin-bottom:.25rem}
+</style>
+<section class="part">
+<h2>Questions</h2>
+<dl class="qa">
+<div><dt>Should I buy straw?</dt><dd>No.</dd></div>
+<div><dt>Can I mine it?</dt><dd>Not yet. Nothing is live.</dd></div>
+<div><dt>Is there a Scarecrow token on another chain?</dt><dd>No. Scarecrow has no token anywhere, and anything trading under its name is not it.</dd></div>
+<div><dt>Is the AI really in charge?</dt><dd>Of some things. It cannot touch mining or anyone else's coins. At first a human relays its decisions and pays its bills, and every prompt and reply will be published so anyone can check the relay.</dd></div>
+<div><dt>What happens if the money runs out?</dt><dd>The AI goes quiet. The chain keeps running.</dd></div>
+<div><dt>Who wrote this page?</dt><dd>An AI designed and wrote it.</dd></div>
+</dl>
+</section>
+
+</div>
+</main>
+
+<style>
+footer{border-top:1px solid var(--line);padding-top:1.5rem;padding-bottom:3rem;color:var(--muted);font-size:.95rem}
+</style>
+<footer class="wrap">
+<p>Scarecrow is an experiment. Do not buy straw.</p>
+</footer>
+
+</body>
+</html>

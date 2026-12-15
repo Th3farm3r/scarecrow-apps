@@ -1,0 +1,55 @@
+#!/bin/sh
+# Every check of this repository. CI runs the same script.
+#
+# Needs: the Rust toolchain of rust-toolchain.toml, the Node.js of .nvmrc with
+# corepack, cargo-deny, cargo-audit, and on Linux the libraries Tauri names
+# (webkit2gtk 4.1, gtk 3, librsvg).
+set -eu
+cd "$(dirname "$0")/.."
+
+# Next.js reports on builds to its maker unless told not to.
+export NEXT_TELEMETRY_DISABLED=1
+export CI=1
+
+step() { printf '\n== %s\n' "$1"; }
+
+step "Versions"
+[ "$(node --version)" = "v$(cat .nvmrc)" ] || {
+    echo "Node.js $(cat .nvmrc) is needed, and this is $(node --version)"
+    exit 1
+}
+pnpm install --frozen-lockfile
+
+step "Format and lints: TypeScript, styles, JSON"
+pnpm check:format
+
+step "Types"
+pnpm typecheck
+
+step "Builds: the Barn's site and the wallet's interface"
+pnpm build
+
+step "Tests: scripts, tokens, the built site, the wallet's policy"
+pnpm test
+
+step "No third parties in what was built"
+node ci/third-parties.mjs wallet/dist barn/web/.next/static barn/web/.next/server/app
+
+step "Rust: format, lints, tests"
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+
+step "Anonymity"
+ci/check-anonymity.sh
+
+step "Licences and sources"
+cargo deny check bans licenses sources
+pnpm -r licenses list --json | node ci/js-licences.mjs
+
+step "Advisories"
+cargo deny check advisories
+cargo audit
+pnpm audit
+
+printf '\nAll checks passed.\n'

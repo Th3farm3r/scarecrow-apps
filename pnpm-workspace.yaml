@@ -1,0 +1,25 @@
+packages:
+  - ui
+  - barn/web
+  - wallet
+
+engineStrict: true
+savePrefix: ""
+updateNotifier: false
+
+# A version must have been public for 7 days before it is taken, so that a
+# hijacked package has time to be found. Security fixes are the exception:
+# name the exact version, and take the line out once it is 7 days old.
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  # 2026-12-15: five high-severity advisories are fixed in this version.
+  - next@16.5.2
+  - "@next/*@16.5.2"
+
+# Image resizing. The Barn serves no images that need it, and its library is
+# under the LGPL.
+overrides:
+  "sharp:optional": "-"
+
+# No package may run a script when it is installed, except those named here.
+strictDepBuilds: true

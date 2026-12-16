@@ -29,7 +29,10 @@ pnpm typecheck
 step "Builds: the Barn's site and the wallet's interface"
 pnpm build
 
-step "Tests: scripts, tokens, the built site, the wallet's policy"
+step "Tests: scripts, tokens, the Barn's site, the wallet's policy"
+# The site's tests run a local network, the indexer and a browser.
+cargo build --locked -p barn-indexer --bins --examples
+pnpm --filter @scarecrow/barn-web exec playwright-core install --only-shell chromium
 pnpm test
 
 step "No third parties in what was built"

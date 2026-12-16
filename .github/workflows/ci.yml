@@ -27,5 +27,9 @@ jobs:
           corepack enable pnpm
       - name: Install cargo-deny and cargo-audit
         run: cargo install --locked cargo-deny cargo-audit
+      - name: Install what the tests' browser needs
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @scarecrow/barn-web exec playwright-core install-deps chromium
       - name: Run all checks
         run: ci/check.sh

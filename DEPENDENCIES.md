@@ -6,16 +6,17 @@ when it is installed (`pnpm-workspace.yaml`).
 
 ## Tools
 
-| Tool                        | Version      | Why                                                                                     |
-| --------------------------- | ------------ | --------------------------------------------------------------------------------------- |
-| Rust                        | 1.100.1      | The node's toolchain                                                                    |
-| Node.js                     | 24.24.0      | The long-term support line                                                              |
-| pnpm                        | 12.28.0      | Named in the specification                                                              |
-| TypeScript                  | 6.0.3        | See Q7 in DECISIONS.md                                                                  |
-| Biome                       | 2.6.10       | Formatter and linter in one program with no dependencies, accessibility rules included. |
-| Vitest                      | 5.1.2        | Tests of TypeScript code. Other tests use the runner built into Node.js.                |
-| Vite, with its React plugin | 8.4.2, 6.3.1 | Builds the wallet's interface, as Tauri's own template does                             |
-| cargo-deny, cargo-audit     | current      | Licences, sources and advisories                                                        |
+| Tool                        | Version      | Why                                                                                      |
+| --------------------------- | ------------ | ---------------------------------------------------------------------------------------- |
+| Rust                        | 1.100.1      | The node's toolchain                                                                     |
+| Node.js                     | 24.24.0      | The long-term support line                                                               |
+| pnpm                        | 12.28.0      | Named in the specification                                                               |
+| TypeScript                  | 6.0.3        | See Q7 in DECISIONS.md                                                                   |
+| Biome                       | 2.6.10       | Formatter and linter in one program with no dependencies, accessibility rules included.  |
+| Vitest                      | 5.1.2        | Tests of TypeScript code. Other tests use the runner built into Node.js.                 |
+| Vite, with its React plugin | 8.4.2, 6.3.1 | Builds the wallet's interface, as Tauri's own template does                              |
+| playwright-core             | 1.65.2       | Opens the built site in Chromium for the tests. It names the exact build of the browser. |
+| cargo-deny, cargo-audit     | current      | Licences, sources and advisories                                                         |
 
 ## Libraries
 

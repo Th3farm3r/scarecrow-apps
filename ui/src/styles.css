@@ -45,6 +45,60 @@ h3 {
   white-space: nowrap;
 }
 
+/* An ID or address. The full value is a sibling of what is hovered or focused,
+   and it can be selected. */
+.id {
+  anchor-name: --id;
+  anchor-scope: --id;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.93em;
+  white-space: nowrap;
+}
+
+.id-copy {
+  border: 1px solid var(--field-line);
+  border-radius: 4px;
+  padding: 0 5px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 11px var(--font-text);
+  cursor: pointer;
+}
+
+.id-copy:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.id-full {
+  /* Fixed, so that no table cuts it off and it never widens the page. The
+     browser keeps it beside the short form and inside the window. One that
+     does not know anchors leaves it where it would stand in the text. */
+  position: fixed;
+  z-index: 2;
+  position-anchor: --id;
+  position-area: bottom span-all;
+  position-try-fallbacks: flip-block;
+  display: none;
+  width: max-content;
+  max-width: min(34rem, 80vw);
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  padding: 6px 9px;
+  background: var(--field);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.id:hover .id-full,
+.id:focus-within .id-full {
+  display: block;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

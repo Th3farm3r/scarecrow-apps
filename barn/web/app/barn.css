@@ -1,0 +1,459 @@
+/* The Barn: a clear public record. Cards on the ground, one loud element on a
+   page, and everything around it quiet. */
+
+a {
+  color: inherit;
+  text-decoration-color: var(--field-line);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-color: currentcolor;
+}
+
+p,
+dl,
+dd,
+ol {
+  margin: 0;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.93em;
+  overflow-wrap: anywhere;
+}
+
+.wide {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+}
+
+.skip:focus {
+  z-index: 3;
+  top: 8px;
+  left: 8px;
+  padding: 6px 12px;
+  background: var(--field);
+}
+
+/* The bar at the top is dark in both themes, like the wallet's sidebar. */
+.top {
+  background: var(--nav-bg);
+  color: var(--nav-ink);
+}
+
+.top .wide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.top .name {
+  font: 800 1.6rem / 1 var(--font-display);
+  text-decoration: none;
+}
+
+.top .test-network {
+  border-color: var(--nav-ink);
+  color: var(--nav-ink);
+}
+
+.top nav {
+  display: flex;
+  gap: 16px;
+}
+
+.top search {
+  flex: 1 1 18rem;
+}
+
+.top form {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.top input {
+  flex: 0 1 22rem;
+  min-width: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  padding: 7px 10px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+}
+
+.top form button,
+.theme {
+  border: 1px solid currentcolor;
+  border-radius: 6px;
+  padding: 6px 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.banner {
+  border-bottom: 1px solid var(--line);
+  border-left: 8px solid var(--straw);
+  background: var(--panel);
+}
+
+.banner p {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 10px 20px;
+}
+
+.banner-alert {
+  border-left: 0;
+  background: var(--straw);
+  color: var(--on-straw);
+  font-weight: 500;
+}
+
+.content {
+  padding-top: 26px;
+  padding-bottom: 48px;
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.title {
+  display: grid;
+  gap: 6px;
+}
+
+h1 {
+  font-size: 2.1rem;
+}
+
+.home h1 {
+  display: grid;
+  gap: 4px;
+}
+
+.over {
+  color: var(--muted);
+  font: 600 0.95rem var(--font-text);
+}
+
+.height {
+  color: var(--ink);
+  font-size: clamp(3.4rem, 10vw, 5.4rem);
+  font-weight: 800;
+  line-height: 0.95;
+  text-decoration-color: var(--straw);
+  text-decoration-thickness: 5px;
+  text-underline-offset: 8px;
+}
+
+.home p {
+  margin-top: 12px;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px 20px 20px;
+  background: var(--panel);
+}
+
+.panel h2 {
+  font-size: 1.3rem;
+}
+
+.muted,
+.note {
+  color: var(--muted);
+}
+
+.note {
+  max-width: 46rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 14px 24px;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+
+.facts dd {
+  font-weight: 500;
+}
+
+.facts code {
+  font-weight: 400;
+}
+
+.straw {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  color: var(--muted);
+  font-size: 0.87rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+th,
+td {
+  border-bottom: 1px solid var(--grid);
+  padding: 8px 16px 8px 0;
+  white-space: nowrap;
+}
+
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+
+.number {
+  text-align: right;
+}
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.share {
+  display: grid;
+  min-width: 4.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 9px;
+  text-decoration: none;
+}
+
+.share:hover {
+  border-color: var(--ink);
+}
+
+.share-name,
+.uncles {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.share.is-block {
+  border-color: var(--straw);
+  background: var(--straw);
+  color: var(--on-straw);
+}
+
+.is-block .share-name,
+.is-block .uncles {
+  color: var(--on-straw);
+}
+
+.share[aria-current] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.pages,
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.pages:empty {
+  display: none;
+}
+
+.filters [aria-current] {
+  font-weight: 600;
+  text-decoration-color: var(--straw);
+  text-decoration-thickness: 3px;
+}
+
+.part {
+  display: block;
+  width: min(12rem, 24vw);
+  height: 10px;
+  border-radius: 4px;
+  background: var(--grid);
+}
+
+.part span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 4px;
+  background: var(--ink);
+}
+
+.standing {
+  display: grid;
+  gap: 6px;
+  max-width: 50rem;
+  border-left: 5px solid var(--field-line);
+  padding-left: 14px;
+}
+
+.standing-warning,
+.standing-alert {
+  border-left-color: var(--straw);
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  min-width: 42rem;
+  height: auto;
+}
+
+.chart .grid {
+  stroke: var(--grid);
+}
+
+.chart text {
+  fill: var(--muted);
+  font: 13px var(--font-text);
+}
+
+.chart .area {
+  fill: var(--chart-area);
+}
+
+.chart .line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.chart .bar {
+  fill: var(--straw);
+  stroke: var(--ink);
+}
+
+.tip rect {
+  fill: var(--field);
+  stroke: var(--field-line);
+}
+
+/* What a place on a chart says shows while it is pointed at. */
+.place > rect:first-child {
+  fill: transparent;
+}
+
+.place > line {
+  stroke: var(--muted);
+}
+
+.place > circle {
+  fill: var(--ink);
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+
+.place > line,
+.place > circle,
+.tip {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.place:hover > line,
+.place:hover > circle,
+.place:hover > .tip {
+  visibility: visible;
+}
+
+.chart .tip-value {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+details[open] > summary {
+  margin-bottom: 12px;
+}
+
+.foot {
+  border-top: 1px solid var(--line);
+  padding: 22px 0 34px;
+  color: var(--muted);
+}
+
+.foot .wide {
+  display: grid;
+  gap: 6px;
+}
+
+.do-not {
+  color: var(--ink);
+  font: 700 1.5rem / 1.1 var(--font-display);
+}
+
+.foot-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.live::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--good);
+}
+
+/* The button does nothing without a script, so it is not there without one. */
+:root:not([data-script]) .theme,
+:root:not([data-script]) .id-copy,
+:root[data-theme="light"] .to-light,
+:root:not([data-theme="light"]) .to-dark {
+  display: none;
+}

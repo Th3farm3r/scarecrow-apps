@@ -142,3 +142,43 @@ The thresholds are to be in one place in the indexer's configuration. Default:
 `barn/indexer/warnings.json`, which is built in, and `--warnings <file>` reads
 another file of the same form. With other thresholds the indexer judges the
 whole history again when it starts, so the history always fits them.
+
+### Q17. How much the API and the event stream give one address (A3, 2026-12-16)
+
+The page asks for a rate limit per IP address and names none. Default: 120
+requests a minute, and as many at once after a pause. An IPv6 address counts as
+its whole /64, which one person usually has. The answer past the limit is 429
+with `Retry-After`. One address may keep 10 event streams open, and the Barn
+2,000 in all. Pages have no such limit in the Barn itself: nginx allows 20
+requests a second there.
+
+### Q18. What the API's fields are called (A3, 2026-12-16)
+
+Default: as in the node's own RPC where the same thing is meant, with amounts
+as strings of wisps, so that no program rounds them. Times are Unix seconds.
+
+### Q19. The estimated hashrate (A3, 2026-12-16)
+
+Default: the work of the shares of the last hour, divided by the hour. The
+hashrate warnings measure it in the same way, so the two never disagree.
+
+### Q20. When the node does not answer (A3, 2026-12-16)
+
+Balances, difficulties and the payout window come from the node. Default: if it
+is away, the pages still show the Barn's records and say what they cannot know.
+They never put a sum of their own in its place.
+
+### Q21. One thing is kept in the browser (A3, 2026-12-16)
+
+The Barn has no cookies. Default: the choice of the light theme stays in the
+browser's `localStorage`. It is never sent to the server.
+
+### Q22. The banner names the strongest warning only (A3, 2026-12-16)
+
+Two causes can stand at once. Default: the banner shows the stronger one and
+links to The field, which shows both.
+
+### Q23. No access log (A3, 2026-12-16)
+
+The page does not name logs. Default: the Barn's nginx site keeps none, so no
+list of who looked up which address exists on the server. Errors are logged.

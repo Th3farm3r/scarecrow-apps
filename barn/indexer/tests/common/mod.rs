@@ -100,12 +100,21 @@ pub static PEOPLE: LazyLock<[Person; 4]> = LazyLock::new(|| [1, 2, 3, 4].map(Per
 
 // ---- Small tools ----
 
+/// Where the folders are. Cargo gives tests a place for this. The program
+/// `local_network` is no test to Cargo, and has one of its own.
+pub fn place() -> PathBuf {
+    option_env!("CARGO_TARGET_TMPDIR").map_or_else(
+        || std::env::temp_dir().join(format!("local-network-{}", std::process::id())),
+        PathBuf::from,
+    )
+}
+
 /// A folder of its own for a test, removed at the end.
 pub struct Folder(pub PathBuf);
 
 impl Folder {
     pub fn new(name: &str) -> Folder {
-        let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+        let path = place().join(name);
         let _ = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(&path).unwrap();
         Folder(path)

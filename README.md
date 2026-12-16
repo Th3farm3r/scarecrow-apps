@@ -14,8 +14,8 @@ its coins have no value.
 
 ## Status
 
-The Barn's indexer works (milestone A2). The Barn's site and the wallet build,
-and show an empty page so far.
+The Barn works on a local network: its indexer (milestone A2) and its site
+(milestone A3). The wallet builds, and shows an empty page so far.
 
 ## Building
 
@@ -51,6 +51,44 @@ holds their thresholds, and `--warnings <file>` takes others.
 
 Its tests run networks of real nodes on
 127.0.0.1, with a stand-in for RandomX, and take some minutes.
+
+## The Barn's site
+
+It reads the indexer's database and asks the same node for balances:
+
+```
+pnpm --filter @scarecrow/barn-web build
+BARN_DATABASE="$PWD/barn.db" BARN_NODE=http://127.0.0.1:28282 \
+    HOSTNAME=127.0.0.1 PORT=28300 \
+    node barn/web/.next/standalone/barn/web/server.js
+```
+
+`BARN_URL` is its public address, for the sitemap. The pages need no
+JavaScript: with it, they follow the chain by themselves.
+
+The same data is at `/api`, read-only:
+
+| Path                      | Gives                                                                             |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `/api/status`             | Height, difficulties, hashrate, the newest blocks and shares, the current warning |
+| `/api/blocks?below=`      | Blocks, newest first                                                              |
+| `/api/block/<height, ID>` | A block with its transactions and payouts                                         |
+| `/api/share/<ID>`         | A share with its uncles                                                           |
+| `/api/transaction/<ID>`   | A transaction, in a block or waiting                                              |
+| `/api/address/<address>`  | Balance, locks, activity. `?page=`, and `?show=transfers`, `payouts` or `unlocks` |
+| `/api/field`              | Each miner's part of the payout window, and the largest over time                 |
+| `/api/treasury`           | Balance and daily income                                                          |
+| `/api/warnings`           | The hashrate warnings that stand, all so far, and the deep reorganizations        |
+| `/api/search?q=`          | The path of the page that shows it                                                |
+| `/api/events`             | Server-sent events: `share`, `block`, `warning`, `reorganization`                 |
+
+Amounts are strings of wisps, 100,000,000 to a straw. One address may ask 120
+times a minute.
+
+Its tests start a local network, the indexer and the built site, and open it in
+Chromium, which `pnpm --filter @scarecrow/barn-web exec playwright-core install
+--only-shell chromium` fetches. [barn/deploy](barn/deploy/README.md) says how to
+put the Barn online.
 
 ## Rules
 

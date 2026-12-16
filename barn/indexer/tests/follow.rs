@@ -102,7 +102,7 @@ fn the_view_matches_the_node_after_every_event() {
 /// what the node says.
 #[test]
 fn after_200_blocks_every_sum_equals_get_account() {
-    let net = Net::new();
+    let net = Net::at_genesis();
     let address = net.serve(0);
     let folder = Folder::new("sums");
     let mut indexer = Indexer::new(&net, address, folder.file("barn.db"));
@@ -182,11 +182,11 @@ fn release_heights(indexer: &Indexer) -> Vec<i64> {
 fn a_node_that_starts_anew_is_no_reorganization() {
     let folder = Folder::new("anew");
     let path = folder.file("barn.db");
-    let before = Net::new();
+    let before = Net::at_genesis();
     before.mine_blocks(0, &PEOPLE[0], 6, &[]);
     Indexer::new(&before, before.serve(0), path.clone()).catch_up(&before);
 
-    let after = Net::new();
+    let after = Net::at_genesis();
     after.mine_blocks(0, &PEOPLE[1], 2, &[]);
     Indexer::new(&after, after.serve(0), path.clone()).catch_up(&after);
     assert_same_chain(&after, &path, 0);

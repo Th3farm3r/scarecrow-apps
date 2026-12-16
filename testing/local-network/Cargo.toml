@@ -1,0 +1,20 @@
+[package]
+name = "local-network"
+description = "A network of real nodes on one machine, for the tests of the apps"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+sc-chain = { workspace = true }
+sc-crypto = { workspace = true }
+sc-net = { workspace = true }
+sc-node = { workspace = true }
+sc-pow = { workspace = true }
+sc-primitives = { workspace = true }
+tokio = { workspace = true, features = ["rt-multi-thread"] }

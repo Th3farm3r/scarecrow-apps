@@ -182,3 +182,80 @@ links to The field, which shows both.
 
 The page does not name logs. Default: the Barn's nginx site keeps none, so no
 list of who looked up which address exists on the server. Errors are logged.
+
+### Q24. How the bundled node is started (A4, 2026-12-16)
+
+The page allows Tauri's shell plugin for the sidecar only. Default: no plugin at
+all. The native side starts `scarecrowd` itself, from the folder of the
+wallet's own program, so the interface has no way to start anything.
+
+The node's RPC gets a free port on 127.0.0.1 at each start, so it never meets
+another node's. The node is stopped by ending its process: its database is
+whole after every commit, and a test kills it. If the wallet itself was killed
+and left its node behind, the next start ends that one first, after making sure
+that the process is the node of this folder. A node that ends is started again,
+later each time.
+
+### Q25. One transfer spends from one address (A4, 2026-12-16)
+
+The chain has accounts, so a transfer takes from one address, while the wallet
+shows one balance for all. Default: the first address that holds enough, fee
+included. If none does, the wallet says what the most is. It never sends
+several transfers for one.
+
+### Q26. What is reviewed is what is sent (A4, 2026-12-16)
+
+Default: the native side keeps the transfer that was reviewed, and the command
+to send takes no parameters. Nothing in the interface can change the recipient
+or the amount in between. Locking forgets it.
+
+### Q27. A transfer that is not in a block yet (A4, 2026-12-16)
+
+Default: the wallet keeps it signed, and gives it to the node again if the
+node was restarted or a longer branch replaced its block. If the node refuses
+it, the activity says why, and its straw counts as spendable again.
+
+### Q28. When the wallet locks (A4, 2026-12-16)
+
+After the time in the settings, 15 minutes at first, and when the computer
+slept. No system tells every program in time that it goes to sleep. Default:
+the wallet notices on waking that the clock jumped by more than 30 seconds, and
+locks within 5 seconds. Mining goes on while the wallet is locked, as it needs
+no key.
+
+### Q29. When the miner runs (A4, 2026-12-16)
+
+It needs the node to be synced, at least one peer, the memory, and mains power
+while "pause on battery" is on. Without a peer it would only build a branch of
+its own. A synced node that falls behind for less than a minute counts as
+synced, since it does so whenever another miner finds a block. A miner that
+ends by itself is not started again, and the wallet shows the reason. On the
+person's own node, the wallet stops only the mining that it started.
+
+### Q30. Payouts in the activity (A4, 2026-12-16)
+
+A miner is paid in almost every block. Default: the payouts of one day are one
+entry. Days are in UTC, as the chain's lock periods are.
+
+### Q31. The recovery phrase after the first run (A4, 2026-12-16)
+
+The page says that the phrase is shown once, at creation, and is never stored.
+The wallet's file holds the random bytes behind it, encrypted with the
+passphrase, as in the command-line wallet. Default: Settings can show the
+phrase again, after the passphrase.
+
+### Q32. The node's commit (A4, 2026-12-16)
+
+The wallet's tests found three things in the node: sync slowed by far by shares
+it could not use yet, a search by height that walked the whole chain, and no
+reason given when the port was taken (Q131 to Q133 there). The apps now take
+the node's crates from `7730051`, which has the corrections. None changes a
+rule of the chain.
+
+### Q33. A stand-in for the node in tests (A4, 2026-12-16)
+
+`testing/local-network` holds the local network that the Barn's and the
+wallet's tests share, and a stand-in for `scarecrowd`: the real node with the
+real RPC, and a stand-in for RandomX. So a wallet can sync, mine, be paid and
+send within a test. One more test runs the wallet with the real `scarecrowd`,
+which `wallet/build-node.sh` builds from the commit in `Cargo.toml`.

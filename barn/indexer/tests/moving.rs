@@ -158,7 +158,7 @@ fn index(
 
 #[test]
 fn the_node_can_change_its_chain_at_any_moment() {
-    let net = Net::new();
+    let net = Net::at_genesis();
     let address = net.serve(0);
     let folder = Folder::new("moving");
     // The database of an indexer that looked at this moment, in one file.
@@ -200,7 +200,7 @@ fn the_node_can_change_its_chain_at_any_moment() {
         for blocks_at_once in [1, 2, 3, 500] {
             let mut switch = 0;
             while index(
-                &net.runtime,
+                net.runtime(),
                 from,
                 &result,
                 (first, then, switch),

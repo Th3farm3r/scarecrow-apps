@@ -28,7 +28,25 @@ test("the content policy allows the app's own files and its native side only", (
   });
 });
 
-test("the interface has no permission it does not need yet", () => {
+test("the interface may call the wallet's own commands and hear of changes, no more", () => {
+  const commands = [
+    ...readFileSync(new URL("build.rs", native), "utf8").matchAll(/^ {4}"(\w+)",$/gm),
+  ];
+  assert.ok(commands.length > 20);
+  const allowed = commands.map(([, name]) => `allow-${name.replaceAll("_", "-")}`);
   assert.deepEqual(readdirSync(new URL("capabilities/", native)), ["default.json"]);
-  assert.deepEqual(json("capabilities/default.json").permissions, []);
+  const { permissions, windows, remote } = json("capabilities/default.json");
+  assert.deepEqual(
+    permissions.toSorted(),
+    [...allowed, "core:event:allow-listen", "core:event:allow-unlisten"].toSorted(),
+  );
+  assert.deepEqual(windows, ["main"]);
+  assert.equal(remote, undefined);
+});
+
+test("no plugin reaches files, programs or the network", () => {
+  // The bundled node is started by the native side, not through a plugin that
+  // the interface could use.
+  const manifest = readFileSync(new URL("Cargo.toml", native), "utf8");
+  assert.doesNotMatch(manifest, /tauri-plugin/);
 });

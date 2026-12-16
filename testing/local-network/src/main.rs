@@ -2,7 +2,7 @@
 //! for the tests of the Barn's site and for looking at it.
 //!
 //! ```text
-//! cargo run -p barn-indexer --example local_network -- <transfers|steady>
+//! cargo run -p local-network -- <transfers|steady>
 //! ```
 //!
 //! - `transfers`: three miners who have coins to send.
@@ -21,12 +21,9 @@
 //!
 //! It ends when its input does.
 
-#[path = "../tests/common/mod.rs"]
-mod common;
-
 use std::io::BufRead;
 
-use common::{Folder, HASH_RATE, Net, PEOPLE, Person, place, steady_chain};
+use local_network::{Folder, HASH_RATE, Net, PEOPLE, Person, steady_chain};
 
 fn main() {
     let steady = match std::env::args().nth(1).as_deref() {
@@ -93,6 +90,4 @@ fn main() {
         }
         println!("done");
     }
-    drop(net);
-    let _ = std::fs::remove_dir_all(place());
 }

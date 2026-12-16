@@ -187,7 +187,7 @@ fn it_survives_being_killed_and_losing_its_node() {
 
 #[test]
 fn it_refuses_a_database_it_cannot_go_on_with() {
-    let net = Net::new();
+    let net = Net::at_genesis();
     let address = net.serve(0);
     let folder = Folder::new("refuses");
     let path = folder.file("barn.db");
@@ -220,10 +220,10 @@ fn it_refuses_a_database_it_cannot_go_on_with() {
 
 #[test]
 fn it_follows_a_node_on_its_own_machine_only() {
-    let net = Net::new();
+    let net = Net::at_genesis();
     let wrong = "192.0.2.1:9000".parse().unwrap();
     let answer = net
-        .runtime
+        .runtime()
         .block_on(barn_indexer::node::NodeClient::connect(wrong));
     let Err(error) = answer else {
         panic!("it connected to another machine")

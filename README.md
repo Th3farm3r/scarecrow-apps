@@ -10,12 +10,14 @@ its coins have no value.
 | `barn/indexer/` | The service that follows a node and fills the Barn's database              |
 | `barn/web/`     | The Barn, the public block explorer                                        |
 | `wallet/`       | The Scarecrow wallet: a wallet, a full node and a miner in one desktop app |
+| `testing/`      | A local network of nodes, for the tests of both                            |
 | `site/`         | The project website                                                        |
 
 ## Status
 
 The Barn works on a local network: its indexer (milestone A2) and its site
-(milestone A3). The wallet builds, and shows an empty page so far.
+(milestone A3). The wallet's native side works and is tested (milestone A4).
+Its window shows an empty page so far.
 
 ## Building
 
@@ -89,6 +91,26 @@ Its tests start a local network, the indexer and the built site, and open it in
 Chromium, which `pnpm --filter @scarecrow/barn-web exec playwright-core install
 --only-shell chromium` fetches. [barn/deploy](barn/deploy/README.md) says how to
 put the Barn online.
+
+## The wallet
+
+`wallet/src-tauri` is everything that touches keys, the node and the network:
+
+| File          | Does                                                                  |
+| ------------- | --------------------------------------------------------------------- |
+| `engine.rs`   | Ties the others together: addresses, sending, mining, locking         |
+| `vault.rs`    | The recovery phrase and the keys, in memory only while it is unlocked |
+| `records.rs`  | Addresses, labels and activity in a SQLite database, with no secrets  |
+| `sidecar.rs`  | Starts, watches and ends the bundled node                             |
+| `node.rs`     | Talks to a node's RPC on this computer                                |
+| `commands.rs` | What the interface may ask for. There is nothing else it can reach.   |
+
+The wallet starts the `scarecrowd` beside its own program.
+`wallet/build-node.sh` builds it into `target/node/bin`, from the commit of the
+node's repository that `Cargo.toml` names.
+
+Its tests run whole wallets on a local network. They need
+`cargo build -p local-network` first.
 
 ## Rules
 

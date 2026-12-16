@@ -22,6 +22,9 @@ allow = [
     # Tauri reads HTML and CSS with Mozilla's libraries. The licence covers
     # those files alone, which the apps use unchanged.
     "MPL-2.0",
+    # bip39 and bitcoin_hashes, from the rust-bitcoin project: the recovery
+    # phrase, through the node's wallet crate.
+    "CC0-1.0",
 ]
 unused-allowed-license = "allow"
 

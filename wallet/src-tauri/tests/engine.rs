@@ -1,0 +1,615 @@
+//! The whole native side against a local network: a wallet with its own node
+//! process, which syncs, mines, receives and sends.
+
+mod common;
+
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime};
+
+use common::{
+    OtherNode, addresses_of, free_port, network_mined_by, restart, secret, wait, wallet,
+    wallet_with,
+};
+use local_network::{Folder, Net, PEOPLE};
+use scarecrow_wallet::engine::{Engine, TroubleKind};
+use scarecrow_wallet::node::NodeClient;
+use scarecrow_wallet::records::{Entry, Kind, Records};
+use scarecrow_wallet::settings::{OwnNode, Settings};
+use scarecrow_wallet::status::{NodeState, Pause, Status, WalletState};
+
+const STRAW: u64 = 100_000_000;
+const PHRASE: &str = "legal winner thank year wave sausage worth useful legal winner thank year \
+                      wave sausage worth useful legal winner thank year wave sausage worth title";
+
+fn synced(status: &Status) -> bool {
+    status.node.state == NodeState::Synced && status.node.read_to == Some(status.node.height)
+}
+
+fn spendable(status: &Status) -> u64 {
+    status
+        .balance
+        .as_ref()
+        .map_or(0, |balance| balance.spendable)
+}
+
+async fn create(engine: &Arc<Engine>, passphrase: &str) -> String {
+    let new = engine.begin_new().unwrap();
+    let words: Vec<&str> = new.words.split(' ').collect();
+    let asked: Vec<_> = new
+        .asked
+        .iter()
+        .map(|place| secret(words[place - 1]))
+        .collect();
+    assert!(engine.confirm_words(&asked).unwrap());
+    engine.create(secret(passphrase)).await.unwrap();
+    new.words.to_string()
+}
+
+fn all_activity(engine: &Engine) -> Vec<Entry> {
+    let mut all = Vec::new();
+    for page in 0.. {
+        let (entries, more) = engine.activity(page).unwrap();
+        all.extend(entries);
+        if !more {
+            break;
+        }
+    }
+    all
+}
+
+/// What the wallet's records add up to must be what the node holds.
+async fn assert_sums(folder: &Folder) {
+    let running = std::fs::read_to_string(folder.file("running-node.json")).unwrap();
+    let running: serde_json::Value = serde_json::from_str(&running).unwrap();
+    let rpc = running["rpc"].as_str().unwrap().parse().unwrap();
+    let node = NodeClient::connect(rpc, &folder.file("node"))
+        .await
+        .unwrap();
+    let records = Records::open(&folder.file("records.db")).unwrap();
+    let sums: HashMap<String, i64> = records.sums().unwrap();
+    for own in records.addresses().unwrap() {
+        let account = node.account(&own.address).await.unwrap();
+        let held = account.balance + account.locked.iter().map(|it| it.amount).sum::<u64>();
+        let sum = sums.get(&own.address).copied().unwrap_or(0);
+        assert_eq!(u64::try_from(sum).unwrap(), held, "address {}", own.number);
+    }
+}
+
+fn holds(bytes: &[u8], part: &[u8]) -> bool {
+    bytes.windows(part.len()).any(|window| window == part)
+}
+
+/// All that is logged from the first test that asks, at the finest level.
+#[derive(Clone)]
+struct Log(Arc<Mutex<Vec<u8>>>);
+
+impl Log {
+    fn begin() -> Log {
+        let log = Log(Arc::default());
+        let writer = log.clone();
+        tracing_subscriber::fmt()
+            .with_max_level(tracing::Level::TRACE)
+            .with_writer(move || writer.clone())
+            .init();
+        log
+    }
+}
+
+impl std::io::Write for Log {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Every file under `folder` that holds one of `secrets`.
+fn files_with(folder: &Path, secrets: &[Vec<u8>], found: &mut Vec<String>) {
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            files_with(&path, secrets, found);
+        } else {
+            let bytes = std::fs::read(&path).unwrap();
+            for secret in secrets {
+                if holds(&bytes, secret) {
+                    found.push(path.display().to_string());
+                }
+            }
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
+    let log = Log::begin();
+    // The wallet's own words, so that its chain can be mined beforehand.
+    let mine = addresses_of(PHRASE, 3);
+    let net = network_mined_by("whole-life", &[mine[0], mine[2], PEOPLE[0].address]);
+    let folder = Folder::new("whole-life-wallet");
+    let engine = wallet(&folder, &net);
+    assert_eq!(engine.status().borrow().wallet, WalletState::None);
+    assert!(engine.set_mining(true).is_err());
+
+    engine
+        .restore(secret(PHRASE), secret("first"))
+        .await
+        .unwrap();
+    let status = wait(&engine, "the wallet reads the chain", |status| {
+        synced(status) && spendable(status) > 0
+    })
+    .await;
+    assert_eq!(status.wallet, WalletState::Unlocked);
+    assert_eq!(status.node.height, 6_450);
+    let balance = status.balance.unwrap();
+    assert_eq!(balance.unlocks.len(), 8);
+    assert_eq!(balance.unlocks[0].unlocks_at_height, 6_480);
+    assert_eq!(balance.unlocks[0].spendable_from, 6_481);
+    assert_eq!(
+        balance
+            .unlocks
+            .iter()
+            .map(|unlock| unlock.amount)
+            .sum::<u64>(),
+        balance.locked
+    );
+    assert_sums(&folder).await;
+    // Addresses 0 and 2 were used, so 3 is the one to give out.
+    wait(&engine, "the address to give out", |status| {
+        status.address == Some(engine_address(PHRASE, 3))
+    })
+    .await;
+    assert_eq!(engine.addresses().unwrap().len(), 4);
+
+    // A second wallet, made from nothing.
+    let other_folder = Folder::new("whole-life-other");
+    let other = wallet(&other_folder, &net);
+    let other_phrase = create(&other, "second").await;
+    let to = other.status().borrow().address.clone().unwrap();
+    wait(&other, "the second wallet syncs", synced).await;
+
+    // Sending: what is reviewed is what is sent.
+    let before = wait(&engine, "synced", synced).await;
+    let review = engine.review(&format!(" {to} "), "1.5").await.unwrap();
+    assert_eq!(
+        (review.amount, review.total),
+        (150_000_000, 150_000_000 + review.fee)
+    );
+    assert_eq!(review.left, spendable(&before) - review.total);
+    assert!(!review.to_self);
+    let sent = engine.send().await.unwrap();
+    assert!(sent.handed_over);
+    assert!(engine.send().await.is_err(), "once is once");
+    let waiting = wait(&engine, "the transfer waits", |status| {
+        status
+            .balance
+            .as_ref()
+            .is_some_and(|balance| balance.waiting > 0)
+    })
+    .await;
+    assert_eq!(spendable(&waiting), review.left);
+    let first = &engine.activity(0).unwrap().0[0];
+    assert_eq!((first.kind, first.height), (Kind::Sent, None));
+    assert_eq!(first.transaction.as_deref(), Some(&*sent.transaction));
+
+    // It reaches the network's miner, who puts it into a block.
+    net_mines(&net, 2).await;
+    let after = wait(&other, "the straw arrives", |status| spendable(status) > 0).await;
+    assert_eq!(spendable(&after), 150_000_000);
+    let received = &other.activity(0).unwrap().0[0];
+    assert_eq!(
+        (received.kind, received.amount),
+        (Kind::Received, 150_000_000)
+    );
+    assert_eq!(received.other.as_deref(), Some(&*review.from));
+    wait(&engine, "the transfer is in a block", |status| {
+        status
+            .balance
+            .as_ref()
+            .is_some_and(|balance| balance.waiting == 0)
+    })
+    .await;
+    assert_sums(&folder).await;
+    assert_sums(&other_folder).await;
+
+    // The second transfer from an address is cheaper: the first carried the
+    // public key.
+    let second = engine.review(&to, "0.00000001").await.unwrap();
+    assert!(second.fee < review.fee);
+
+    // The second wallet mines, with its own node.
+    net_moves_on(&net, 4 * 3600);
+    other.set_mining(true).unwrap();
+    let mining = wait(&other, "it mines", |status| {
+        status.mining.running && status.mining.shares_found > 0 && status.mining.part > 0
+    })
+    .await;
+    assert_eq!(mining.mining.address.as_deref(), Some(&*to));
+    assert_eq!(mining.mining.pause, None);
+    let paid = wait(&other, "a payout", |status| {
+        status
+            .balance
+            .as_ref()
+            .is_some_and(|balance| balance.locked > 0)
+    })
+    .await;
+    assert!(paid.mining.next_block_payout > 0);
+    other.set_mining(false).unwrap();
+    wait(&other, "it stops", |status| {
+        !status.mining.running && synced(status)
+    })
+    .await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    wait(&other, "it has read everything", synced).await;
+    let history = all_activity(&other);
+    assert!(
+        history
+            .iter()
+            .any(|entry| entry.kind == Kind::Mined && entry.payouts > 0)
+    );
+    let balance = other.status().borrow().balance.clone();
+    // Everything the interface can see, and what both nodes said.
+    for wallet in [&engine, &other] {
+        let seen = [
+            serde_json::to_string(&*wallet.status().borrow()).unwrap(),
+            serde_json::to_string(&all_activity(wallet)).unwrap(),
+            serde_json::to_string(&wallet.addresses().unwrap()).unwrap(),
+            serde_json::to_string(&wallet.settings()).unwrap(),
+            wallet.node_log().join("\n"),
+        ];
+        log.0
+            .lock()
+            .unwrap()
+            .extend_from_slice(seen.join("\n").as_bytes());
+    }
+    let files = (folder.0.clone(), other_folder.0.clone());
+    engine.end().await;
+    other.end().await;
+
+    let log = log.0.lock().unwrap().clone();
+    // The search does find what is there.
+    let mut found = Vec::new();
+    files_with(&files.0, &[to.clone().into_bytes()], &mut found);
+    assert!(
+        found.iter().any(|file| file.contains("records.db")),
+        "{found:?}"
+    );
+    assert!(holds(&log, to.as_bytes()));
+    // Nothing that was written or said holds a phrase, a key or a passphrase.
+    for (phrase, passphrase) in [(PHRASE, "first"), (&other_phrase, "second")] {
+        let words: Vec<&str> = phrase.split(' ').collect();
+        let entropy = sc_wallet::phrase::from_phrase(phrase).unwrap();
+        let secrets = vec![
+            words[..3].join(" ").into_bytes(),
+            words[10..13].join(" ").into_bytes(),
+            words[..3].join("\",\"").into_bytes(),
+            entropy.as_bytes().to_vec(),
+            hex::encode(entropy.as_bytes()).into_bytes(),
+            sc_wallet::keys::key_seed(&entropy, 0).to_vec(),
+            format!("\"{passphrase}\"").into_bytes(),
+        ];
+        let mut found = Vec::new();
+        files_with(&files.0, &secrets, &mut found);
+        files_with(&files.1, &secrets, &mut found);
+        assert_eq!(found, Vec::<String>::new());
+        assert!(!secrets.iter().any(|secret| holds(&log, secret)));
+    }
+
+    // The second wallet from its phrase, on another computer.
+    let again_folder = Folder::new("whole-life-again");
+    let again = wallet(&again_folder, &net);
+    again
+        .restore(secret(&other_phrase), secret("third"))
+        .await
+        .unwrap();
+    let status = wait(&again, "the restored wallet catches up", |status| {
+        synced(status) && status.balance == balance
+    })
+    .await;
+    assert_eq!(status.address, Some(engine_address(&other_phrase, 1)));
+    assert_eq!(all_activity(&again), history);
+    again.end().await;
+}
+
+fn engine_address(phrase: &str, number: u32) -> String {
+    let address = addresses_of(phrase, number + 1)[number as usize];
+    sc_crypto::encode_address(sc_primitives::Network::Testnet, &address)
+}
+
+async fn net_mines(net: &Net, blocks: u64) {
+    tokio::task::block_in_place(|| net.mine_blocks(0, &PEOPLE[1], blocks, &[0, 1, 2]));
+}
+
+fn net_moves_on(net: &Net, seconds: u64) {
+    net.tick(seconds);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn it_refuses_what_cannot_be_sent_and_says_why() {
+    let mine = addresses_of(PHRASE, 2);
+    let net = network_mined_by("refuses", &[mine[0], mine[1]]);
+    let folder = Folder::new("refuses-wallet");
+    let engine = wallet(&folder, &net);
+    let to = PEOPLE[3].text();
+
+    let early = engine.review(&to, "1").await.unwrap_err();
+    assert_eq!(early.kind, TroubleKind::Node);
+    engine
+        .restore(secret(PHRASE), secret("pass"))
+        .await
+        .unwrap();
+    let status = wait(&engine, "straw to send", |status| {
+        synced(status) && spendable(status) > 0
+    })
+    .await;
+
+    assert!(engine.check_address(&to).is_ok());
+    let says = |error: scarecrow_wallet::engine::Trouble| error.message;
+    for wrong in ["", "tscrw1", &to[..to.len() - 1], "scrw1qqqq", "hello"] {
+        assert!(engine.check_address(wrong).is_err(), "{wrong}");
+        assert!(engine.review(wrong, "1").await.is_err());
+    }
+    for amount in ["", "x", "0", "-1", "1.000000001", "1e3", "99999999999999"] {
+        let error = engine.review(&to, amount).await.unwrap_err();
+        assert!(!error.message.is_empty(), "{amount}");
+    }
+    // Each address holds about half. One transfer spends from one.
+    let both = spendable(&status) - STRAW;
+    let error = engine.review(&to, &format_straw(both)).await.unwrap_err();
+    assert!(says(error).contains("more than one address holds"));
+
+    // A locked wallet can look at a transfer, and cannot send it.
+    let review = engine.review(&to, "1").await.unwrap();
+    engine.lock();
+    assert_eq!(engine.send().await.unwrap_err().kind, TroubleKind::Other);
+    engine.review(&to, "1").await.unwrap();
+    assert_eq!(engine.send().await.unwrap_err().kind, TroubleKind::Locked);
+    let wrong = engine.unlock(secret("wrong")).await.unwrap_err();
+    assert_eq!(wrong.kind, TroubleKind::WrongPassphrase);
+    engine.unlock(secret("pass")).await.unwrap();
+    assert_eq!(engine.review(&to, "1").await.unwrap(), review);
+    engine.send().await.unwrap();
+
+    // Everything an address holds can be sent, one transfer after the other,
+    // while the ones before still wait.
+    for _ in 0..3 {
+        engine.review(&to, "1").await.unwrap();
+        assert!(engine.send().await.unwrap().handed_over);
+    }
+    net_mines(&net, 2).await;
+    let status = wait(&engine, "all are in a block", |status| {
+        synced(status) && status.balance.as_ref().is_some_and(|it| it.waiting == 0)
+    })
+    .await;
+    assert!(spendable(&status) > 0);
+    assert_sums(&folder).await;
+    engine.end().await;
+}
+
+fn format_straw(wisps: u64) -> String {
+    sc_wallet::transfer::format_straw(wisps)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_transfer_outlives_the_node_and_a_reorganization() {
+    let mine = addresses_of(PHRASE, 1);
+    let net = network_mined_by("outlives", &[mine[0], PEOPLE[0].address]);
+    let folder = Folder::new("outlives-wallet");
+    let engine = wallet(&folder, &net);
+    engine
+        .restore(secret(PHRASE), secret("pass"))
+        .await
+        .unwrap();
+    wait(&engine, "straw to send", |status| {
+        synced(status) && spendable(status) > 0
+    })
+    .await;
+
+    // The node is killed with the transfer in its pool. The new one gets it.
+    engine.review(&PEOPLE[3].text(), "2").await.unwrap();
+    let sent = engine.send().await.unwrap();
+    restart(&engine, &folder).await;
+    wait(&engine, "it is synced", synced).await;
+    // Give it time to reach the others.
+    tokio::time::sleep(Duration::from_secs(6)).await;
+    net_mines(&net, 2).await;
+    wait(&engine, "the transfer is in a block", |status| {
+        synced(status) && status.balance.as_ref().is_some_and(|it| it.waiting == 0)
+    })
+    .await;
+    let entry = |engine: &Engine| {
+        let activity = all_activity(engine);
+        let found = activity
+            .iter()
+            .filter(|entry| entry.transaction.as_deref() == Some(&*sent.transaction))
+            .cloned()
+            .collect::<Vec<_>>();
+        assert_eq!(found.len(), 1);
+        found[0].clone()
+    };
+    assert!(entry(&engine).height.is_some());
+    assert_sums(&folder).await;
+
+    // A longer branch replaces blocks of this wallet's chain. What it shows
+    // is the new branch, as the node has it.
+    let before = engine.status().borrow().node.height;
+    tokio::task::block_in_place(|| {
+        net.connect(1, false);
+        net.connect(2, false);
+        net.mine_blocks(0, &PEOPLE[1], 2, &[0]);
+    });
+    wait(&engine, "the short branch", |status| {
+        synced(status) && status.node.height == before + 2
+    })
+    .await;
+    tokio::task::block_in_place(|| {
+        net.connect(0, false);
+        net.connect(1, true);
+        net.connect(2, true);
+        net.wait_connected(&[1, 2]);
+        net.mine_blocks(1, &PEOPLE[2], 4, &[1, 2]);
+        net.connect(0, true);
+        net.wait_connected(&[0, 1, 2]);
+        net.mine(1, &PEOPLE[2], &[0, 1, 2]);
+        net.wait_agree();
+    });
+    let height = net.height(0);
+    wait(&engine, "the long branch", |status| {
+        synced(status) && status.node.height == height
+    })
+    .await;
+    assert_sums(&folder).await;
+    engine.end().await;
+}
+
+static BATTERY: AtomicBool = AtomicBool::new(false);
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_miner_runs_only_when_it_should() {
+    let net = Net::prepared("miner");
+    let folder = Folder::new("miner-wallet");
+    let engine = wallet_with(&folder, &net, || BATTERY.load(Ordering::SeqCst));
+    create(&engine, "pass").await;
+    // Switched on before the node is ready: it waits, and says for what.
+    engine.set_mining(true).unwrap();
+    wait(&engine, "it waits for the node", |status| {
+        status.mining.on && status.mining.pause.is_some() && !status.mining.running
+    })
+    .await;
+    net_moves_on(&net, 24 * 3600);
+    let status = wait(&engine, "it mines", |status| status.mining.running).await;
+    assert_eq!(status.node.state, NodeState::Synced);
+    // Locking does not stop it.
+    engine.lock();
+    BATTERY.store(true, Ordering::SeqCst);
+    let status = wait(&engine, "it pauses on battery", |status| {
+        !status.mining.running
+    })
+    .await;
+    assert_eq!(
+        (status.wallet, status.mining.pause),
+        (WalletState::Locked, Some(Pause::OnBattery))
+    );
+    assert!(status.mining.on);
+    engine
+        .change_settings(Settings {
+            pause_on_battery: false,
+            threads: Some(1),
+            ..engine.settings()
+        })
+        .unwrap();
+    let status = wait(&engine, "it mines on battery", |status| {
+        status.mining.running
+    })
+    .await;
+    assert_eq!(status.mining.threads, 1);
+    // A node that is restarted mines again, and one whose address changed
+    // mines for the new one.
+    restart(&engine, &folder).await;
+    wait(&engine, "it mines again", |status| status.mining.running).await;
+    engine.unlock(secret("pass")).await.unwrap();
+    let new = engine.new_address().await.unwrap();
+    assert_eq!(new.number, 1);
+    wait(&engine, "it mines for the new address", |status| {
+        status.mining.running && status.mining.address.as_ref() == Some(&new.address)
+    })
+    .await;
+    wait(&engine, "a payout", |status| {
+        status.balance.as_ref().is_some_and(|it| it.locked > 0)
+    })
+    .await;
+    engine.set_mining(false).unwrap();
+    wait(&engine, "it stops", |status| !status.mining.running).await;
+
+    // The wallet locks by itself, and after the computer slept.
+    let later = |minutes: u64| SystemTime::now() + Duration::from_secs(minutes * 60);
+    let locked = || engine.status().borrow().wallet == WalletState::Locked;
+    let moment = Duration::from_secs(5);
+    engine.use_now();
+    engine.lock_if_due(later(14), moment);
+    assert!(!locked());
+    engine.lock_if_due(later(15), moment);
+    assert!(locked());
+    engine.unlock(secret("pass")).await.unwrap();
+    engine.lock_if_due(later(1), Duration::from_secs(60));
+    assert!(locked());
+
+    // Settings and labels are there after a restart of the wallet.
+    engine.set_label(1, "  Mining  ").unwrap();
+    engine.end().await;
+    let engine = wallet(&folder, &net);
+    assert!(!engine.settings().pause_on_battery);
+    assert_eq!(engine.status().borrow().wallet, WalletState::Locked);
+    assert_eq!(engine.addresses().unwrap()[1].label, "Mining");
+
+    // Lost records are made again, as far as the chain knows them.
+    engine.end().await;
+    for file in ["records.db", "records.db-wal", "records.db-shm"] {
+        let _ = std::fs::remove_file(folder.file(file));
+    }
+    let engine = wallet(&folder, &net);
+    assert_eq!(engine.status().borrow().address, None);
+    engine.unlock(secret("pass")).await.unwrap();
+    wait(&engine, "the payouts are back", |status| {
+        synced(status) && status.balance.as_ref().is_some_and(|it| it.locked > 0)
+    })
+    .await;
+    assert_sums(&folder).await;
+    engine.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn it_can_use_a_node_that_runs_already() {
+    let net = Net::prepared("own");
+    let folder = Folder::new("own-wallet");
+    let node_folder = Folder::new("own-node");
+    let rpc = free_port();
+    let own = OtherNode::start(&node_folder.0, rpc, &net.listen_address(0));
+    let engine = wallet(&folder, &net);
+    create(&engine, "pass").await;
+    let settings = |rpc: std::net::SocketAddr| Settings {
+        own_node: Some(OwnNode {
+            data_dir: node_folder.0.clone(),
+            rpc,
+        }),
+        ..Settings::default()
+    };
+    let elsewhere = "192.0.2.1:28281".parse().unwrap();
+    assert!(engine.change_settings(settings(elsewhere)).is_err());
+    engine.change_settings(settings(rpc)).unwrap();
+    let status = wait(&engine, "the own node", |status| {
+        status.node.own && synced(status)
+    })
+    .await;
+    assert_eq!(status.node.data_dir, node_folder.0.display().to_string());
+    assert!(engine.restart_node().is_err());
+    assert!(
+        !folder.file("running-node.json").exists(),
+        "the bundled one is off"
+    );
+
+    drop(own);
+    let status = wait(&engine, "it is gone", |status| {
+        status.node.state == NodeState::Failed
+    })
+    .await;
+    assert!(
+        status
+            .node
+            .advice
+            .unwrap()
+            .contains("Check that your node runs")
+    );
+    engine.change_settings(Settings::default()).unwrap();
+    wait(&engine, "the bundled node again", |status| {
+        !status.node.own && synced(status)
+    })
+    .await;
+    engine.end().await;
+}

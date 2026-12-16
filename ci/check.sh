@@ -31,7 +31,7 @@ pnpm build
 
 step "Tests: scripts, tokens, the Barn's site, the wallet's policy"
 # The site's tests run a local network, the indexer and a browser.
-cargo build --locked -p barn-indexer --bins --examples
+cargo build --locked -p barn-indexer -p local-network
 pnpm --filter @scarecrow/barn-web exec playwright-core install --only-shell chromium
 pnpm test
 
@@ -41,7 +41,13 @@ node ci/third-parties.mjs wallet/dist barn/web/.next/static barn/web/.next/serve
 step "Rust: format, lints, tests"
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
+# The wallet's tests start the stand-in for the node.
+cargo build --locked -p local-network
 cargo test --workspace --locked
+
+step "The wallet with the real node"
+wallet/build-node.sh
+cargo test --locked -p scarecrow-wallet --test real_node -- --ignored
 
 step "Anonymity"
 ci/check-anonymity.sh

@@ -37,9 +37,9 @@ async function stop(child) {
   await once(child, "exit");
 }
 
-/** A network that does what it is told. The kinds are in `local_network.rs`. */
+/** A network that does what it is told. The kinds are in `testing/local-network`. */
 export async function startNetwork(kind) {
-  const child = spawn(join(programs, "examples/local_network"), [kind], {
+  const child = spawn(join(programs, "local-network"), [kind], {
     stdio: ["pipe", "pipe", "inherit"],
   });
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();

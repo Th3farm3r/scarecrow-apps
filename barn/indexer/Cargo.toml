@@ -26,9 +26,7 @@ tracing-subscriber = { workspace = true }
 # RandomX. Nothing of this is in the indexer.
 [dev-dependencies]
 jsonrpsee = { workspace = true, features = ["server"] }
-sc-chain = { workspace = true }
-sc-net = { workspace = true }
+local-network = { path = "../../testing/local-network" }
 sc-node = { workspace = true }
-sc-pow = { workspace = true }
 sc-sharechain = { workspace = true }
 tokio = { workspace = true, features = ["rt-multi-thread"] }

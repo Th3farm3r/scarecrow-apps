@@ -44,7 +44,12 @@ barn-indexer --node 127.0.0.1:28282 --database barn.db
 
 It can be stopped at any time and goes on from where it was. `--rebuild`
 empties the database and fills it again from the genesis block on. The tables
-are in `barn/indexer/src/schema.sql`. Its tests run networks of real nodes on
+are in `barn/indexer/src/schema.sql`.
+
+It also raises and clears the hashrate warnings. `barn/indexer/warnings.json`
+holds their thresholds, and `--warnings <file>` takes others.
+
+Its tests run networks of real nodes on
 127.0.0.1, with a stand-in for RandomX, and take some minutes.
 
 ## Rules

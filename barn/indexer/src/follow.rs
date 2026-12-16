@@ -108,7 +108,7 @@ async fn step(
     {
         return Ok(Step::Done);
     }
-    let fork = last_common_block(database, node, before.as_ref()).await?;
+    let (fork, node_knows_lost) = last_common_block(database, node, before.as_ref()).await?;
 
     let reorganizes = before.is_some() && before != fork;
     let next = fork.as_ref().map_or(0, |block| block.height + 1);
@@ -136,6 +136,11 @@ async fn step(
     {
         return Ok(Step::Moved);
     }
+    // A node that started again from nothing does not know the lost blocks.
+    // It is syncing, and nothing was reorganized.
+    if let (true, true, Some(before), Some(fork)) = (reorganizes, node_knows_lost, &before, &fork) {
+        writer.record_reorganization(before, fork)?;
+    }
     writer.commit()?;
 
     if let (true, Some(before), Some(fork)) = (reorganizes, before, fork) {
@@ -149,23 +154,27 @@ async fn step(
 }
 
 /// The last block of the database that is on the node's best chain, or
-/// nothing if the database is empty.
+/// nothing if the database is empty. Then whether the node knows the
+/// database's last block, on the best chain or off it.
 async fn last_common_block(
     database: &Database,
     node: &NodeClient,
     best: Option<&Tip>,
-) -> Result<Option<Tip>, FollowError> {
-    let Some(best) = best else { return Ok(None) };
+) -> Result<(Option<Tip>, bool), FollowError> {
+    let Some(best) = best else {
+        return Ok((None, false));
+    };
+    let mut knows_best = false;
     for height in (0..=best.height).rev() {
         let Some(id) = database.block_id(height)? else {
             break;
         };
-        if node
-            .block(&id)
-            .await?
-            .is_some_and(|block| block.on_best_chain)
-        {
-            return Ok(Some(Tip { height, id }));
+        let block = node.block(&id).await?;
+        if height == best.height {
+            knows_best = block.is_some();
+        }
+        if block.is_some_and(|block| block.on_best_chain) {
+            return Ok((Some(Tip { height, id }), knows_best));
         }
     }
     Err(FollowError::OtherChain)

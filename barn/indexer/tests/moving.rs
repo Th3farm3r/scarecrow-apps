@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use barn_indexer::database::Database;
 use barn_indexer::follow::catch_up;
 use barn_indexer::node::NodeClient;
+use barn_indexer::warnings::Thresholds;
 use common::{Folder, Indexer, Net, PEOPLE, assert_same_contents, assert_whole, read};
 use jsonrpsee::RpcModule;
 use jsonrpsee::server::Server;
@@ -142,7 +143,7 @@ fn index(
         let address = server.local_addr().unwrap();
         let _handle = server.start(module);
         let client = NodeClient::connect(address).await.unwrap();
-        let mut database = Database::open(to).unwrap();
+        let mut database = Database::open(to, Thresholds::default()).unwrap();
         catch_up(&mut database, &client, blocks_at_once)
             .await
             .unwrap();

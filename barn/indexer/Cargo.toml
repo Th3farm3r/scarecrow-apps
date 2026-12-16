@@ -30,4 +30,5 @@ sc-chain = { workspace = true }
 sc-net = { workspace = true }
 sc-node = { workspace = true }
 sc-pow = { workspace = true }
+sc-sharechain = { workspace = true }
 tokio = { workspace = true, features = ["rt-multi-thread"] }

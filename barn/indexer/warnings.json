@@ -1,0 +1,6 @@
+{
+  "part_percent": { "notice": 25, "warning": 40, "alert": 50 },
+  "surge_percent": { "notice": 300, "warning": 500 },
+  "clear_after_minutes": 30,
+  "deep_reorganization_blocks": 3
+}

@@ -174,3 +174,24 @@ fn release_heights(indexer: &Indexer) -> Vec<i64> {
         .collect::<Result<_, _>>()
         .unwrap()
 }
+
+/// A node that started again from nothing does not know the blocks the
+/// database has. The database goes back with it, and no reorganization is
+/// recorded.
+#[test]
+fn a_node_that_starts_anew_is_no_reorganization() {
+    let folder = Folder::new("anew");
+    let path = folder.file("barn.db");
+    let before = Net::new();
+    before.mine_blocks(0, &PEOPLE[0], 6, &[]);
+    Indexer::new(&before, before.serve(0), path.clone()).catch_up(&before);
+
+    let after = Net::new();
+    after.mine_blocks(0, &PEOPLE[1], 2, &[]);
+    Indexer::new(&after, after.serve(0), path.clone()).catch_up(&after);
+    assert_same_chain(&after, &path, 0);
+    let recorded: i64 = read(&path)
+        .query_row("SELECT COUNT(*) FROM reorganizations", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(recorded, 0);
+}

@@ -24,7 +24,7 @@ muted #a2aea7 #57625b
 line #44504a #c2ccce
 grid #2c3531 #d7dfe0
 field #121715 #ffffff
-field-line #5f6c65 #8b9792
+field-line #6b7972 #7d8984
 good #82d088 #2e7d32
 nav-bg #0d1110 #20241f
 nav-active-bg #2a3430 #e7edef
@@ -82,5 +82,11 @@ describe.each([
     }
     // The sidebar is dark in both themes.
     expect(contrast(theme, "straw", "nav-bg")).toBeGreaterThanOrEqual(3);
+  });
+
+  test("the border of an input shows on every ground, 3 to 1", () => {
+    for (const ground of ["bg", "panel", "field"]) {
+      expect(contrast(theme, "field-line", ground)).toBeGreaterThanOrEqual(3);
+    }
   });
 });

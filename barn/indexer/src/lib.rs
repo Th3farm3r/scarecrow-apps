@@ -3,6 +3,8 @@
 //!
 //! - [`node`] asks the node.
 //! - [`database`] holds the tables and what is written to them.
+//! - [`warnings`] measures how mining is spread, and raises the hashrate
+//!   warnings.
 //! - [`follow`] brings the database to the node's best chain.
 //!
 //! Nothing here decides whether a block, share or transaction is valid. The
@@ -11,3 +13,4 @@
 pub mod database;
 pub mod follow;
 pub mod node;
+pub mod warnings;

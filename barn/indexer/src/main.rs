@@ -1,11 +1,13 @@
 //! `barn-indexer`: follows a Scarecrow node and fills the Barn's database.
 //!
 //! ```text
-//! barn-indexer --node <ip:port> --database <file> [--rebuild]
+//! barn-indexer --node <ip:port> --database <file> [--warnings <file>] [--rebuild]
 //! ```
 //!
 //! - `--node`: the loopback address the node serves with `--rpc-public`.
 //! - `--database`: the SQLite file. It is made if it is not there.
+//! - `--warnings`: when hashrate warnings are raised and cleared, in the form
+//!   of `warnings.json`, which holds what applies without this option.
 //! - `--rebuild`: empties the database first and fills it from the genesis
 //!   block on.
 
@@ -17,10 +19,12 @@ use std::time::Duration;
 use barn_indexer::database::Database;
 use barn_indexer::follow::{BLOCKS_AT_ONCE, FollowError, catch_up};
 use barn_indexer::node::NodeClient;
+use barn_indexer::warnings::Thresholds;
 use tokio::sync::Notify;
 use tokio::time::{sleep, timeout};
 
-const USAGE: &str = "usage: barn-indexer --node <ip:port> --database <file> [--rebuild]";
+const USAGE: &str =
+    "usage: barn-indexer --node <ip:port> --database <file> [--warnings <file>] [--rebuild]";
 
 /// How long to wait before connecting again to a node that is gone.
 const RECONNECT_AFTER: Duration = Duration::from_secs(2);
@@ -32,11 +36,12 @@ const LOOK_AFTER: Duration = Duration::from_secs(30);
 struct Options {
     node: SocketAddr,
     database: PathBuf,
+    warnings: Option<PathBuf>,
     rebuild: bool,
 }
 
 fn parse(args: impl IntoIterator<Item = String>) -> Result<Options, String> {
-    let (mut node, mut database, mut rebuild) = (None, None, false);
+    let (mut node, mut database, mut warnings, mut rebuild) = (None, None, None, false);
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         let mut value = || args.next().ok_or(format!("{arg} needs a value\n{USAGE}"));
@@ -49,6 +54,7 @@ fn parse(args: impl IntoIterator<Item = String>) -> Result<Options, String> {
                 node = Some(address);
             }
             "--database" => database = Some(PathBuf::from(value()?)),
+            "--warnings" => warnings = Some(PathBuf::from(value()?)),
             "--rebuild" => rebuild = true,
             _ => return Err(format!("{arg} is not an option\n{USAGE}")),
         }
@@ -56,15 +62,26 @@ fn parse(args: impl IntoIterator<Item = String>) -> Result<Options, String> {
     Ok(Options {
         node: node.ok_or(USAGE)?,
         database: database.ok_or(USAGE)?,
+        warnings,
         rebuild,
     })
 }
 
-fn open(path: &Path, rebuild: bool) -> Result<Database, String> {
+fn read_thresholds(path: Option<&Path>) -> Result<Thresholds, String> {
+    let Some(path) = path else {
+        return Ok(Thresholds::default());
+    };
+    std::fs::read_to_string(path)
+        .map_err(|error| error.to_string())
+        .and_then(|text| Thresholds::parse(&text))
+        .map_err(|error| format!("{}: {error}", path.display()))
+}
+
+fn open(path: &Path, thresholds: Thresholds, rebuild: bool) -> Result<Database, String> {
     let database = if rebuild {
-        Database::open_empty(path)
+        Database::open_empty(path, thresholds)
     } else {
-        Database::open(path)
+        Database::open(path, thresholds)
     };
     database.map_err(|error| format!("{}: {error}", path.display()))
 }
@@ -101,7 +118,8 @@ async fn follow(database: &mut Database, address: SocketAddr) -> Result<(), Foll
 }
 
 async fn run(options: Options) -> Result<(), String> {
-    let mut database = open(&options.database, options.rebuild)?;
+    let thresholds = read_thresholds(options.warnings.as_deref())?;
+    let mut database = open(&options.database, thresholds, options.rebuild)?;
     loop {
         match follow(&mut database, options.node).await {
             Ok(()) => tracing::warn!("the node closed the connection"),
@@ -173,12 +191,16 @@ mod tests {
 
     #[test]
     fn options_are_read() {
-        let options = parse(args("--node 127.0.0.1:9000 --database barn.db --rebuild")).unwrap();
+        let options = parse(args(
+            "--node 127.0.0.1:9000 --database barn.db --warnings w.json --rebuild",
+        ))
+        .unwrap();
         assert_eq!(
             options,
             Options {
                 node: "127.0.0.1:9000".parse().unwrap(),
                 database: "barn.db".into(),
+                warnings: Some("w.json".into()),
                 rebuild: true,
             }
         );

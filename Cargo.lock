@@ -277,6 +277,7 @@ dependencies = [
  "sc-node",
  "sc-pow",
  "sc-primitives",
+ "sc-sharechain",
  "serde",
  "serde_json",
  "tokio",

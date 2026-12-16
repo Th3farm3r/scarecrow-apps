@@ -52,6 +52,6 @@ Bundled in `ui/fonts`, each under the SIL Open Font License 1.1.
 
 ## Only in tests
 
-The indexer's tests run real nodes: `sc-net`, `sc-node`, `sc-chain` and
-`sc-pow` from the node's repository, at the same commit. They bring in libp2p,
+The indexer's tests run real nodes: `sc-net`, `sc-node`, `sc-chain`,
+`sc-sharechain` and `sc-pow` from the node's repository, at the same commit. They bring in libp2p,
 and with it `paste`, which is no longer maintained (RUSTSEC-2024-0436).

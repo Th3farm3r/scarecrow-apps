@@ -1,7 +1,7 @@
 # Decisions
 
-Questions the specification, "Scarecrow apps handoff" revision 2, leaves open,
-with the default taken. The node's own questions are in its repository.
+Questions the specification, "Scarecrow apps handoff" revision 4, leaves open,
+with the default taken. A line "Ruled" gives the answer once there is one. The node's own questions are in its repository.
 
 ## Open questions
 
@@ -12,6 +12,8 @@ repository, pinned to a release tag. The first tag is made on launch day.
 Default: until then they are pinned to a full commit ID of the node's `main`,
 and moved to the tag once there is one. Since A2 that is `600516f`, the commit
 that finished A1. `cargo deny` allows that repository and no other.
+
+Ruled 2026-12-16: accepted until the release, then the release tag.
 
 ### Q2. Some colours miss the contrast that WCAG AA asks (A0, 2026-12-15)
 
@@ -29,8 +31,9 @@ these fall short:
 
 Default: the values are unchanged. `good` is used on cards and fields only,
 where it passes. The focus ring is drawn twice, in straw and in ink (Q3).
-Input borders need a ruling before A5: `#6b7972` in dark and `#7d8984` in
-light would pass on every ground.
+
+Ruled 2026-12-16: `field-line` becomes `#6b7972` in dark and `#7d8984` in
+light, which pass on every ground.
 
 ### Q3. The focus ring (A0, 2026-12-15)
 
@@ -59,6 +62,9 @@ Default: the website's current files are copied in, without the script that
 deploys them, which is about the Farmer's server. The website keeps its own
 fonts and colours: "one source" is asked of the two apps.
 
+Ruled 2026-12-16: accepted. The deploy script holds server details and stays
+out of the repository.
+
 ### Q7. TypeScript 6, not 7 (A0, 2026-12-15)
 
 TypeScript 7 is the newest, and it is a rewrite. Default: 6.0.3, the last of
@@ -69,7 +75,7 @@ when it builds. Version 7 has not been tried.
 
 The page names three crates to take from the node. The tests also need a
 network of nodes that splits and heals, so they use `sc-net`, `sc-node`,
-`sc-chain` and `sc-pow`, from the same commit, as test dependencies. Nothing of
+`sc-chain`, `sc-sharechain` and `sc-pow`, from the same commit, as test dependencies. Nothing of
 them is in the indexer. The stand-in for RandomX is written here again: the
 node keeps its own outside of every crate.
 
@@ -102,3 +108,37 @@ The indexer does not delete a database by itself. If the node's genesis block
 is another, or the tables have another version, it stops and says to start it
 once with `--rebuild`. That empties the database in one transaction, so the
 site can stay connected.
+
+### Q13. What a rebuild can and cannot bring back (A2, 2026-12-16)
+
+A rebuild is to give the same contents, but the chain keeps no trace of a
+reorganization. Default, confirmed in the ruling of 2026-12-16: warnings are
+worked out from the best chain and the timestamps of its shares, so a rebuild
+gives the same ones. Reorganizations deeper than 3 blocks have a table of their
+own, which a rebuild leaves alone. It is emptied if the node's genesis block is
+another. The indexer records the reorganizations it sees: one that happens and
+is undone while the indexer is off is not there.
+
+### Q14. When a surge can be measured (A2, 2026-12-16)
+
+Ruled 2026-12-16: not before the chain has 25 hours of shares, counted from the
+share after the genesis share. The warnings about one miner's part begin with
+the first full payout window. In both, the time is the latest timestamp on the
+chain so far. Default for what is left open: if the 24 hours have no shares at
+all, there is no average and no surge.
+
+### Q15. A warning for each level and cause (A2, 2026-12-16)
+
+A miner who goes from a fifth of the window to more than half passes three
+levels, and the hashrate can surge at the same time. Default: each level of
+each cause is raised, cleared and stored by itself, and the current level is the
+highest that stands. The part is always the largest miner's. If the largest
+changes while a warning stands, the warning goes on, and its address is the one
+that reached the peak.
+
+### Q16. The thresholds' file (A2, 2026-12-16)
+
+The thresholds are to be in one place in the indexer's configuration. Default:
+`barn/indexer/warnings.json`, which is built in, and `--warnings <file>` reads
+another file of the same form. With other thresholds the indexer judges the
+whole history again when it starts, so the history always fits them.

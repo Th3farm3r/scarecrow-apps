@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 use barn_indexer::database::Database;
 use barn_indexer::follow::{BLOCKS_AT_ONCE, catch_up};
 use barn_indexer::node::NodeClient;
+use barn_indexer::warnings::Thresholds;
 use jsonrpsee_core::client::ClientT;
 use jsonrpsee_core::rpc_params;
 use jsonrpsee_ws_client::WsClientBuilder;
@@ -33,7 +34,7 @@ use sc_node::rpc_server::{self, Endpoint};
 use sc_pow::ProofOfWork;
 use sc_pow::randomx::RandomxError;
 use sc_primitives::constants::{
-    CHAIN_ID_TESTNET, GENESIS_TIMESTAMP, MAX_BLOCK_SIZE, SCHEME_ID_ML_DSA_44,
+    CHAIN_ID_TESTNET, GENESIS_TIMESTAMP, MAX_BLOCK_SIZE, PAYOUT_WINDOW_SHARES, SCHEME_ID_ML_DSA_44,
     TRANSACTION_SIGNATURE_CONTEXT, TRANSACTION_VERSION,
 };
 use sc_primitives::{
@@ -63,8 +64,8 @@ impl ProofOfWork for FakePow {
     }
 }
 
-/// Simulated hashes a second.
-const HASH_RATE: u128 = 500;
+/// Simulated hashes a second, until a test changes it.
+pub const HASH_RATE: u64 = 500;
 
 struct TestClock(AtomicU64);
 
@@ -83,7 +84,7 @@ pub struct Person {
 }
 
 impl Person {
-    fn new(seed: u8) -> Person {
+    pub fn new(seed: u8) -> Person {
         let key = SigningKey::from_seed(&[seed; 32]).unwrap();
         let address = address_from_public_key(SCHEME_ID_ML_DSA_44, &key.public_key());
         Person { key, address }
@@ -212,12 +213,38 @@ static PREPARED: LazyLock<(Folder, u64)> = LazyLock::new(|| {
     (folder, now)
 });
 
+/// Makes a chain of `shares` shares, about 10 seconds apart, which these
+/// miners find in turn. Every fifth share is from a clock that is 20 seconds
+/// late, so its timestamp can be before the last one. Returns the time of the
+/// last share.
+pub fn steady_chain(folder: &Folder, miners: &[Person], shares: usize) -> u64 {
+    let mut chain = Chain::open(Box::new(NativeRuntime), &folder.0).unwrap();
+    let mut now = GENESIS_TIMESTAMP;
+    let mut work = 0;
+    for (index, miner) in miners.iter().cycle().take(shares).enumerate() {
+        let header = share_header_on(&chain, chain.best_share(), miner.address, now).unwrap();
+        now += u64::try_from(header.share_difficulty).unwrap() / HASH_RATE;
+        let stamp = if index % 5 == 4 { now - 20 } else { now };
+        work += header.share_difficulty;
+        if work >= chain.best_block().next_block_difficulty().unwrap() {
+            work = 0;
+            let block = make_block(&chain, miner.address, stamp, Vec::new());
+            chain.add_block(&block, now, &mut FakePow).unwrap();
+        } else {
+            let share = make_share(&chain, miner.address, stamp, false);
+            chain.add_share(&share, now, &mut FakePow).unwrap();
+        }
+    }
+    now
+}
+
 // ---- The network ----
 
 /// Three nodes that know each other, and the RPC of the first, as
 /// `--rpc-public` serves it. The indexer follows the first.
 pub struct Net {
     clock: Arc<TestClock>,
+    hash_rate: AtomicU64,
     nodes: Vec<NodeHandle>,
     /// Hashes since the last block.
     work: Mutex<u128>,
@@ -240,8 +267,13 @@ impl Net {
     /// A network at the end of the prepared chain.
     pub fn prepared(name: &str) -> Net {
         let (from, now) = &*PREPARED;
+        Net::going_on_from(name, from, *now)
+    }
+
+    /// A network whose nodes all start from a copy of the chain in `from`.
+    pub fn going_on_from(name: &str, from: &Folder, now: u64) -> Net {
         let mut count = 0;
-        Net::start(*now, move || {
+        Net::start(now, move || {
             count += 1;
             let copy = Folder::new(&format!("{name}-node-{count}"));
             for entry in std::fs::read_dir(&from.0).unwrap() {
@@ -273,6 +305,7 @@ impl Net {
         }
         let net = Net {
             clock,
+            hash_rate: AtomicU64::new(HASH_RATE),
             nodes,
             work: Mutex::new(0),
             runtime: tokio::runtime::Builder::new_multi_thread()
@@ -357,7 +390,8 @@ impl Net {
             }
             is_block
         };
-        self.tick(u64::try_from(share / HASH_RATE).unwrap().max(1));
+        let rate = self.hash_rate.load(Ordering::SeqCst);
+        self.tick((u64::try_from(share).unwrap() / rate).max(1));
         let (now, miner) = (self.clock.now(), miner.address);
         let id = self.call(node, move |node| {
             if is_block {
@@ -435,6 +469,11 @@ impl Net {
         });
     }
 
+    /// Changes the simulated hashes a second of whoever mines.
+    pub fn set_hash_rate(&self, rate: u64) {
+        self.hash_rate.store(rate, Ordering::SeqCst);
+    }
+
     pub fn tick(&self, seconds: u64) {
         self.clock.0.fetch_add(seconds, Ordering::SeqCst);
     }
@@ -481,7 +520,7 @@ pub struct Indexer {
 impl Indexer {
     pub fn new(net: &Net, address: SocketAddr, path: PathBuf) -> Indexer {
         Indexer {
-            database: Database::open(&path).unwrap(),
+            database: Database::open(&path, Thresholds::default()).unwrap(),
             client: net.runtime.block_on(NodeClient::connect(address)).unwrap(),
             path,
         }
@@ -495,6 +534,33 @@ impl Indexer {
 }
 
 // ---- Comparing ----
+
+impl Indexer {
+    /// The node's part of each miner in the payout window that ends with the
+    /// best share: the largest one, in millionths rounded up.
+    pub fn assert_largest_part(&self, net: &Net) {
+        let weights = net.call(0, |node| {
+            let shares = node.chain().shares();
+            let best = *node.chain().best_share().id();
+            sc_sharechain::miner_weights(shares, &best, PAYOUT_WINDOW_SHARES).unwrap()
+        });
+        let total: u128 = weights.values().sum();
+        let largest = *weights.values().max().unwrap();
+        let expected = i64::try_from((largest * 1_000_000).div_ceil(total)).unwrap();
+        let (miner, part): (String, i64) = read(&self.path)
+            .query_row(
+                "SELECT miner, part FROM measures ORDER BY chain_height DESC LIMIT 1",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(part, expected);
+        let holds_it = weights.iter().any(|(address, weight)| {
+            encode_address(Network::Testnet, address) == miner && *weight == largest
+        });
+        assert!(holds_it, "{miner} has the largest part");
+    }
+}
 
 /// Opens the database as the web site does: to read only.
 pub fn read(path: &Path) -> Connection {
@@ -694,6 +760,11 @@ pub fn assert_whole(database: &Path) {
              WHERE shares.uncle_index IS NULL AND shares.prev_share <> parent.id",
         ),
         (
+            "a share without its measure",
+            "SELECT COUNT(*) <> (SELECT COUNT(*) FROM measures)
+             FROM shares WHERE uncle_index IS NULL",
+        ),
+        (
             "a block without its share",
             "SELECT COUNT(*) FROM blocks WHERE id NOT IN (SELECT id FROM shares)",
         ),
@@ -715,12 +786,14 @@ pub fn assert_whole(database: &Path) {
     }
 }
 
-/// Everything in the database, table by table, in a fixed order.
+/// Everything in the database, table by table, in a fixed order. Without the
+/// record of deep reorganizations: the chain keeps no trace of them.
 pub fn contents(path: &Path) -> BTreeMap<String, Vec<String>> {
     let database = read(path);
     let tables: Vec<String> = column(
         &database,
-        "SELECT name FROM sqlite_schema WHERE type = 'table' AND ?1 = 0",
+        "SELECT name FROM sqlite_schema WHERE type = 'table'
+         AND name <> 'reorganizations' AND ?1 = 0",
         0,
     );
     let mut all = BTreeMap::new();
@@ -740,6 +813,19 @@ pub fn contents(path: &Path) -> BTreeMap<String, Vec<String>> {
         all.insert(table, rows);
     }
     all
+}
+
+/// Panics unless the two databases have the same measures and warnings.
+pub fn assert_same_warnings(one: &Path, other: &Path) {
+    let (one, other) = (contents(one), contents(other));
+    for table in ["measures", "warnings"] {
+        let differ = one[table]
+            .iter()
+            .zip(&other[table])
+            .find(|(one, other)| one != other);
+        assert_eq!(differ, None, "{table}");
+        assert_eq!(one[table].len(), other[table].len(), "{table}");
+    }
 }
 
 /// Panics, naming the table, unless the two databases hold the same.

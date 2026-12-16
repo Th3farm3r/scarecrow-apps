@@ -468,8 +468,13 @@ impl Net {
 
     /// Sends `amount` from one person to another, through `node`'s pool.
     pub fn send(&self, node: usize, from: usize, to: usize, amount: Wisps) {
+        self.pay(node, from, PEOPLE[to].address, amount);
+    }
+
+    /// Sends `amount` from a person to any address, through `node`'s pool.
+    pub fn pay(&self, node: usize, from: usize, to: Address, amount: Wisps) {
         self.call(node, move |node| {
-            let (from, to) = (&PEOPLE[from], &PEOPLE[to]);
+            let from = &PEOPLE[from];
             let state = node.chain().best_state();
             let nonce = node
                 .pool()
@@ -481,7 +486,7 @@ impl Net {
                     scheme_id: SCHEME_ID_ML_DSA_44,
                     sender: from.address,
                     nonce,
-                    recipient: to.address,
+                    recipient: to,
                     amount,
                     fee: 1_000_000,
                     public_key: (nonce == 0).then(|| from.key.public_key()),

@@ -1,0 +1,184 @@
+// The whole of what the interface may ask of the native side. Amounts are text,
+// in wisps: JavaScript rounds large numbers.
+
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+
+export type NodeState =
+  | "stopped"
+  | "starting"
+  | "alone"
+  | "syncing"
+  | "synced"
+  | "failed";
+
+export type NodeStatus = {
+  state: NodeState;
+  advice: string | null;
+  version: string | null;
+  height: number;
+  block_time: number | null;
+  read_to: number | null;
+  peers: number;
+  clock_warning: boolean;
+  enough_memory_to_mine: boolean | null;
+  own: boolean;
+  data_dir: string;
+  disk_use: number;
+};
+
+export type Unlock = {
+  amount: string;
+  unlocks_at_height: number;
+  spendable_from: number;
+};
+
+export type Balance = {
+  spendable: string;
+  locked: string;
+  waiting: string;
+  unlocks: Unlock[];
+};
+
+export type Pause =
+  | "no_wallet"
+  | "node_not_ready"
+  | "no_peers"
+  | "syncing"
+  | "on_battery"
+  | "not_enough_memory";
+
+export type Mining = {
+  on: boolean;
+  running: boolean;
+  pause: Pause | null;
+  error: string | null;
+  address: string | null;
+  threads: number;
+  hash_rate: number;
+  shares_found: number;
+  blocks_found: number;
+  /** The wallet's part of the next block, in millionths. */
+  part: number;
+  next_block_payout: string;
+  paid_today: string;
+};
+
+export type Status = {
+  wallet: "none" | "locked" | "unlocked";
+  address: string | null;
+  node: NodeStatus;
+  balance: Balance | null;
+  mining: Mining;
+  /** Grows whenever the activity may have changed. */
+  activity: number;
+};
+
+export type Settings = {
+  theme: "dark" | "light";
+  auto_lock_minutes: number;
+  on_close: "ask" | "stop" | "keep";
+  threads: number | null;
+  pause_on_battery: boolean;
+  own_node: { data_dir: string; rpc: string } | null;
+};
+
+export type SettingsView = { settings: Settings; cores: number; tray: boolean };
+export type NewWords = { words: string[]; asked: number[] };
+export type OwnAddress = { number: number; address: string; label: string };
+
+export type Entry = {
+  kind: "sent" | "received" | "mined";
+  time: number;
+  height: number | null;
+  address: string | null;
+  other: string | null;
+  amount: string;
+  fee: string;
+  transaction: string | null;
+  payouts: number;
+  refused: string | null;
+};
+
+export type Review = {
+  recipient: string;
+  to_self: boolean;
+  sent_before: boolean;
+  from: string;
+  amount: string;
+  fee: string;
+  total: string;
+  left: string;
+};
+
+export type Page =
+  | { page: "barn" | "documentation" | "source" | "releases" }
+  | { page: "transaction" | "address"; of: string }
+  | { page: "block"; of: number };
+
+export type Answer = "stop" | "keep" | "stay";
+
+type Trouble = {
+  kind: "locked" | "wrong_passphrase" | "node" | "other";
+  message: string;
+};
+
+function isTrouble(error: unknown): error is Trouble {
+  return typeof error === "object" && error !== null && "message" in error;
+}
+
+/** What went wrong, in the native side's plain words. */
+export const wordsOf = (error: unknown) =>
+  isTrouble(error) ? error.message : `Something went wrong: ${String(error)}`;
+
+export const isLocked = (error: unknown) => isTrouble(error) && error.kind === "locked";
+
+export const native = {
+  status: () => invoke<Status>("status"),
+  beginNewWallet: () => invoke<NewWords>("begin_new_wallet"),
+  confirmWords: (words: string[]) => invoke<boolean>("confirm_words", { words }),
+  cancelNewWallet: () => invoke<void>("cancel_new_wallet"),
+  createWallet: (passphrase: string) => invoke<void>("create_wallet", { passphrase }),
+  restoreWallet: (phrase: string, passphrase: string) =>
+    invoke<void>("restore_wallet", { phrase, passphrase }),
+  unlock: (passphrase: string) => invoke<void>("unlock", { passphrase }),
+  lock: () => invoke<void>("lock"),
+  inUse: () => invoke<void>("in_use"),
+  changePassphrase: (old: string, now: string) =>
+    invoke<void>("change_passphrase", { old, new: now }),
+  recoveryPhrase: (passphrase: string) =>
+    invoke<string[]>("recovery_phrase", { passphrase }),
+  addresses: () => invoke<OwnAddress[]>("addresses"),
+  newAddress: () => invoke<OwnAddress>("new_address"),
+  setLabel: (number: number, label: string) =>
+    invoke<void>("set_label", { number, label }),
+  activity: (page: number) =>
+    invoke<{ entries: Entry[]; more: boolean }>("activity", { page }),
+  checkAddress: (address: string) => invoke<void>("check_address", { address }),
+  reviewTransfer: (recipient: string, amount: string) =>
+    invoke<Review>("review_transfer", { recipient, amount }),
+  sendTransfer: () =>
+    invoke<{ transaction: string; handed_over: boolean }>("send_transfer"),
+  setMining: (on: boolean) => invoke<void>("set_mining", { on }),
+  hashRates: () => invoke<{ time: number; hash_rate: number }[]>("hash_rates"),
+  settings: () => invoke<SettingsView>("settings"),
+  changeSettings: (settings: Settings) => invoke<void>("change_settings", { settings }),
+  restartNode: () => invoke<void>("restart_node"),
+  nodeLog: () => invoke<string[]>("node_log"),
+  about: () =>
+    invoke<{ version: string; checksums: { file: string; sha256: string | null }[] }>(
+      "about",
+    ),
+  checkForUpdates: () =>
+    invoke<{ newest: string | null; is_newer: boolean }>("check_for_updates"),
+  openPage: (page: Page) => invoke<void>("open_page", { page }),
+  qrCode: (address: string) =>
+    invoke<{ side: number; path: string }>("qr_code", { address }),
+  answerClosing: (answer: Answer, remember: boolean) =>
+    invoke<void>("answer_closing", { answer, remember }),
+};
+
+export const onStatus = (hear: (status: Status) => void) =>
+  listen<Status>("status", ({ payload }) => hear(payload));
+export const onClosing = (hear: (tray: boolean) => void) =>
+  listen<{ tray: boolean }>("closing", ({ payload }) => hear(payload.tray));

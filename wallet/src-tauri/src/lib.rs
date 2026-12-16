@@ -2,12 +2,17 @@
 //! keys, the node or the network. The interface only displays and asks,
 //! through the commands in [`commands`].
 
+pub mod about;
 pub mod commands;
 pub mod engine;
+pub mod instance;
 pub mod node;
+pub mod pages;
 pub mod power;
+pub mod rates;
 pub mod records;
 pub mod settings;
 pub mod sidecar;
 pub mod status;
 pub mod vault;
+pub mod window;

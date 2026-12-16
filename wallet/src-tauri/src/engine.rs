@@ -14,7 +14,9 @@ use serde::Serialize;
 use tokio::sync::{Notify, watch};
 use zeroize::Zeroizing;
 
+use crate::about::{self, Checksum};
 use crate::node::{Account, Mining, NodeClient, NodeError, Place};
+use crate::rates::{Rate, Rates};
 use crate::records::{self, Entry, Outgoing, OwnAddress, Records, RecordsError, as_text};
 use crate::settings::Settings;
 use crate::sidecar::{Plan, Problem, Sidecar, State};
@@ -34,6 +36,9 @@ const SLEPT: Duration = Duration::from_secs(30);
 const BEHIND_FOR: Duration = Duration::from_secs(60);
 /// How often the size of the node's folder is added up.
 const MEASURE_EVERY: Duration = Duration::from_secs(60);
+
+/// A day in seconds. The wallet's days begin at midnight UTC, as the chain's do.
+const DAY: u64 = 24 * 60 * 60;
 
 /// Something that did not work, as the interface shows it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -110,6 +115,8 @@ pub struct Review {
     pub recipient: String,
     /// Whether the recipient is an address of this wallet.
     pub to_self: bool,
+    /// Whether this wallet sent something there before.
+    pub sent_before: bool,
     pub from: String,
     #[serde(serialize_with = "as_text")]
     pub amount: u64,
@@ -163,6 +170,9 @@ pub struct Engine {
     settings: Mutex<Settings>,
     sidecar: Sidecar,
     node: Mutex<Option<Arc<NodeClient>>>,
+    /// The bundled node's program.
+    program: PathBuf,
+    rates: Mutex<Rates>,
     status: watch::Sender<Status>,
     review: Mutex<Option<Review>>,
     used_at: Mutex<SystemTime>,
@@ -251,7 +261,7 @@ impl Engine {
             .map_err(|error| trouble(format!("The wallet's folder cannot be made: {error}.")))?;
         let settings = Settings::load(&setup.folder.join("settings.json"));
         let sidecar = Sidecar::new(Plan {
-            program: setup.program,
+            program: setup.program.clone(),
             data_dir: setup.folder.join("node"),
             wallet_dir: setup.folder.clone(),
             options: setup.node_options,
@@ -263,6 +273,8 @@ impl Engine {
             folder: setup.folder,
             sidecar,
             node: Mutex::default(),
+            program: setup.program,
+            rates: Mutex::default(),
             status: watch::Sender::default(),
             review: Mutex::default(),
             used_at: Mutex::new(SystemTime::now()),
@@ -552,9 +564,11 @@ impl Engine {
             return Err(trouble(if most == 0 {
                 "There is no straw to send yet. Mined straw can be sent once it unlocks.".into()
             } else if holdings.iter().filter(|held| held.spendable > 0).count() > 1 {
+                let largest = holdings.iter().map(|held| held.spendable).max();
                 format!(
-                    "That is more than one address holds. A transfer spends from one address, \
-                     and the most it can send now is {most_text} straw."
+                    "Your largest address holds {} straw, and the fee comes out of it too. \
+                     Sending more needs straw moved to one address first.",
+                    sc_wallet::transfer::format_straw(largest.unwrap_or(0))
                 )
             } else {
                 format!("The most you can send now is {most_text} straw, after the fee.")
@@ -566,6 +580,7 @@ impl Engine {
         let review = Review {
             recipient: recipient.to_string(),
             to_self: holdings.iter().any(|held| held.own.address == recipient),
+            sent_before: self.records().has_sent_to(recipient)?,
             from: from.own.address.clone(),
             amount,
             fee,
@@ -698,6 +713,29 @@ impl Engine {
             status.mining.running = false;
         });
         Ok(())
+    }
+
+    /// The miner's hashrate over the last hours.
+    pub fn hash_rates(&self) -> Vec<Rate> {
+        held(&self.rates).points()
+    }
+
+    /// The checksums of the programs that run.
+    pub async fn checksums(&self) -> Vec<Checksum> {
+        let files = about::program_files(&self.program);
+        aside(move || about::checksums(&files)).await
+    }
+
+    /// Asks GitHub for the newest release. Only the person's press of a button
+    /// leads here.
+    pub async fn check_for_updates(&self) -> Result<about::Update, Trouble> {
+        aside(|| about::newest_release(about::LATEST_RELEASE))
+            .await
+            .map_err(|error| {
+                trouble(format!(
+                    "GitHub did not answer: {error}. Check your connection, and try again."
+                ))
+            })
     }
 
     /// The end of the bundled node's log.
@@ -951,10 +989,13 @@ impl Engine {
             }
         }
         let part = (weight * 1_000_000).checked_div(total).unwrap_or(0);
+        let now = now();
+        let paid_today = self.records().paid_since(now - now % DAY)?;
         self.change(|status| {
             status.balance = Some(balance);
             status.mining.part = u64::try_from(part).unwrap_or(0);
             status.mining.next_block_payout = next;
+            status.mining.paid_today = paid_today;
         });
         Ok(())
     }
@@ -1033,6 +1074,10 @@ async fn look_after(engine: std::sync::Weak<Engine>) {
             if let Err(error) = engine.look(&mut behind_since).await {
                 tracing::debug!("the node did not answer: {error:?}");
                 *held(&engine.node) = None;
+            }
+            {
+                let rate = engine.status.borrow().mining.hash_rate;
+                held(&engine.rates).note(now(), rate);
             }
             if measured.is_none_or(|at| at.elapsed() >= MEASURE_EVERY) {
                 measured = Some(Instant::now());

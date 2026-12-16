@@ -1,0 +1,368 @@
+// The whole wallet, end to end on a network on this machine, in the order of
+// somebody's first hour with it. Everything is done with the keyboard alone.
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { startNetwork, until } from "../../barn/web/test/barn.mjs";
+import { filesOf, Place, Wallet } from "./driver.mjs";
+
+const STRAW = 100_000_000;
+const PASSPHRASE = "the crows sit still";
+const NEW_PASSPHRASE = "the crows fly off";
+
+let net;
+let place;
+let first;
+let second;
+/** The recovery phrase of the first wallet. */
+let words;
+
+before(async () => {
+  net = await startNetwork("transfers");
+  // The wallet's clock is the real one of this machine. The network's is not,
+  // and must not call what the wallet mines too new.
+  await net.tell("later 864000");
+  place = new Place();
+  first = await Wallet.start(place, "first", net.peer);
+});
+
+after(async () => {
+  for (const wallet of [first, second]) await wallet?.stop().catch(() => null);
+  await net?.stop();
+  place?.remove();
+});
+
+async function create(wallet) {
+  await wallet.choose("Make a new wallet");
+  await wallet.sees("These 24 words are your wallet.");
+  await wallet.shoot("words");
+  const shown = await wallet.all(".word");
+  assert.equal(new Set(shown).size > 20 && shown.length, 24);
+  await wallet.choose("Hide words");
+  assert.ok((await wallet.all(".word")).every((word) => word === "••••••"));
+  await wallet.choose("I wrote them down");
+  await wallet.sees("Type three of your words.");
+  const asked = (await wallet.all("label")).map((label) => Number(label.slice(5)));
+  assert.equal(asked.length, 3);
+  for (const place of asked) await wallet.fill(`Word ${place}`, "scarecrow");
+  await wallet.press("Enter");
+  await wallet.sees("Those are not the words at these places.");
+  await wallet.shoot("check");
+  for (const place of asked) await wallet.fill(`Word ${place}`, shown[place - 1]);
+  await wallet.choose("Check");
+  await wallet.sees("Choose a passphrase.");
+  await wallet.fill("Passphrase", PASSPHRASE);
+  await wallet.fill("The same again", "something else");
+  await wallet.sees("The two are not the same yet.");
+  await wallet.fill("The same again", PASSPHRASE);
+  await wallet.shoot("passphrase");
+  await wallet.press("Enter");
+  await wallet.sees("Recent activity");
+  return shown;
+}
+
+const address = async (wallet) => {
+  await wallet.open("Receive");
+  await wallet.sees("All your addresses");
+  return (await wallet.all("code.whole"))[0];
+};
+
+test("first run: a wallet is made, and its words are asked back", async () => {
+  await first.shoot("welcome");
+  words = await create(first);
+  await first.sees("Nothing is locked.");
+  await first.sees("Node synced");
+  await first.shoot("home-empty");
+});
+
+test("mining: it starts, finds shares and is paid", async () => {
+  await first.open("Mining");
+  await first.sees("Switched off");
+  await first.shoot("mining-off");
+  await first.choose("Start mining");
+  await first.sees("Switched on");
+  await first.sees(/Shares found since it started\s+[1-9]/);
+  await first.sees(/Paid today, locked 7 days\s+[1-9]/);
+  const threads = async () => (await first.text()).match(/Threads: (\d+) of/)[1];
+  const before = Number(await threads());
+  await first.tabTo(/^Threads/);
+  await first.press("ArrowLeft");
+  assert.equal(Number(await threads()), Math.max(1, before - 1));
+  await first.sees(/Shares found since it started\s+[1-9]/);
+  await first.shoot("mining");
+});
+
+test("home: the balance, what is locked and until when", async () => {
+  const to = await address(first);
+  await net.tell(`pay 0 ${to} ${25 * STRAW}`);
+  await first.open("Home");
+  await first.sees(/Spendable\s+Test network\s+25\s/);
+  const text = await first.sees("unlocks in about");
+  assert.match(text, /[\d,.]+ straw is locked\./);
+  assert.match(text, /Received from\s+tscrw1/);
+  assert.match(text, /Mining payouts/);
+  await first.shoot("home");
+  // It mines on, and the rest of the test would wait for its blocks.
+  await first.choose("Stop mining");
+  await first.sees("Start mining");
+});
+
+test("receive: the address, a new one, and labels", async () => {
+  const before = await address(first);
+  assert.match(before, /^tscrw1[a-z0-9]+$/);
+  assert.ok(await first.run("return document.querySelector('svg.qr path') !== null"));
+  await first.choose("New address");
+  await until("a new address", async () => {
+    const [now] = await first.all("code.whole");
+    return now !== before;
+  });
+  await first.choose("Change the label of Address 0");
+  await until("the field", async () => /Label of/.test(await first.focused()));
+  await first.type("From the well");
+  await first.press("Enter");
+  await first.sees("From the well");
+  await first.shoot("receive");
+});
+
+test("send: what is wrong is said, and a locked wallet asks to unlock", async () => {
+  second = await Wallet.start(place, "second", net.peer);
+  await create(second);
+  const to = await address(second);
+
+  await first.front();
+  await first.open("Home");
+  await first.choose("Lock wallet");
+  await first.sees("Unlock wallet");
+  await first.open("Send");
+  await first.tabTo("To");
+  await first.type(to.slice(0, -1));
+  await first.sees(/not|short|checksum/i);
+  await first.fill("To", to);
+  await first.sees("Valid test network address.");
+  await first.fill("Amount in straw", "12.000000001");
+  await first.press("Enter");
+  await first.sees(/8 places|decimal/);
+  await first.shoot("send-wrong");
+  await first.fill("Amount in straw", "12.5");
+  await first.choose("Review");
+  await first.sees("Check before you send");
+  const review = await first.text();
+  assert.ok(review.includes(to), "the whole address is shown");
+  assert.match(review, /12\.50000000 straw/);
+  assert.match(review, /You have not sent to this address before\./);
+  assert.match(review, /The wallet is locked\./);
+  await first.fill("Passphrase", "wrong");
+  await first.press("Enter");
+  await first.sees(/passphrase/i);
+  await first.fill("Passphrase", PASSPHRASE);
+  await first.shoot("review");
+  await first.choose("Send 12.5 straw");
+  await first.sees("Sent to the network");
+  await first.shoot("sent");
+  await net.tell("blocks 1 1");
+  await first.sees("It is in a block");
+  await first.shoot("sent-in-block");
+
+  await second.front();
+  await second.open("Home");
+  await second.sees(/Spendable\s+Test network\s+12\.5\s/);
+  await second.sees(/Received from\s+tscrw1/);
+  await first.front();
+  await first.choose("Send again");
+  await first.fill("To", to);
+  await first.fill("Amount in straw", "1");
+  await first.press("Enter");
+  await first.sees("You have sent to this address before.");
+});
+
+test("activity: everything is there, and leads to the Barn", async () => {
+  await first.open("Activity");
+  const text = await first.sees(/Sent to\s+tscrw1/);
+  assert.match(text, /−12\.50\d+ straw/);
+  assert.match(text, /\+25 straw/);
+  assert.match(text, /Mining payouts, /);
+  await first.shoot("activity");
+  await first.choose("See it in the Barn");
+  await until("a page opens", () => place.opened().length === 1);
+  const url =
+    /^https:\/\/barn\.donotbuystraw\.com\/(transaction\/[0-9a-f]{64}|block\/\d+)$/;
+  assert.match(place.opened()[0], url);
+});
+
+test("node: what it does, and a restart", async () => {
+  await first.open("Node");
+  await first.sees(/Peers\s+[1-9]/);
+  await first.shoot("node");
+  await first.choose("Restart the node");
+  await first.sees("The node is starting.");
+  await first.sees("Node synced");
+  await first.tabTo("What the node says");
+  await first.press("Space");
+  await first.sees("a stand-in node listens on");
+});
+
+test("settings: theme, passphrase and phrase", async () => {
+  await first.open("Settings");
+  await first.shoot("settings");
+  await first.tabTo("Dark");
+  await first.press("ArrowDown");
+  await until("the light theme", () =>
+    first.run("return document.documentElement.dataset.theme === 'light'"),
+  );
+  await first.shoot("settings-light");
+  await first.fill("Passphrase now", PASSPHRASE);
+  await first.fill("New passphrase", NEW_PASSPHRASE);
+  await first.fill("The same again", NEW_PASSPHRASE);
+  await first.press("Enter");
+  await first.sees("The passphrase is changed.");
+  await first.fill("Passphrase", PASSPHRASE);
+  await first.press("Enter");
+  await first.sees(
+    /passphrase is (wrong|not right)|not the passphrase|wrong passphrase/i,
+  );
+  await first.fill("Passphrase", NEW_PASSPHRASE);
+  await first.choose("Show the words");
+  await first.sees("Recovery phrase, in order");
+  assert.deepEqual(await first.all(".word"), words);
+  await first.choose("Done");
+  assert.deepEqual(await first.all(".word"), []);
+});
+
+test("about: the version, the checksums and the links", async () => {
+  await first.open("About");
+  const text = await first.sees(/SHA-256 of scarecrowd\s+[0-9a-f]{64}/);
+  assert.match(text, /SHA-256 of scarecrow-wallet\s+[0-9a-f]{64}/);
+  assert.match(text, /Do not buy straw\./);
+  await first.shoot("about-light");
+  await first.choose("Documentation");
+  await until("a page opens", () => place.opened().at(-1)?.endsWith("/docs"));
+  assert.equal(place.opened().at(-1), "https://donotbuystraw.com/docs");
+});
+
+test("every screen fits the smallest window", async () => {
+  const size = (width, height) =>
+    first.request("POST", "/window/rect", { width, height });
+  const width = () => first.run("return innerWidth");
+  await size(480, 600);
+  await until("the window is small", async () => (await width()) <= 480);
+  for (const screen of await first.all(".screens a")) {
+    await first.open(screen);
+    await first.shoot(`small-${screen.toLowerCase()}`);
+    const over = await first.run(
+      "return document.documentElement.scrollWidth - document.documentElement.clientWidth",
+    );
+    assert.equal(over, 0, screen);
+  }
+  await size(1280, 900);
+  await until("the window is large", async () => (await width()) > 1200);
+});
+
+test("a wallet restored from its words has the same history", async () => {
+  const history = async (wallet) => {
+    await wallet.open("Activity");
+    await wallet.sees("Mining payouts");
+    while ((await wallet.text()).includes("Show older")) {
+      await wallet.choose("Show older");
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    return wallet.all(".entries li");
+  };
+  const restored = await Wallet.start(place, "restored", net.peer);
+  try {
+    await restored.choose("Restore one from 24 words");
+    await restored.sees("Type your 24 words.");
+    await restored.type(words.slice(0, -1).join(" "));
+    await restored.sees("23 of 24 words");
+    await restored.type(` ${words.at(-1)}`);
+    await restored.fill("New passphrase for this computer", PASSPHRASE);
+    await restored.fill("The same again", PASSPHRASE);
+    await restored.shoot("restore");
+    await restored.press("Enter");
+    await restored.sees("Recent activity");
+    await first.front();
+    const before = await history(first);
+    assert.ok(before.length >= 3);
+    await restored.front();
+    await until("the same history", async () => {
+      const now = await history(restored);
+      return now.length >= before.length && now.join() === before.join();
+    });
+    await restored.open("Home");
+    await first.front();
+    await first.open("Home");
+    const balance = async (wallet) =>
+      (await wallet.all("#balance, .amount, .locked > p")).join();
+    assert.equal(await balance(restored), await balance(first));
+    await leavesNoWords(restored);
+  } finally {
+    await restored.stop();
+    await first.front();
+  }
+});
+
+/** Looks for two of the words that follow each other, however they are kept apart. */
+async function leavesNoWords(wallet) {
+  const pairs = words.slice(1).map((word, index) => `${words[index]}[^a-z]{0,12}${word}`);
+  const phrase = new RegExp(pairs.join("|"), "i");
+  // It finds them where they are.
+  assert.match(words.join(" "), phrase);
+  assert.match(JSON.stringify(words), phrase);
+
+  let files = 0;
+  for (const [path, bytes] of filesOf(wallet.home)) {
+    files += 1;
+    // Without zero bytes, text of two bytes a letter reads as plain text does.
+    const text = bytes.filter((byte) => byte !== 0).toString("latin1");
+    assert.doesNotMatch(text, phrase, path);
+  }
+  assert.ok(files > 5, "the wallet's files are there");
+  assert.doesNotMatch(wallet.said(), phrase, "the output of the program");
+  const kept = await wallet.run(`
+    return JSON.stringify([
+      document.documentElement.outerHTML,
+      [...document.querySelectorAll("input, textarea")].map((field) => field.value),
+      Object.entries(localStorage),
+      Object.entries(sessionStorage),
+      document.cookie,
+      location.href,
+      history.state,
+    ]);
+  `);
+  assert.doesNotMatch(kept, phrase, "the interface");
+  assert.doesNotMatch(wallet.said(), new RegExp(PASSPHRASE));
+}
+
+test("the recovery phrase is nowhere", () => leavesNoWords(first));
+
+test("closing the window asks, and stopping is the first answer", async () => {
+  const programs = () => first.processes().length + first.processes("scarecrowd").length;
+  const asks = async () => {
+    first.pressCross();
+    await first.sees("Stop the node too?");
+  };
+  await asks();
+  await first.shoot("closing");
+  await first.press("Escape");
+  await until(
+    "the question goes",
+    async () => !/Stop the node too/.test(await first.text()),
+  );
+  assert.equal(programs(), 2);
+
+  await asks();
+  if ((await first.text()).includes("Keep running")) {
+    const hidden = () => first.run("return document.visibilityState === 'hidden'");
+    await first.choose("Keep running");
+    await until("the window hides", hidden);
+    // Starting it again shows the window of the one that runs.
+    const again = execFile(join(place.bin, "scarecrow-wallet"), { env: first.env });
+    await until("the second start ends", () => again.exitCode !== null);
+    assert.equal(again.exitCode, 0);
+    await until("the window shows", async () => !(await hidden()));
+    await asks();
+  }
+  assert.equal(await first.focused(), "Stop and close");
+  await first.press("Enter").catch(() => null);
+  await until("the wallet ends", () => programs() === 0, 30);
+});

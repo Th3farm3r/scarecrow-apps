@@ -20,19 +20,24 @@ when it is installed (`pnpm-workspace.yaml`).
 
 ## Libraries
 
-| Library                            | Version                     | Licence            | Used by    | Why                                                                                                                                       |
-| ---------------------------------- | --------------------------- | ------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| React, React DOM                   | 19.3.1                      | MIT                | both apps  | Named in the specification                                                                                                                |
-| Next.js                            | 16.5.2                      | MIT                | the Barn   | Named in the specification. 16.5.2 came out on 2026-12-15 with fixes for five high-severity advisories, so it is taken before its 7 days. |
-| Tauri                              | 2.13.0, `tauri-build` 2.8.0 | MIT or Apache-2.0  | the wallet | Named in the specification                                                                                                                |
-| `sc-crypto`, `sc-primitives`       | commit `7730051`            | MIT or Apache-2.0  | both       | The node's own crates: addresses, and the treasury's                                                                                      |
-| jsonrpsee (core, WebSocket client) | 0.26.2                      | MIT                | both       | The node's RPC library, at the node's version. No TLS: the node is on the same machine.                                                   |
-| rusqlite, with SQLite built in     | 0.44.0                      | MIT, public domain | both       | The usual SQLite library for Rust. Built in, so the version of SQLite is ours and not the system's.                                       |
-| Tokio, Serde, tracing              | 1.54, 1.0, 0.1              | MIT or Apache-2.0  | both       | As in the node                                                                                                                            |
-| `sc-wallet`                        | commit `7730051`            | MIT or Apache-2.0  | the wallet | The node's own wallet library: phrase, keys, encrypted file, signing                                                                      |
-| starship-battery                   | 0.12.0                      | ISC                | the wallet | Says whether the computer runs on its battery, on Linux, Windows and macOS                                                                |
-| getrandom, zeroize, hex            | 0.4.4, 1.9.2, 0.4.3         | MIT or Apache-2.0  | the wallet | As in the node: random choice of the words to confirm, secrets wiped from memory, text                                                    |
-| http                               | 1.6.0                       | MIT or Apache-2.0  | the wallet | The header with the node's token, for jsonrpsee                                                                                           |
+| Library                                 | Version                     | Licence            | Used by    | Why                                                                                                                                       |
+| --------------------------------------- | --------------------------- | ------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| React, React DOM                        | 19.3.1                      | MIT                | both apps  | Named in the specification                                                                                                                |
+| Next.js                                 | 16.5.2                      | MIT                | the Barn   | Named in the specification. 16.5.2 came out on 2026-12-15 with fixes for five high-severity advisories, so it is taken before its 7 days. |
+| Tauri                                   | 2.13.0, `tauri-build` 2.8.0 | MIT or Apache-2.0  | the wallet | Named in the specification                                                                                                                |
+| `sc-crypto`, `sc-primitives`            | commit `7730051`            | MIT or Apache-2.0  | both       | The node's own crates: addresses, and the treasury's                                                                                      |
+| jsonrpsee (core, WebSocket client)      | 0.26.2                      | MIT                | both       | The node's RPC library, at the node's version. No TLS: the node is on the same machine.                                                   |
+| rusqlite, with SQLite built in          | 0.44.0                      | MIT, public domain | both       | The usual SQLite library for Rust. Built in, so the version of SQLite is ours and not the system's.                                       |
+| Tokio, Serde, tracing                   | 1.54, 1.0, 0.1              | MIT or Apache-2.0  | both       | As in the node                                                                                                                            |
+| `sc-wallet`                             | commit `7730051`            | MIT or Apache-2.0  | the wallet | The node's own wallet library: phrase, keys, encrypted file, signing                                                                      |
+| starship-battery                        | 0.12.0                      | ISC                | the wallet | Says whether the computer runs on its battery, on Linux, Windows and macOS                                                                |
+| getrandom, zeroize, hex                 | 0.4.4, 1.9.2, 0.4.3         | MIT or Apache-2.0  | the wallet | As in the node: random choice of the words to confirm, secrets wiped from memory, text                                                    |
+| http                                    | 1.6.0                       | MIT or Apache-2.0  | the wallet | The header with the node's token, for jsonrpsee                                                                                           |
+| `@tauri-apps/api`                       | 2.13.0                      | MIT or Apache-2.0  | the wallet | How the interface calls the native side, from the makers of Tauri                                                                         |
+| Tauri's tray, through `libappindicator` | 0.10                        | MIT or Apache-2.0  | the wallet | A part of Tauri that is switched on. The library for it is the system's, and the wallet runs without it.                                  |
+| qrcodegen                               | 1.8.0                       | MIT                | the wallet | Makes the QR code of an address. No dependencies, and no image library: the interface draws it.                                           |
+| sha2                                    | 0.11.3                      | MIT or Apache-2.0  | the wallet | The checksums on the About screen                                                                                                         |
+| ureq, with rustls                       | 3.6.0                       | MIT or Apache-2.0  | the wallet | Asks GitHub for the newest release when the button is pressed, and nothing else                                                           |
 
 `sharp`, an optional part of Next.js that resizes images, is left out: the Barn
 needs no resizing, and its library is under the LGPL.
@@ -46,6 +51,8 @@ needs no resizing, and its library is under the LGPL.
   exception:** permissive, and they ask for their text to be kept.
 - **CC0-1.0:** a dedication to the public domain. It covers `bip39` and
   `bitcoin_hashes`, which `sc-wallet` uses for the recovery phrase.
+- **CDLA-Permissive-2.0:** `webpki-roots`, Mozilla's list of certificate
+  authorities as data. It checks that the wallet talks to GitHub.
 - **CC-BY-4.0:** `caniuse-lite`, data that Next.js uses when it builds.
 
 ## Fonts

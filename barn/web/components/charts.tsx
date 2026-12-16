@@ -1,6 +1,7 @@
 // Charts, drawn on the server. Pointing at a place shows its value, without any
 // script. Each has a table beside it, for the keyboard and for screen readers.
 
+import { roundUp } from "@scarecrow/ui/words";
 import { moment, percent, straw } from "@/lib/words";
 
 const WIDTH = 880;
@@ -83,14 +84,6 @@ export function PartChart({ points }: { points: { time: number; part: number }[]
         ))}
       </svg>
     </div>
-  );
-}
-
-/** A round number at or above `value`, for the top of an axis. */
-export function roundUp(value: number): number {
-  const size = 10 ** Math.floor(Math.log10(value));
-  return (
-    [1, 2, 2.5, 5, 10].map((step) => step * size).find((top) => top >= value) ?? value
   );
 }
 

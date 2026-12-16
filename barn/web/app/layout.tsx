@@ -104,6 +104,10 @@ export default async function Layout({ children }: { children: ReactNode }) {
               This is a test network. Its coins have no value, and it may be reset at any
               time.
             </p>
+            <p>
+              The Barn keeps no logs of visitors. Cloudflare, which carries its traffic,
+              may.
+            </p>
             <p className="foot-tools">
               <Live />
               <ThemeButton />

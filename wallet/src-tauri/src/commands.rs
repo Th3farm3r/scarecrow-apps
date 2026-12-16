@@ -9,10 +9,14 @@ use serde::{Deserialize, Serialize};
 use tauri::State;
 use zeroize::Zeroizing;
 
-use crate::engine::{Engine, Review, Sent, Trouble};
+use crate::about::{Checksum, Update, VERSION};
+use crate::engine::{Engine, Review, Sent, Trouble, TroubleKind};
+use crate::pages::{self, Page};
+use crate::rates::Rate;
 use crate::records::{Entry, OwnAddress};
 use crate::settings::{Settings, cores};
 use crate::status::Status;
+use crate::window::{self, Answer, Tray};
 
 type App<'a> = State<'a, Arc<Engine>>;
 
@@ -45,6 +49,28 @@ pub struct ActivityPage {
 pub struct SettingsView {
     settings: Settings,
     cores: u32,
+    /// Whether the desktop can keep the wallet in its tray.
+    tray: bool,
+}
+
+#[derive(Serialize)]
+pub struct About {
+    version: &'static str,
+    checksums: Vec<Checksum>,
+}
+
+/// A QR code as a drawing: the side in squares, and the path of the dark ones.
+#[derive(Serialize)]
+pub struct QrCode {
+    side: i32,
+    path: String,
+}
+
+fn trouble(message: &str) -> Trouble {
+    Trouble {
+        kind: TroubleKind::Other,
+        message: message.into(),
+    }
 }
 
 #[tauri::command]
@@ -161,10 +187,11 @@ pub fn set_mining(app: App<'_>, on: bool) -> Result<(), Trouble> {
 }
 
 #[tauri::command]
-pub fn settings(app: App<'_>) -> SettingsView {
+pub fn settings(app: App<'_>, tray: State<'_, Tray>) -> SettingsView {
     SettingsView {
         settings: app.settings(),
         cores: cores(),
+        tray: tray.0,
     }
 }
 
@@ -181,4 +208,65 @@ pub async fn restart_node(app: App<'_>) -> Result<(), Trouble> {
 #[tauri::command]
 pub fn node_log(app: App<'_>) -> Vec<String> {
     app.node_log()
+}
+
+#[tauri::command]
+pub fn hash_rates(app: App<'_>) -> Vec<Rate> {
+    app.hash_rates()
+}
+
+#[tauri::command]
+pub async fn about(app: App<'_>) -> Result<About, Trouble> {
+    Ok(About {
+        version: VERSION,
+        checksums: app.checksums().await,
+    })
+}
+
+/// Asks GitHub. Nothing but the button on the About screen calls this.
+#[tauri::command]
+pub async fn check_for_updates(app: App<'_>) -> Result<Update, Trouble> {
+    app.check_for_updates().await
+}
+
+/// Opens one of the known pages in the person's browser.
+#[tauri::command]
+pub fn open_page(page: Page) -> Result<(), Trouble> {
+    let url = page
+        .url()
+        .ok_or_else(|| trouble("There is no page for that."))?;
+    pages::open(&url)
+        .map_err(|_| trouble(&format!("No browser could be opened. The page is {url}")))
+}
+
+#[tauri::command]
+pub fn qr_code(app: App<'_>, address: String) -> Result<QrCode, Trouble> {
+    app.check_address(&address)?;
+    let code = qrcodegen::QrCode::encode_text(&address, qrcodegen::QrCodeEcc::Medium)
+        .map_err(|_| trouble("The address is too long for a QR code."))?;
+    let side = code.size();
+    let path = (0..side)
+        .flat_map(|y| (0..side).map(move |x| (x, y)))
+        .filter(|&(x, y)| code.get_module(x, y))
+        .map(|(x, y)| format!("M{x} {y}h1v1h-1z"))
+        .collect();
+    Ok(QrCode { side, path })
+}
+
+/// What to do about the window that the person wanted to close.
+#[tauri::command]
+pub fn answer_closing(
+    window: tauri::AppHandle,
+    app: App<'_>,
+    answer: Answer,
+    remember: bool,
+) -> Result<(), Trouble> {
+    if let Some(on_close) = answer.as_setting().filter(|_| remember) {
+        app.change_settings(Settings {
+            on_close,
+            ..app.settings()
+        })?;
+    }
+    window::answer(&window, answer);
+    Ok(())
 }

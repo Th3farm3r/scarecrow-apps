@@ -152,6 +152,10 @@ with `Retry-After`. One address may keep 10 event streams open, and the Barn
 2,000 in all. Pages have no such limit in the Barn itself: nginx allows 20
 requests a second there.
 
+Ruled (2026-12-16): count the visitor, not Cloudflare. nginx takes the visitor's
+address from `CF-Connecting-IP`, and believes it only from Cloudflare's ranges.
+`barn/web/test/nginx.test.mjs` runs the site's own nginx file to show it.
+
 ### Q18. What the API's fields are called (A3, 2026-12-16)
 
 Default: as in the node's own RPC where the same thing is meant, with amounts
@@ -183,6 +187,9 @@ links to The field, which shows both.
 The page does not name logs. Default: the Barn's nginx site keeps none, so no
 list of who looked up which address exists on the server. Errors are logged.
 
+Ruled (2026-12-16): the Barn's footer says so, and that Cloudflare may keep some.
+The same test shows that nginx writes none, though its own default would.
+
 ### Q24. How the bundled node is started (A4, 2026-12-16)
 
 The page allows Tauri's shell plugin for the sidecar only. Default: no plugin at
@@ -202,6 +209,10 @@ The chain has accounts, so a transfer takes from one address, while the wallet
 shows one balance for all. Default: the first address that holds enough, fee
 included. If none does, the wallet says what the most is. It never sends
 several transfers for one.
+
+Ruled (2026-12-16): fine for now. The wallet says what the largest address holds,
+and that straw must be moved to one address first. Moving it between one's own
+addresses can come later.
 
 ### Q26. What is reviewed is what is sent (A4, 2026-12-16)
 
@@ -259,3 +270,68 @@ wallet's tests share, and a stand-in for `scarecrowd`: the real node with the
 real RPC, and a stand-in for RandomX. So a wallet can sync, mine, be paid and
 send within a test. One more test runs the wallet with the real `scarecrowd`,
 which `wallet/build-node.sh` builds from the commit in `Cargo.toml`.
+
+### Q34. What a locked wallet shows (A5, 2026-12-16)
+
+The page has Home with the balance, and the mockup asks for the passphrase when
+something is sent. Default: a locked wallet shows balances, addresses and
+activity, and mines. It asks for the passphrase for what needs a key: sending, a
+new address, the phrase. A button on Home locks and unlocks it.
+
+### Q35. Where the interface differs from the mockup (A5, 2026-12-16)
+
+- The mockup says of the words "They are shown once." Settings can show them
+  again (Q31), so the sentence is left out.
+- The mockup's "Shares found today" is "since it started": the node counts them
+  from the start of the miner, and the chain does not say who found a share
+  that was not used.
+- "Test network" stands in the sidebar, and beside the title or the balance on
+  each screen with amounts.
+- Home has a button to lock the wallet, which the mockup lacks.
+
+### Q36. How amounts are shortened (A5, 2026-12-16)
+
+Home and Mining show amounts for a glance: 2 places from 100 straw on, 4 from 1
+straw on, and all 8 below. Default: the rest is cut off and never rounded up, so
+that nobody is shown straw that is not there. The review, the activity and a
+pointer held over the balance show every place.
+
+### Q37. Two wallets at once (A5, 2026-12-16)
+
+Two programs on one folder would each end the other's node. Default: a second
+start shows the window of the first and ends. The first holds a lock on a file,
+and listens on a port of 127.0.0.1 where a connection can do nothing else.
+
+### Q38. A desktop without a tray (A5, 2026-12-16)
+
+On Linux the tray is a library of the system, which some lack. Default: the
+wallet runs without it, and then closing the window cannot keep the node
+running. Some desktops have the library and show no tray. There, starting the
+wallet again brings its window back. Closing the window a second time, without
+an answer, ends the wallet, so that a window that hangs can be closed.
+
+### Q39. The checksums on the About screen (A5, 2026-12-16)
+
+Default: the SHA-256 of the programs that run, read from the disk at that
+moment. The list that comes with a release must name these files too, beside the
+packages. A program that was changed could of course lie about itself: the check
+before installing is the one that counts, and the docs should say so.
+
+### Q40. "Check for updates" (A5, 2026-12-16)
+
+Default: one request to GitHub's public API for the newest release, only when the
+button is pressed. It carries `scarecrow-wallet` as the name of the program, no
+version and nothing about the computer. The wallet downloads nothing: it links to
+the page of the releases.
+
+### Q41. Links out of the wallet (A5, 2026-12-16)
+
+The page asks for links to the strawpaper, the docs, the Barn and the source.
+Default: the interface names one of these, and the native side knows the
+addresses, so the interface can open no other. The strawpaper has no public
+address yet, so its link is missing.
+
+### Q42. When newly unlocked straw can be spent (A5, 2026-12-16)
+
+Home names the height from which it can be spent, which is one past the height
+at which it unlocks. The days until then are counted at 2 minutes a block.

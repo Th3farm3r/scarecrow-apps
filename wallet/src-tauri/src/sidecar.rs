@@ -110,7 +110,9 @@ pub fn problem_in(words: &str) -> Problem {
         "address in use",
         "os error 98)",
         "os error 10048)",
-    ]) {
+    ]) || (says(&["cannot listen on"]) && says(&["os error 10013)"]))
+    {
+        // Windows gives 10013 when another program keeps the port to itself.
         Problem::PortInUse
     } else {
         Problem::Other
@@ -390,6 +392,12 @@ mod tests {
                 "the node did not start: network: cannot listen on /ip4/0.0.0.0/tcp/28280: Only \
                  one usage of each socket address (protocol/network address/port) is normally \
                  permitted. (os error 10048)",
+                Problem::PortInUse,
+            ),
+            (
+                "the node did not start: network: cannot listen on /ip4/0.0.0.0/tcp/28280: An \
+                 attempt was made to access a socket in a way forbidden by its access \
+                 permissions. (os error 10013)",
                 Problem::PortInUse,
             ),
             (

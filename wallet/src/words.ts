@@ -1,0 +1,113 @@
+// What the wallet says about its node, its miner and its amounts.
+
+import { count, many, span, straw } from "@scarecrow/ui/words";
+import type { NodeStatus, Pause, Status } from "./native";
+
+/** The time between blocks, in seconds, that the network keeps to. */
+const BLOCK_SECONDS = 120;
+
+/** An amount for a glance: fewer places the more it is, and never rounded up. */
+export function brief(wisps: string): string {
+  const amount = BigInt(wisps);
+  const places = amount >= 100_00000000n ? 2 : amount >= 1_00000000n ? 4 : 8;
+  const step = 10n ** BigInt(8 - places);
+  return straw(((amount / step) * step).toString());
+}
+
+/** A part in millionths, as a percentage. */
+export function partOf(millionths: number): string {
+  if (millionths === 0) return "0%";
+  const part = millionths / 10_000;
+  return part < 0.1 ? "under 0.1%" : `${part.toFixed(1)}%`;
+}
+
+export const secondsUntil = (height: number, now: number) =>
+  Math.max(0, height - now) * BLOCK_SECONDS;
+
+/** "9 h", for under a bar. */
+export function shortSpan(seconds: number): string {
+  if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} min`;
+  if (seconds < 48 * 3600) return `${Math.round(seconds / 3600)} h`;
+  return `${Math.round(seconds / 86_400)} d`;
+}
+
+export const weekday = (seconds: number) =>
+  new Date(Date.now() + seconds * 1000).toLocaleDateString("en-US", { weekday: "short" });
+
+const STATES: Record<NodeStatus["state"], string> = {
+  stopped: "Node stopped",
+  starting: "Node starting",
+  alone: "Looking for peers",
+  syncing: "Node catching up",
+  synced: "Node synced",
+  failed: "Node not running",
+};
+export const stateOf = (node: NodeStatus) => STATES[node.state];
+
+/** The age of a time on the chain. A miner's clock can be ahead of ours. */
+export const ageOf = (time: number) => Math.max(0, Date.now() / 1000 - time);
+
+/** How far the node and the wallet are, in plain words. Nothing once done. */
+export function progress(status: Status): string | null {
+  const { node } = status;
+  const age = node.block_time === null ? null : ageOf(node.block_time);
+  if (node.state === "starting") return "The node is starting. This takes a moment.";
+  if (node.state === "alone") {
+    return "The node is looking for others on the network. This takes a minute or two.";
+  }
+  if (node.state === "syncing") {
+    const from = age !== null && age > 600 ? `, from ${span(age)} ago` : "";
+    return (
+      `The node is fetching the chain and checking every block. It has block ` +
+      `${count(node.height)}${from}. You can use the wallet meanwhile, but its balance ` +
+      "is not complete yet."
+    );
+  }
+  if (
+    node.state === "synced" &&
+    status.wallet !== "none" &&
+    node.height > (node.read_to ?? 0) + 5
+  ) {
+    return (
+      `The wallet is looking through the chain for your addresses. It is at block ` +
+      `${count(node.read_to ?? 0)} of ${count(node.height)}.`
+    );
+  }
+  return null;
+}
+
+/** Why the miner waits. */
+export const PAUSES: Record<Pause, string> = {
+  no_wallet: "It waits for a wallet to pay to.",
+  node_not_ready: "It waits for the node to run.",
+  no_peers: "It waits for the node to find others on the network.",
+  syncing: "It starts once the node has caught up with the network.",
+  on_battery: "It waits for mains power. Pause on battery is switched on.",
+  not_enough_memory: "This computer does not have the 2 GB of free memory that it needs.",
+};
+
+/** Bytes, as "7.2 MB". */
+export function size(bytes: number): string {
+  const units = ["bytes", "kB", "MB", "GB", "TB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit += 1;
+  }
+  return `${unit === 0 ? value : value.toFixed(1)} ${units[unit]}`;
+}
+
+/** A day of payouts: "today", "yesterday" or its date. Days are in UTC. */
+export function dayOf(time: number): string {
+  const day = Math.floor(time / 86_400);
+  const today = Math.floor(Date.now() / 86_400_000);
+  if (day === today) return "today";
+  if (day === today - 1) return "yesterday";
+  return new Date(time * 1000).toISOString().slice(0, 10);
+}
+
+export const addressName = (own: { number: number; label: string }) =>
+  own.label || `Address ${own.number}`;
+
+export { count, many };

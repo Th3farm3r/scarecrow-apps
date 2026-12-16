@@ -5,5 +5,10 @@
     "includes": ["**", "!site", "!wallet/src-tauri/gen", "!wallet/src-tauri/icons"]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 90 },
-  "linter": { "rules": { "preset": "recommended" } }
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "style": { "noDescendingSpecificity": "off" }
+    }
+  }
 }

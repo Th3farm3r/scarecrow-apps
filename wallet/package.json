@@ -9,10 +9,12 @@
     "build": "vite build",
     "tauri": "tauri",
     "typecheck": "tsc -p .",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "test:e2e": "node --test e2e/wallet.test.mjs"
   },
   "dependencies": {
     "@scarecrow/ui": "workspace:*",
+    "@tauri-apps/api": "2.13.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

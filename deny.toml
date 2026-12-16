@@ -25,6 +25,9 @@ allow = [
     # bip39 and bitcoin_hashes, from the rust-bitcoin project: the recovery
     # phrase, through the node's wallet crate.
     "CC0-1.0",
+    # The list of certificate authorities, from Mozilla, with which the wallet
+    # checks that it talks to GitHub.
+    "CDLA-Permissive-2.0",
 ]
 unused-allowed-license = "allow"
 

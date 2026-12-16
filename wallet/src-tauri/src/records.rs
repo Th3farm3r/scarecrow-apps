@@ -350,7 +350,7 @@ impl Records {
             "SELECT kind, MAX(time), MAX(height), address, other, SUM(amount), SUM(fee),
                     transaction_id, COUNT(*), MAX(height * 1000000 + position) AS place
              FROM (SELECT activity.*, blocks.time FROM activity JOIN blocks USING (height))
-             GROUP BY CASE kind WHEN 'payout' THEN 'day ' || time / 86400
+             GROUP BY CASE kind WHEN 'payout' THEN 'day ' || (time / 86400)
                                 ELSE height || ' ' || position END
              ORDER BY place DESC LIMIT ?1 OFFSET ?2",
         )?;
@@ -379,6 +379,26 @@ impl Records {
         stored.truncate(PAGE as usize);
         entries.extend(stored);
         Ok((entries, more))
+    }
+
+    /// What mining paid in the blocks stamped `time` or later.
+    pub fn paid_since(&self, time: u64) -> Result<u64, RecordsError> {
+        Ok(self.connection.query_row(
+            "SELECT COALESCE(SUM(amount), 0) FROM activity JOIN blocks USING (height)
+             WHERE kind = 'payout' AND time >= ?1",
+            [time],
+            |row| row.get(0),
+        )?)
+    }
+
+    /// Whether a transfer from this wallet went to `address` before.
+    pub fn has_sent_to(&self, address: &str) -> Result<bool, RecordsError> {
+        Ok(self.connection.query_row(
+            "SELECT EXISTS (SELECT 1 FROM activity WHERE kind = 'sent' AND other = ?1)
+                 OR EXISTS (SELECT 1 FROM sent WHERE recipient = ?1 AND refused IS NULL)",
+            [address],
+            |row| row.get(0),
+        )?)
     }
 
     /// What every address received, less what it sent and its fees, whether

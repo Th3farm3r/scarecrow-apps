@@ -105,6 +105,9 @@ pub struct MiningStatus {
     pub part: u64,
     #[serde(serialize_with = "as_text")]
     pub next_block_payout: u64,
+    /// What mining paid since midnight UTC.
+    #[serde(serialize_with = "as_text")]
+    pub paid_today: u64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]

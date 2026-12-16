@@ -20,6 +20,7 @@
      dark in both themes, and on its current item. */
   --nav-ink: #e7edef;
   --nav-active-ink: #f2f5f3;
+  --nav-good: #6fbf73;
 
   /* Text on straw is this in both themes. */
   --on-straw: #20241f;

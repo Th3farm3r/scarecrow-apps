@@ -4,6 +4,8 @@
 //!
 //! Its clock is far ahead, so that it takes the local network's timestamps.
 //! What it mines is stamped 10 seconds after the best share.
+//!
+//! The wallet program names no seeds. `LOCAL_NETWORK_SEED` does it here.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -36,6 +38,9 @@ fn run() -> Result<(), String> {
     let mut rpc: Option<SocketAddr> = None;
     let mut listen: SocketAddr = ([127, 0, 0, 1], 0).into();
     let mut seeds = Vec::new();
+    if let Ok(seed) = std::env::var("LOCAL_NETWORK_SEED") {
+        seeds.push(seed.parse().map_err(|_| "a bad seed")?);
+    }
     let mut args = std::env::args().skip(1);
     while let Some(name) = args.next() {
         let value = args.next().ok_or(format!("{name} needs a value"))?;

@@ -16,8 +16,8 @@ its coins have no value.
 ## Status
 
 The Barn works on a local network: its indexer (milestone A2) and its site
-(milestone A3). The wallet's native side works and is tested (milestone A4).
-Its window shows an empty page so far.
+(milestone A3). So does the wallet, on Linux (milestones A4 and A5). There are no
+packages of it yet.
 
 ## Building
 
@@ -32,7 +32,8 @@ pnpm build
 cargo build
 ```
 
-`ci/check.sh` runs every check. It also needs `cargo-deny` and `cargo-audit`.
+`ci/check.sh` runs every check. It also needs `cargo-deny`, `cargo-audit`,
+`nginx`, and on Debian or Ubuntu `webkit2gtk-driver` and `xvfb`.
 
 ## The Barn's indexer
 
@@ -103,14 +104,30 @@ put the Barn online.
 | `records.rs`  | Addresses, labels and activity in a SQLite database, with no secrets  |
 | `sidecar.rs`  | Starts, watches and ends the bundled node                             |
 | `node.rs`     | Talks to a node's RPC on this computer                                |
+| `window.rs`   | The window and the tray, and the question when the window is closed   |
+| `instance.rs` | One wallet at a time: a second start shows the window of the first    |
+| `pages.rs`    | The web pages that the wallet can open in the browser                 |
 | `commands.rs` | What the interface may ask for. There is nothing else it can reach.   |
+
+`wallet/src` is the interface, one file for each screen in `screens/`. It draws
+what the native side says, and decides nothing. `native.ts` lists all it can ask
+for.
 
 The wallet starts the `scarecrowd` beside its own program.
 `wallet/build-node.sh` builds it into `target/node/bin`, from the commit of the
 node's repository that `Cargo.toml` names.
 
-Its tests run whole wallets on a local network. They need
-`cargo build -p local-network` first.
+The tests in `wallet/src-tauri/tests` run the native side of whole wallets on a
+local network. They need `cargo build -p local-network` first. Those in
+`wallet/e2e` use the program itself through its window, with the keyboard alone:
+
+```
+pnpm --filter @scarecrow/wallet build
+cargo build -p local-network -p scarecrow-wallet --features tauri/custom-protocol
+pnpm --filter @scarecrow/wallet test:e2e
+```
+
+With `SHOTS=<folder>` they leave a picture of each screen there.
 
 ## Rules
 

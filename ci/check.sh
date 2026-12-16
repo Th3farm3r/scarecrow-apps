@@ -3,7 +3,8 @@
 #
 # Needs: the Rust toolchain of rust-toolchain.toml, the Node.js of .nvmrc with
 # corepack, cargo-deny, cargo-audit, and on Linux the libraries Tauri names
-# (webkit2gtk 4.1, gtk 3, librsvg).
+# (webkit2gtk 4.1, gtk 3, librsvg). Its tests need nginx, WebKitWebDriver and,
+# without a screen, xvfb-run.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -48,6 +49,16 @@ cargo test --workspace --locked
 step "The wallet with the real node"
 wallet/build-node.sh
 cargo test --locked -p scarecrow-wallet --test real_node -- --ignored
+
+step "The wallet program, end to end, with the keyboard alone"
+# A build of its own: it holds the interface, where others ask Vite for it.
+cargo build --locked -p local-network -p scarecrow-wallet --features tauri/custom-protocol
+if [ -n "${DISPLAY:-}" ]; then
+    pnpm --filter @scarecrow/wallet test:e2e
+else
+    xvfb-run --auto-servernum --server-args="-screen 0 1280x900x24" \
+        pnpm --filter @scarecrow/wallet test:e2e
+fi
 
 step "Anonymity"
 ci/check-anonymity.sh

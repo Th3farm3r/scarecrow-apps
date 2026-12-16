@@ -1,7 +1,9 @@
 import "@scarecrow/ui/styles.css";
-import { TestNetworkBadge } from "@scarecrow/ui";
+import "./wallet.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import { WalletState } from "./state";
 
 const root = document.getElementById("root");
 if (!root) {
@@ -9,9 +11,8 @@ if (!root) {
 }
 createRoot(root).render(
   <StrictMode>
-    <main>
-      <h1>Scarecrow</h1>
-      <TestNetworkBadge />
-    </main>
+    <WalletState>
+      <App />
+    </WalletState>
   </StrictMode>,
 );

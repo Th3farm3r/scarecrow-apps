@@ -10,6 +10,10 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
+    env:
+      # Nobody debugs these builds, and with it they fill the disk.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,7 +24,10 @@ jobs:
       - name: Install what Tauri builds against
         run: |
           sudo apt-get update
-          sudo apt-get install --yes libwebkit2gtk-4.1-dev librsvg2-dev
+          sudo apt-get install --yes libwebkit2gtk-4.1-dev librsvg2-dev \
+            libayatana-appindicator3-1 webkit2gtk-driver xvfb nginx-light
+      - name: Make room
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet
       - name: Install the pinned toolchains
         run: |
           rustup show active-toolchain || rustup toolchain install

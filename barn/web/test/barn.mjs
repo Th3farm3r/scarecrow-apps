@@ -49,8 +49,10 @@ export async function startNetwork(kind) {
     return value;
   };
   const node = `http://${(await next()).replace("node ", "")}`;
+  const peer = (await next()).replace("peer ", "");
   return {
     node,
+    peer,
     async tell(command) {
       child.stdin.write(`${command}\n`);
       const answer = await next();

@@ -159,6 +159,23 @@ async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
             .sum::<u64>(),
         balance.locked
     );
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    let today = now.unwrap().as_secs() / 86_400 * 86_400;
+    wait(&engine, "what was paid today", |status| {
+        let paid = all_activity(&engine)
+            .iter()
+            .filter(|entry| entry.kind == Kind::Mined && entry.time >= today)
+            .map(|entry| entry.amount)
+            .sum::<u64>();
+        status.mining.paid_today == paid
+    })
+    .await;
+    // 720 blocks a day, so the payouts are of nine days.
+    let entries = all_activity(&engine);
+    let mined = entries.iter().filter(|entry| entry.kind == Kind::Mined);
+    let days: Vec<u64> = mined.map(|entry| entry.time / 86_400).collect();
+    assert_eq!(days.len(), 9);
+    assert!(days.is_sorted_by(|newer, older| newer > older));
     assert_sums(&folder).await;
     // Addresses 0 and 2 were used, so 3 is the one to give out.
     wait(&engine, "the address to give out", |status| {
@@ -182,10 +199,11 @@ async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
         (150_000_000, 150_000_000 + review.fee)
     );
     assert_eq!(review.left, spendable(&before) - review.total);
-    assert!(!review.to_self);
+    assert!(!review.to_self && !review.sent_before);
     let sent = engine.send().await.unwrap();
     assert!(sent.handed_over);
     assert!(engine.send().await.is_err(), "once is once");
+    assert!(engine.review(&to, "1").await.unwrap().sent_before);
     let waiting = wait(&engine, "the transfer waits", |status| {
         status
             .balance
@@ -362,7 +380,7 @@ async fn it_refuses_what_cannot_be_sent_and_says_why() {
     // Each address holds about half. One transfer spends from one.
     let both = spendable(&status) - STRAW;
     let error = engine.review(&to, &format_straw(both)).await.unwrap_err();
-    assert!(says(error).contains("more than one address holds"));
+    assert!(says(error).contains("moved to one address first"));
 
     // A locked wallet can look at a transfer, and cannot send it.
     let review = engine.review(&to, "1").await.unwrap();

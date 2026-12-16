@@ -19,17 +19,20 @@ hex = { workspace = true }
 http = { workspace = true }
 jsonrpsee-core = { workspace = true }
 jsonrpsee-ws-client = { workspace = true }
+qrcodegen = "=1.8.0"
 rusqlite = { workspace = true }
 sc-crypto = { workspace = true }
 sc-primitives = { workspace = true }
 sc-wallet = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+sha2 = "=0.11.3"
 starship-battery = { workspace = true }
-tauri = { version = "=2.13.0", features = [] }
+tauri = { version = "=2.13.0", features = ["tray-icon"] }
 tokio = { workspace = true, features = ["io-util", "process"] }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls"] }
 zeroize = { workspace = true }
 
 [dev-dependencies]

@@ -8,14 +8,17 @@
 //! - `transfers`: three miners who have coins to send.
 //! - `steady`: eight miners with an eighth of the work each, for 25 hours.
 //!
-//! It prints `node <ip:port>`, the read-only RPC of its first node, then does
-//! what each line it reads says, and prints `done` after each:
+//! It prints `node <ip:port>`, the read-only RPC of its first node, and
+//! `peer <address>`, where that node takes other nodes. Then it does what each
+//! line it reads says, and prints `done` after each:
 //!
 //! - `mine <miner> <shares>`: that miner finds shares. `all` takes turns.
 //! - `uncle <miner>`: that miner finds a share a moment too late.
 //! - `blocks <miner> <count>`: that miner finds blocks.
+//! - `later <seconds>`: the network's clock moves on.
 //! - `rate <times>`: the hashrate, against what it was at the start.
 //! - `send <from> <to> <wisps>`: a transfer enters the pool.
+//! - `pay <from> <address> <wisps>`: the same, to anybody.
 //! - `split` and `heal`: the first node is alone, and mines its own branch
 //!   while `lose <blocks>` has the others mine theirs.
 //!
@@ -24,6 +27,8 @@
 use std::io::BufRead;
 
 use local_network::{Folder, HASH_RATE, Net, PEOPLE, Person, steady_chain};
+use sc_crypto::decode_address;
+use sc_primitives::Network;
 
 fn main() {
     let steady = match std::env::args().nth(1).as_deref() {
@@ -43,6 +48,7 @@ fn main() {
         (Net::prepared("transfers"), &PEOPLE[..3])
     };
     println!("node {}", net.serve(0));
+    println!("peer {}", net.listen_address(0));
 
     let mut turn = 0;
     let mut whole = true;
@@ -71,8 +77,13 @@ fn main() {
             ["blocks", who, count] => {
                 net.mine_blocks(0, &miners[index(who)], number(count), reaches);
             }
+            ["later", seconds] => net.tick(number(seconds)),
             ["rate", times] => net.set_hash_rate(HASH_RATE * number(times)),
             ["send", from, to, wisps] => net.send(0, index(from), index(to), number(wisps)),
+            ["pay", from, to, wisps] => {
+                let to = decode_address(Network::Testnet, to).expect("an address");
+                net.pay(0, index(from), to, number(wisps));
+            }
             ["split"] => {
                 net.wait_agree();
                 net.connect(0, false);

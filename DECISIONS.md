@@ -9,9 +9,9 @@ with the default taken. The node's own questions are in its repository.
 
 `sc-primitives`, `sc-crypto` and `sc-wallet` are to come from the node's
 repository, pinned to a release tag. The first tag is made on launch day.
-Nothing needs the crates at A0. Default: if a milestone needs them before the
-launch, they are pinned to a full commit ID of the node's `main`, and moved to
-the tag once there is one. `cargo deny` allows that repository and no other.
+Default: until then they are pinned to a full commit ID of the node's `main`,
+and moved to the tag once there is one. Since A2 that is `600516f`, the commit
+that finished A1. `cargo deny` allows that repository and no other.
 
 ### Q2. Some colours miss the contrast that WCAG AA asks (A0, 2026-12-15)
 
@@ -64,3 +64,41 @@ fonts and colours: "one source" is asked of the two apps.
 TypeScript 7 is the newest, and it is a rewrite. Default: 6.0.3, the last of
 the line before it, as the careful choice beside Next.js, which checks types
 when it builds. Version 7 has not been tried.
+
+### Q8. The indexer's tests use more of the node's crates (A2, 2026-12-16)
+
+The page names three crates to take from the node. The tests also need a
+network of nodes that splits and heals, so they use `sc-net`, `sc-node`,
+`sc-chain` and `sc-pow`, from the same commit, as test dependencies. Nothing of
+them is in the indexer. The stand-in for RandomX is written here again: the
+node keeps its own outside of every crate.
+
+### Q9. What the Barn knows of lost branches (A2, 2026-12-16)
+
+The page asks for best-chain shares and their uncles, and says that a block
+from a losing branch never appears as part of the chain. Default: the database
+holds the best chain and nothing else. A lost block is there only if a later
+share includes it as an uncle, and then as an uncle. Its transactions are gone
+until another block has them. Searching for any other lost share finds
+nothing.
+
+### Q10. The treasury's activity (A2, 2026-12-16)
+
+The page lists an address's activity as transfers, payouts and lock releases.
+The treasury's part of each block is none of these, and without it the
+treasury's sum would not equal `get_account`. Default: it is a kind of its own,
+`treasury`.
+
+### Q11. The indexer shows what its node has (A2, 2026-12-16)
+
+If the node starts again from nothing, the Barn goes back to the genesis block
+with it and grows as the node syncs. Default: that is right, because the
+database and `get_account` must agree. Whoever runs the Barn lets a new node
+sync before the indexer follows it.
+
+### Q12. After a reset of the network (A2, 2026-12-16)
+
+The indexer does not delete a database by itself. If the node's genesis block
+is another, or the tables have another version, it stops and says to start it
+once with `--rebuild`. That empties the database in one transaction, so the
+site can stay connected.

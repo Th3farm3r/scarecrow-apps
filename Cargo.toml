@@ -9,8 +9,37 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/Th3farm3r/scarecrow-apps"
 publish = false
 
+[workspace.dependencies]
+# Every entry here has a row in DEPENDENCIES.md.
+#
+# The node's crates are pinned to a commit until the node has a release tag:
+# see Q1 in DECISIONS.md.
+sc-chain = { git = "https://github.com/Th3farm3r/scarecrow", rev = "600516f046cd8daee8f706b7ca780e4c5e0a73fe" }
+sc-crypto = { git = "https://github.com/Th3farm3r/scarecrow", rev = "600516f046cd8daee8f706b7ca780e4c5e0a73fe" }
+sc-net = { git = "https://github.com/Th3farm3r/scarecrow", rev = "600516f046cd8daee8f706b7ca780e4c5e0a73fe" }
+sc-node = { git = "https://github.com/Th3farm3r/scarecrow", rev = "600516f046cd8daee8f706b7ca780e4c5e0a73fe" }
+sc-pow = { git = "https://github.com/Th3farm3r/scarecrow", rev = "600516f046cd8daee8f706b7ca780e4c5e0a73fe" }
+sc-primitives = { git = "https://github.com/Th3farm3r/scarecrow", rev = "600516f046cd8daee8f706b7ca780e4c5e0a73fe" }
+
+# The client is used without TLS: it talks to a node on the same machine.
+jsonrpsee = { version = "=0.26.2", default-features = false }
+jsonrpsee-core = { version = "=0.26.2", default-features = false, features = ["client"] }
+jsonrpsee-ws-client = { version = "=0.26.2", default-features = false }
+rusqlite = { version = "=0.44.0", default-features = false, features = ["bundled", "cache", "fallible_uint"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1.54.2", default-features = false, features = ["rt", "macros", "sync", "time", "signal"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3.24", default-features = false, features = ["fmt", "std"] }
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
+# The indexer's tests build chains of thousands of blocks with the node's
+# crates, so test builds are optimized.
+[profile.dev]
+opt-level = 2
+
 [profile.release]
 strip = true
+overflow-checks = true

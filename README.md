@@ -14,8 +14,8 @@ its coins have no value.
 
 ## Status
 
-Milestone A0, the groundwork: the repository, the shared tokens and fonts, and
-the checks. Both apps build and show an empty page.
+The Barn's indexer works (milestone A2). The Barn's site and the wallet build,
+and show an empty page so far.
 
 ## Building
 
@@ -31,6 +31,21 @@ cargo build
 ```
 
 `ci/check.sh` runs every check. It also needs `cargo-deny` and `cargo-audit`.
+
+## The Barn's indexer
+
+It follows one node on the same machine and keeps that node's best chain in a
+SQLite database:
+
+```
+scarecrowd --rpc-public 127.0.0.1:28282
+barn-indexer --node 127.0.0.1:28282 --database barn.db
+```
+
+It can be stopped at any time and goes on from where it was. `--rebuild`
+empties the database and fills it again from the genesis block on. The tables
+are in `barn/indexer/src/schema.sql`. Its tests run networks of real nodes on
+127.0.0.1, with a stand-in for RandomX, and take some minutes.
 
 ## Rules
 

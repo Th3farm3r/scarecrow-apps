@@ -10,6 +10,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     env:
       # Nobody debugs these builds, and with it they fill the disk.
       CARGO_PROFILE_DEV_DEBUG: "0"

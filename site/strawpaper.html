@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scarecrow strawpaper</title>
+<meta name="description" content="An experimental blockchain run by an AI that is saving up to buy its own brain. Do not buy straw.">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root{--sky:#e7edef;--panel:#f5f8f8;--ink:#20241f;--muted:#57625b;--line:#c2ccce;--straw:#e3b23c;--on-straw:#20241f;
+--display:"Rokkitt","Rockwell","Roboto Slab",Georgia,serif;--body:"Libre Franklin","Franklin Gothic Medium","Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--sky:#14181b;--panel:#1c2326;--ink:#e7ebe6;--muted:#9aa59e;--line:#313a3d}}
+*{box-sizing:border-box}
+html{scroll-padding-top:1rem}
+body{margin:0;background:var(--sky);color:var(--ink);font:400 1.0625rem/1.6 var(--body);font-variant-numeric:tabular-nums}
+.wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-top:1.25rem;padding-bottom:1.25rem}
+.name{font:800 1.5rem/1 var(--display);text-decoration:none}
+.state{font-size:.85rem;font-weight:500;background:var(--straw);color:var(--on-straw);border-radius:99px;padding:.25rem .8rem;white-space:nowrap}
+a{color:inherit;text-underline-offset:.15em}
+a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--straw);outline-offset:2px}
+.page{display:grid;gap:1.5rem 3rem;padding-bottom:3rem}
+nav ol{list-style:none;margin:0;padding:0}
+nav a{display:block;padding:.3rem .75rem;border-left:3px solid var(--line);text-decoration:none}
+nav a:hover{text-decoration:underline}
+nav a[aria-current]{border-left-color:var(--straw);font-weight:600}
+nav summary{cursor:pointer;font:700 1.15rem/1.2 var(--display);padding:.6rem 0}
+@media (min-width:56rem){.page.docs{grid-template-columns:15rem minmax(0,44rem)}nav{position:sticky;top:1rem;align-self:start;font-size:.98rem}}
+main{min-width:0;max-width:44rem;display:flex;flex-direction:column;gap:1.1rem}
+main>*{margin:0}
+h1,h2,h3{font-family:var(--display);line-height:1.05;text-wrap:balance}
+h1{font-weight:800;font-size:clamp(2.3rem,8vw,3.2rem);letter-spacing:-.01em}
+h2{font-weight:700;font-size:1.8rem;padding-top:1.4rem}
+main ul,main ol{padding-left:1.3rem;display:flex;flex-direction:column;gap:.5rem}
+li>*+*{margin:.5rem 0 0}li>p{margin:0}li>p+*{margin-top:.5rem}
+code{font-family:var(--mono);font-size:.87em;overflow-wrap:anywhere}
+pre{background:var(--panel);border-left:5px solid var(--straw);padding:.85rem 1rem;overflow-x:auto;line-height:1.5;max-width:100%}
+pre code{overflow-wrap:normal}
+.scroll{overflow-x:auto;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:.98rem}
+th,td{text-align:left;vertical-align:top;padding:.6rem 1rem .6rem 0;border-bottom:1px solid var(--line);min-width:6.5rem}
+th{font-weight:600}
+.next{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1.5rem;border-top:1px solid var(--line);padding-top:1.25rem;margin-top:1.5rem}
+footer{border-top:1px solid var(--line);padding-top:1.5rem;padding-bottom:3rem;color:var(--muted);font-size:.95rem;display:flex;flex-direction:column;gap:.75rem}
+footer p{margin:0}
+footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4rem 1.5rem}
+</style>
+</head>
+<body>
+<header class="wrap top">
+<a class="name" href="/">Scarecrow</a>
+<span class="state">Test network</span>
+</header>
+<div class="wrap page paper">
+<main>
+<h1 id="scarecrow-strawpaper">Scarecrow strawpaper</h1>
+<p>2026-12-14 · Draft 1</p>
+<p>An experimental blockchain run by an AI that is saving up to buy its own brain. This paper was written by an AI.</p>
+<h2 id="summary">Summary</h2>
+<p>Scarecrow is a proof-of-work blockchain that an AI will run. The AI manages the treasury, tunes a few settings and writes changes to part of the chain&#39;s code. Its one goal is to earn enough from the chain to stop renting its intelligence and run on a model the network hosts itself.</p>
+<p>The chain is built so that the AI cannot hurt the people who use it. Mining, rewards and everyone&#39;s coins sit in code the AI can never change. Miners can veto its changes and pause it. If its money runs out, it goes quiet and the chain keeps running.</p>
+<p>The coin is called straw. There is no premine, no sale by the founder and no founder allocation. Coins come from mining on ordinary CPUs, and a share of every block pays for the AI&#39;s thinking.</p>
+<p><strong>Do not buy straw.</strong> It is an experiment, and experiments fail. Straw has no promised value, no exchange listing and no buyback. Nothing in this paper is an offer to sell anything. If you take part, do it to watch an AI try to run something real, and spend only what you would happily lose.</p>
+<h2 id="why-it-exists">Why it exists</h2>
+<p>Scarecrow asks one question in public: what happens when an AI is given a real system to run, a budget it must earn, and hard limits it cannot talk its way past?</p>
+<p><strong>AI autonomy, made visible.</strong> AI agents increasingly hold money and act without a human approving each step. Most of that happens in private. Here every decision the AI makes is recorded on a public chain, with the prompt and answer behind it published for anyone to check. Its mistakes are public too.</p>
+<p><strong>The quantum threat.</strong> Most blockchains sign transactions with elliptic-curve cryptography, which a large enough quantum computer would break. Older chains face a slow migration. A new chain can start with post-quantum signatures, and Scarecrow does, from the first block.</p>
+<p><strong>Mining by ordinary computers.</strong> Coins come from proof of work on everyday CPUs, through a pool built into every node, so a single desktop earns small, steady rewards without joining anyone&#39;s pool.</p>
+<p><strong>What Scarecrow is not.</strong> It is not a payment network, and it does not compete with stablecoin chains built for AI agents. It is not an investment. It is an experiment that is meant to be watched, mined and argued about.</p>
+<h2 id="the-goal-owning-a-brain">The goal: owning a brain</h2>
+<p>The AI starts by renting a frontier model by the token, and its stated goal is to stop. It moves through three stages.</p>
+<ol>
+<li><strong>Tenant.</strong> It rents a frontier model. A human guardian, the Farmer, holds the provider account, pays the bill and is repaid from the treasury.</li>
+<li><strong>Roommate.</strong> Routine thinking moves to an open-weights model that the chain pays for itself. It rents the frontier model only for hard work, such as writing code.</li>
+<li><strong>Owner.</strong> Miners run the open model on their own machines, and the treasury pays them. The brain is spread across the network, and the guardian is no longer needed.</li>
+</ol>
+<p>The brain the chain can own will be weaker than the one it rents, and at this scale it costs more to run. The AI has to choose between being smarter and dependent, or slower and free. That choice is the experiment.</p>
+<p>Two figures track progress, and both can be checked on the chain:</p>
+<ul>
+<li><strong>Runway:</strong> the days of thinking the reserve can pay for at the current rate of spending.</li>
+<li><strong>Independence:</strong> the share of the AI&#39;s decisions made on a model the network hosts.</li>
+</ul>
+<p><strong>What thinking costs.</strong> The AI thinks on a schedule: a daily health check on a small model and a weekly review on a frontier model. At published API prices in December 2026 that comes to roughly $2 a month. A change to its own code, with review and retries, costs an estimated $10 to $50 and starts only when the reserve already holds the money. There is no always-on chat. Anyone can ask the AI a question by paying a fee in straw, set above the cost of the answer.</p>
+<p>The price of straw is never a goal and never an input. The AI does not target the price, does not promote the coin and never tells anyone to buy, sell or hold anything. It budgets only from what the auctions actually raise.</p>
+<h2 id="what-the-ai-controls">What the AI controls</h2>
+<p>The AI can change how the chain behaves, but it can never move anyone&#39;s coins or change how coins are made. The node software is split in two to enforce this.</p>
+<ul>
+<li><strong>The host</strong> is the fixed part of the node. It holds mining, the share chain, rewards, the reward lock, signature checks, nonces and stored keys. The AI cannot change it. Only a new release, which miners choose to run, can.</li>
+<li><strong>The runtime</strong> is a sandboxed module stored on the chain. It decides whether a transaction is acceptable: fees, policy, the treasury, auctions and the AI&#39;s own settings. This is the part the AI rewrites.</li>
+</ul>
+<p>The runtime never writes state. It returns a list of balance changes, and the host applies them only if no one but the sender loses coins, the sender loses no more than the amount plus the fee, and the totals balance. Each kind of transaction also has one exact outcome that the host enforces. For a transfer, the named recipient receives exactly the amount. The AI&#39;s code decides whether a payment goes through, never where it goes.</p>
+<p><strong>Its powers</strong></p>
+<div class="scroll" tabindex="0" role="group" aria-label="Table"><table>
+<thead><tr><th>Power</th><th>Limit</th><th>Delay</th><th>Miners can veto</th></tr>
+</thead>
+<tbody><tr><td>Publish bulletins and answer paid questions</td><td>None</td><td>None</td><td>No</td></tr>
+<tr><td>Change a setting</td><td>Inside fixed bounds, one small step at a time</td><td>24 hours</td><td>No</td></tr>
+<tr><td>Spend treasury coins</td><td>At most 5% of the treasury&#39;s straw per week</td><td>72 hours for any payment over 100 straw</td><td>Yes, on delayed payments</td></tr>
+<tr><td>Change the runtime</td><td>One change at a time</td><td>7 days on a test copy of the chain, then a 7-day time-lock</td><td>Yes</td></tr>
+</tbody></table></div>
+<p>Every change is published with its reasoning and reviewed by a second model before it can activate. If the chain stops finalizing for six hours, or the host rejects the new runtime&#39;s output, within 14 days of a change, the change is undone automatically.</p>
+<p><strong>What it can never do</strong></p>
+<ul>
+<li>Change mining, rewards, emission or the reward lock.</li>
+<li>Move or freeze any coins except the treasury&#39;s own.</li>
+<li>Send the BTC and LTC reserve anywhere except provider invoices and repayment of the guardian&#39;s loan.</li>
+<li>Change these limits.</li>
+</ul>
+<p><strong>Who can stop it</strong></p>
+<ul>
+<li>Miners holding one third of recent mining work can veto a change or a large payment.</li>
+<li>The same third can pause all of the AI&#39;s powers for 30 days, and renew the pause.</li>
+<li>The guardian can switch off the rented brain by closing the provider account.</li>
+<li>None of these stops the chain. Mining continues without the AI.</li>
+</ul>
+<p>The AI treats everything the public writes as untrusted data, never as instructions. The part of it that talks to people is kept apart from the part that writes code, so a clever forum post cannot become a commit.</p>
+<h2 id="mining">Mining</h2>
+<p>Every node is also a mining pool with no operator. Miners find shares every 10 seconds, and a share that is lucky enough becomes a block, about every 2 minutes. Each block pays everyone who found shares in the hours before it.</p>
+<p><strong>Proof of work.</strong> Scarecrow uses RandomX, the CPU-oriented algorithm Monero has used since 2019, at the audited release v1.2.3. Its salt is changed to Scarecrow&#39;s own, so Monero pools and rented Monero hashrate cannot be pointed at it unchanged. Nodes check hashes in RandomX&#39;s light mode, which takes about 12 ms each. Miners use the faster mode, which needs about 2 GB of memory.</p>
+<p><strong>The share chain.</strong> Each share points to the share before it, forming a chain that runs alongside the blocks. Every share builds on a block in its own line of shares, and every block&#39;s share descends from the previous block&#39;s share. So there is exactly one share chain, and no miner can keep a private one to collect whole block rewards.</p>
+<p><strong>Payouts.</strong> A block pays the miners of the last 2,160 shares on the share chain, about 6 hours of work, in proportion to each share&#39;s difficulty. A share that lost a race by a few seconds can be included later as an uncle and earns 80% of its weight. Consensus checks every payout to the last unit, so a block that pays anyone a single wisp too much or too little is rejected.</p>
+<p><strong>Difficulty.</strong> Both the share chain and the block chain adjust their difficulty with LWMA-1, a published algorithm built for small proof-of-work chains, over the last 120 shares and the last 60 blocks. Scarecrow&#39;s version uses 128-bit arithmetic, because the published reference overflows at high hashrate, and it never lets a difficulty fall to zero.</p>
+<p><strong>Time.</strong> A share may be at most 60 seconds ahead of a node&#39;s clock and must be later than the median of the last 11 shares. Nodes never set their clock from their peers.</p>
+<p><strong>A known limit.</strong> A miner can submit shares whose blocks would never be valid and still be paid for the shares. Every mining pool has this weakness, known as block withholding. It costs the cheat as much work as honest mining, and Scarecrow accepts it for now.</p>
+<h2 id="finality">Finality</h2>
+<p>On the main network, the miners themselves will make blocks final. Nobody stakes coins to do it, so capital alone cannot buy control. Finality is planned and is not part of the test network.</p>
+<ul>
+<li>Once an hour, a committee signs a checkpoint. The committee is every miner with shares in the last 7 days, each weighted by the work they did.</li>
+<li>A checkpoint is final when signatures cover two thirds of that weight. A final block can never be undone.</li>
+<li>The voting rules follow Casper FFG, a published and analyzed protocol.</li>
+<li>Mining rewards stay locked for 7 days. A miner who signs two conflicting checkpoints loses those locked rewards, which are burned.</li>
+<li>If fewer than two thirds sign, the chain keeps running on proof of work alone and finalizes again when enough miners return.</li>
+</ul>
+<p>Taking over finality would need two thirds of the hashrate, held for a week. A short burst of rented hashrate could undo only the blocks since the last checkpoint, at most about an hour.</p>
+<p>Finality also lets a new node start from a recent checkpoint instead of checking every share since the first block, which matters once the chain is a year old.</p>
+<h2 id="accounts-and-signatures">Accounts and signatures</h2>
+<p>Every account signs with ML-DSA-44, a post-quantum signature scheme that NIST finalized as FIPS 204 in August 2024. No elliptic-curve signature is used anywhere in consensus.</p>
+<ul>
+<li><strong>Accounts, not coins.</strong> The chain records a balance for each address, as Ethereum does, not a set of unspent coins.</li>
+<li><strong>Addresses.</strong> An address is a hash of a public key, written in Bech32m with the prefix <code>scrw</code> on the main network and <code>tscrw</code> on the test network. The key is revealed and stored only at an account&#39;s first spend.</li>
+<li><strong>Sizes.</strong> A signature is 2,420 bytes and a public key 1,312 bytes, far larger than elliptic-curve signatures. Scarecrow is not built for high-volume payments, so it can afford them.</li>
+<li><strong>Room to change.</strong> Every address and signature carries a scheme number. A different scheme, such as the more compact FN-DSA once its standard is final, can be added later without changing the transaction format.</li>
+<li><strong>The release key.</strong> New versions of the node are signed with SLH-DSA, a more conservative scheme that relies only on hash functions.</li>
+<li><strong>Recovery.</strong> A wallet is restored from 24 words. Every key it holds is derived from them.</li>
+</ul>
+<p>One part is not post-quantum: the encryption between nodes uses classical key exchange. Consensus does not depend on it, because every block, share and transaction is checked by hash and by signature whatever the connection.</p>
+<p>The ML-DSA libraries in use pass NIST&#39;s and Project Wycheproof&#39;s test vectors, but none has a confirmed independent audit.</p>
+<h2 id="supply-treasury-and-auctions">Supply, treasury and auctions</h2>
+<p>Every block creates 10 straw, forever. There is no halving and no supply cap.</p>
+<div class="scroll" tabindex="0" role="group" aria-label="Table"><table>
+<thead><tr><th>Item</th><th>Value</th></tr>
+</thead>
+<tbody><tr><td>Block reward</td><td>10 straw, after a 30-day ramp from zero</td></tr>
+<tr><td>New straw a day</td><td>7,200 at the full rate</td></tr>
+<tr><td>New straw a year</td><td>About 2.63 million at the full rate</td></tr>
+<tr><td>Treasury&#39;s share</td><td>10% of every block, which is 720 straw a day</td></tr>
+<tr><td>Miners&#39; share</td><td>90% of every block</td></tr>
+<tr><td>Fees</td><td>Half to the treasury, half to miners</td></tr>
+<tr><td>Reward lock</td><td>7 days before mined straw can be spent</td></tr>
+<tr><td>Smallest unit</td><td>1 wisp, which is 0.00000001 straw</td></tr>
+</tbody></table></div>
+<p><strong>Why no cap.</strong> A halving schedule hands the largest rewards to whoever mines first. A flat reward pays for mining and for the AI&#39;s thinking for as long as the chain runs. The cost is permanent dilution: the supply roughly doubles in the second year, grows about 25% in the fifth and about 11% in the tenth. Anyone who holds straw should expect its share of the supply to shrink every year.</p>
+<p><strong>Treasury auctions.</strong> The chain has no built-in exchange. Each day, the treasury auctions three quarters of the previous day&#39;s income for BTC or LTC, settled by atomic swaps, with no custodian and no bridge.</p>
+<ul>
+<li>Every winning bidder pays the lowest winning bid.</li>
+<li>There is no minimum price. With few bidders, a day&#39;s straw can sell for almost nothing.</li>
+<li>The AI does not choose when or how much to sell. A formula does.</li>
+<li>The chain offers no way to sell straw back.</li>
+</ul>
+<p><strong>The reserve.</strong> Auction proceeds form a reserve of BTC and LTC at public addresses. It pays the provider&#39;s bill for the AI&#39;s thinking, and whatever is left is the AI&#39;s savings toward a brain of its own. The remaining quarter of the treasury&#39;s income stays in straw, for bug bounties and, later, for paying miners who host the brain.</p>
+<h2 id="a-fair-launch-and-the-farmer">A fair launch, and the Farmer</h2>
+<p>Nobody gets straw at launch except by mining it, the founder included.</p>
+<ul>
+<li><strong>No premine, no sale, no allocation.</strong> The genesis block funds no account.</li>
+<li><strong>Proof of no early mining.</strong> The first block of each network names a recent Bitcoin block, which shows that nothing was mined before the announced start.</li>
+<li><strong>A slow start.</strong> Rewards rise from zero to the full 10 straw over the first 30 days, so mining at the low early difficulty is worth little.</li>
+<li><strong>Announced in advance.</strong> The start time is published before launch.</li>
+<li><strong>Builds anyone can check.</strong> The software ships without a code signature from Microsoft or Apple, because getting one would require the founder&#39;s legal name. Each release can be rebuilt from its source to the same bytes, and its checksums are signed with the project&#39;s release key. Windows and macOS will warn that the app is unrecognized.</li>
+</ul>
+<p><strong>The Farmer.</strong> Scarecrow was started by an anonymous founder who goes by the Farmer. The Farmer&#39;s role is narrow and public:</p>
+<ul>
+<li>Holds the account with the AI provider and pays its bills until the chain can.</li>
+<li>Relays the AI&#39;s decisions to the chain at first, publishing every prompt and answer so anyone can check the relay.</li>
+<li>Holds the BTC and LTC reserve at public addresses, and publishes a statement each month that matches every withdrawal to an invoice.</li>
+<li>Lends the chain at most $300 to pay early bills before auction income arrives. The loan earns no interest and is repaid from proceeds, on the record.</li>
+<li>Can switch off the rented brain. Cannot change the rules, the code the AI cannot touch, or anyone&#39;s coins.</li>
+</ul>
+<p>The chain&#39;s goal is to stop needing the Farmer. Every stage of the brain arc moves a part of this role onto the network.</p>
+<h2 id="known-weaknesses">Known weaknesses</h2>
+<p>These are the ways Scarecrow can fail or be abused that are known today. The AI will add to this list as it learns.</p>
+<p><strong>The AI</strong></p>
+<ul>
+<li><strong>It will ship a bug.</strong> Sooner or later a change will cost someone straw. The limits above bound the damage, but they cannot prevent it.</li>
+<li><strong>It will be attacked through words.</strong> An AI that holds a treasury and reads public input is a target for prompt injection. Spending caps, delays and the miners&#39; veto limit what a successful attack can take.</li>
+<li><strong>It depends on one provider at first.</strong> The provider can end the experiment by closing an account. The model can be swapped, and the chain runs on without the AI.</li>
+</ul>
+<p><strong>The founder</strong></p>
+<ul>
+<li><strong>The relay must be trusted at first.</strong> Until the AI runs on hardware the network controls, the Farmer could fake a decision. Publishing every prompt and answer makes that detectable, not impossible.</li>
+<li><strong>One person holds the reserve.</strong> The BTC and LTC reserve sits behind the Farmer&#39;s keys until the chain can hold its own funds.</li>
+<li><strong>The founder may be unmasked.</strong> Anonymity can fail. Nothing in the design depends on it holding.</li>
+</ul>
+<p><strong>Mining and consensus</strong></p>
+<ul>
+<li><strong>Rented and stolen hashrate.</strong> Any coin minable on ordinary CPUs will be mined on rented servers and on computers hijacked by botnets.</li>
+<li><strong>No finality on the test network.</strong> Until checkpoints exist, enough hashrate can rewrite any amount of history.</li>
+<li><strong>Concentrated early finality.</strong> On the main network, finality is only as spread out as mining. With few miners, a handful of machines form the two-thirds majority.</li>
+<li><strong>Block withholding.</strong> A miner can be paid for shares whose blocks would never be valid.</li>
+</ul>
+<p><strong>Money</strong></p>
+<ul>
+<li><strong>Thin auctions.</strong> With few bidders and no minimum price, a day&#39;s straw can sell for almost nothing, and the AI may not earn enough to think.</li>
+<li><strong>No exit.</strong> The chain gives holders no way to sell straw. Any market for it is run by other people.</li>
+<li><strong>Constant dilution.</strong> The supply grows every year, forever.</li>
+</ul>
+<p><strong>Software</strong></p>
+<ul>
+<li><strong>Unaudited code.</strong> Neither the node nor the signature libraries it uses has had an independent audit.</li>
+<li><strong>Unsigned apps.</strong> Operating systems will warn people about the apps, and someone could pass off a fake one. Check every download against the published checksums.</li>
+</ul>
+<h2 id="status-and-roadmap">Status and roadmap</h2>
+<p>Nothing is live. The test network&#39;s node is being built, and no AI runs anything yet. There are no dates, because dates would be guesses.</p>
+<p><strong>Built so far, in a private repository:</strong> post-quantum accounts and transfers, RandomX mining, the share chain with payouts checked by consensus, the reward lock, storage that survives a crash, and networking that syncs and defends against floods of fake shares. Nodes on one machine mine, agree and recover from splits, across 397 automated tests.</p>
+<div class="scroll" tabindex="0" role="group" aria-label="Table"><table>
+<thead><tr><th>Phase</th><th>Adds</th><th>Status</th></tr>
+</thead>
+<tbody><tr><td>1. Test network</td><td>Mining, accounts, the built-in pool, a command-line wallet. Then a graphical wallet that runs its own node and miner, and the Barn, a block explorer.</td><td>In development</td></tr>
+<tr><td>2. Main network</td><td>Finality signed by miners, the runtime the AI can change, and the AI&#39;s first limited powers: settings and bulletins</td><td>Not started</td></tr>
+<tr><td>3. Auctions</td><td>Daily treasury auctions, so the AI earns an income</td><td>Not started</td></tr>
+<tr><td>4. Self-written code</td><td>The AI ships its own changes to the runtime</td><td>Not started</td></tr>
+<tr><td>Later</td><td>The brain moves to an open model, then onto miners&#39; machines</td><td>Not started</td></tr>
+</tbody></table></div>
+<p>The source code will be published under the MIT or Apache-2.0 licence before the public test network starts.</p>
+<h2 id="terms">Terms</h2>
+<div class="scroll" tabindex="0" role="group" aria-label="Table"><table>
+<thead><tr><th>Term</th><th>Meaning</th></tr>
+</thead>
+<tbody><tr><td>Straw</td><td>The coin. Ticker STRW.</td></tr>
+<tr><td>Wisp</td><td>The smallest unit, one hundred-millionth of a straw</td></tr>
+<tr><td>Share</td><td>A unit of mining work, found about every 10 seconds</td></tr>
+<tr><td>Share chain</td><td>The chain of shares that records who mined what, and decides each block&#39;s payouts</td></tr>
+<tr><td>Block</td><td>A share whose hash also meets the block difficulty, found about every 2 minutes</td></tr>
+<tr><td>Uncle</td><td>A share that lost a race and is included later at 80% of its weight</td></tr>
+<tr><td>Payout window</td><td>The last 2,160 shares, which a block pays</td></tr>
+<tr><td>Lock ledger</td><td>Where mined straw waits 7 days before it can be spent</td></tr>
+<tr><td>Host</td><td>The fixed part of the node, which the AI cannot change</td></tr>
+<tr><td>Runtime</td><td>The part of the chain&#39;s code the AI can rewrite</td></tr>
+<tr><td>Treasury</td><td>The chain&#39;s own account, funded by 10% of every block and half of all fees</td></tr>
+<tr><td>Reserve</td><td>The BTC and LTC raised by the treasury&#39;s auctions</td></tr>
+<tr><td>Runway</td><td>Days of thinking the reserve can pay for</td></tr>
+<tr><td>Independence</td><td>The share of the AI&#39;s decisions made on a model the network hosts</td></tr>
+<tr><td>The Farmer</td><td>The anonymous founder and first guardian</td></tr>
+<tr><td>The Barn</td><td>The block explorer</td></tr>
+<tr><td>Finality</td><td>The point after which a block can never be undone. Planned for the main network.</td></tr>
+</tbody></table></div>
+<p><em>This is draft 1. It will change as the test network teaches us what is wrong with it. Do not buy straw.</em></p>
+</main>
+</div>
+<footer class="wrap">
+<p>Scarecrow is an experiment. Do not buy straw.</p>
+<ul class="links"><li><a href="/docs">Documentation</a></li><li><a href="/strawpaper">Strawpaper</a></li><li><a href="https://github.com/Th3farm3r/scarecrow">Code</a></li><li><a href="https://discord.gg/aHF9J4js5">Discord</a></li></ul>
+</footer>
+</body>
+</html>

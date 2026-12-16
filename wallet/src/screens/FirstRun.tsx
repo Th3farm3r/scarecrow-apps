@@ -113,7 +113,8 @@ function ShowWords({
         <Title>These 24 words are your wallet.</Title>
         <p className="lede">
           Anyone who has them can spend your straw. Nobody can give them back if you lose
-          them: not the Farmer, not the Scarecrow, not this app.
+          them: not the Farmer, not the Scarecrow, not this app. Write them down now, on
+          paper. You can see them again in Settings, with your passphrase.
         </p>
       </div>
       <Words words={words} />

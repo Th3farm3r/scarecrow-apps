@@ -10,7 +10,7 @@
     "tauri": "tauri",
     "typecheck": "tsc -p .",
     "test": "node --test test/*.test.mjs",
-    "test:e2e": "node --test e2e/wallet.test.mjs"
+    "test:e2e": "node --test --test-timeout=600000 e2e/wallet.test.mjs"
   },
   "dependencies": {
     "@scarecrow/ui": "workspace:*",

@@ -289,6 +289,9 @@ new address, the phrase. A button on Home locks and unlocks it.
   each screen with amounts.
 - Home has a button to lock the wallet, which the mockup lacks.
 
+Ruled (2026-12-16): these stand. The first run says: "Write them down now, on
+paper. You can see them again in Settings, with your passphrase."
+
 ### Q36. How amounts are shortened (A5, 2026-12-16)
 
 Home and Mining show amounts for a glance: 2 places from 100 straw on, 4 from 1
@@ -331,7 +334,92 @@ Default: the interface names one of these, and the native side knows the
 addresses, so the interface can open no other. The strawpaper has no public
 address yet, so its link is missing.
 
+Ruled (2026-12-16): it will be at `https://donotbuystraw.com/strawpaper`, a page
+of the website beside `/docs`. The link stays out until that page is online.
+
 ### Q42. When newly unlocked straw can be spent (A5, 2026-12-16)
 
 Home names the height from which it can be spent, which is one past the height
 at which it unlocks. The days until then are counted at 2 minutes a block.
+
+Ruled (2026-12-16): Q34, Q36 to Q40 and Q42 stand.
+
+### Q43. How the Linux packages are made (A6, 2026-12-16)
+
+Tauri's own packager fetches its tools without a checksum, writes the time and
+its own mark into what it packs, and so gives other bytes each time. Default:
+two short scripts in `wallet/release/linux`, run in the same container image as
+the node's release. Debian's packages come from one day of its archive, and
+every other download is checked against its SHA-256. The AppImage still uses
+linuxdeploy and Tauri's script for GTK, at fixed versions.
+
+Both packages hold the same two programs, byte for byte, so the checksums on the
+About screen can be compared whichever package was taken. The node's is the
+program of the node's own release: the build runs the release script of that
+repository, at the commit that `Cargo.toml` names.
+
+### Q44. Which Linux systems (A6, 2026-12-16)
+
+The page names the two formats and no systems. Both packages are tried on clean
+systems in containers without a network: the .deb on Debian 12 and 13 and Ubuntu
+22.04 and 24.04, the AppImage on those and Fedora 43. Older systems are not
+supported: the programs need glibc 2.34, and the AppImage's libraries 2.35.
+
+### Q45. The names of the packages (A6, 2026-12-16)
+
+Default: `scarecrow-wallet-<version>-linux-x86_64.AppImage`,
+`scarecrow-wallet_<version>_amd64.deb` and
+`scarecrow-wallet-<version>-windows-x86_64-setup.exe`. The wallet starts at
+version 0.1.0, as the node did, and the versions need not go together.
+
+### Q46. Lists of checksums (A6, 2026-12-16)
+
+Default: `SHA256SUMS` names the packages, and is what the Farmer signs. The
+programs inside them are named in a file of their own, `PROGRAMS-SHA256SUMS`,
+which `SHA256SUMS` names too, so one signature covers both.
+
+### Q47. Windows without WebView2 (A6, 2026-12-16)
+
+The wallet's window is drawn by Microsoft's WebView2. Windows 11 has it, and so
+do nearly all Windows 10 machines. Default: where it is missing, the installer
+fetches it from Microsoft, as Tauri does by default. The wallet itself still
+asks nobody. Bringing it along would add about 130 MB for a rare case.
+
+### Q48. Removing the wallet (A6, 2026-12-16)
+
+Default: removing the program leaves the wallet's folder with the keys, on every
+system. On Windows the uninstaller offers to delete it, and the box is not
+ticked.
+
+### Q49. The documentation against the code (2026-12-16)
+
+The rule is that the code wins. What the text said and the code does not do was
+changed in the pages, and nothing in the code:
+
+- The data directory is `~/.scarecrow/testnet`. The examples named
+  `~/.scarecrow`, where the wallet would not find the token.
+- `--seed` takes `/ip4/192.0.2.1/tcp/28280`, not an address and port.
+- `scarecrow-release verify` takes the public key in a file. It has no `--key`.
+- `restore` in the terminal does not search for addresses. It takes their number
+  with `--addresses`.
+- `send` asks for the passphrase and sends. It does not ask again.
+- The wallet file holds the random number behind the words, encrypted.
+- A node needs 2 GB of memory, and the miner 2.4 GB more.
+- There is a Windows wallet, and the graphical wallet is named where it differs.
+- "Launch" became "the test network's start", as ruled.
+
+Added: the packages' names, how to install them, the warning Windows shows,
+example answers of the RPC, and the fields of its events.
+
+### Q50. The strawpaper on the website (2026-12-16)
+
+Its text is the draft of 2026-12-14, unchanged. Two sentences under "Status and
+roadmap" are out of date: the node is no longer in a private repository, and its
+source code has been published. Default: the page repeats the draft until its
+author changes it.
+
+### Q51. Links to the wallet's releases (2026-12-16)
+
+The documentation links to this repository's releases. They open for nobody
+until the repository is public. Default: the link stays, since no release exists
+before that either.

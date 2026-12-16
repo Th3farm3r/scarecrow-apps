@@ -2,6 +2,7 @@ packages:
   - ui
   - barn/web
   - wallet
+  - site-pages
 
 engineStrict: true
 savePrefix: ""

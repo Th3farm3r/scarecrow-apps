@@ -1,0 +1,49 @@
+# Run a node
+
+One command starts a node that finds the network, downloads the chain and keeps it current:
+
+```
+scarecrowd
+```
+
+The node connects to the two public seeds on its own. Leave it running. A new node catches up in seconds to minutes, depending on how long the network has been running.
+
+It keeps everything in `.scarecrow/testnet` in your home folder. `--data-dir` names another folder.
+
+## Ports
+
+| Port      | Used for                                   | Open it?                                                                                         |
+| --------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| 28280 TCP | Talking to other nodes                     | Optional. Opening it inbound on your router lets other nodes reach you, which helps the network. |
+| 28281 TCP | The RPC, for the wallet and your own tools | Never. It listens on 127.0.0.1 only.                                                             |
+
+## Options
+
+| Option                                     | What it does                                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `--network testnet`                        | Chooses the test network. It is the only network for now, so you can leave it out.                            |
+| `--data-dir <path>`                        | Where the chain, the shares and the RPC token are kept. The default is `~/.scarecrow/testnet`.                |
+| `--seed <address>`                         | Connects to a seed you name instead of the built-in two, such as `/ip4/192.0.2.1/tcp/28280`. May be repeated. |
+| `--listen <ip:port>`                       | Where to accept other nodes. May be repeated. The default is port 28280 on every IPv4 address.                |
+| `--mine`, `--address`, `--threads`         | Mining. See [Mine](/docs/mine).                                                                               |
+| `--rpc-bind <ip:port>`                     | Moves the RPC to another loopback address                                                                     |
+| `--rpc-public` and its certificate options | A read-only RPC for explorers. See [Run a public node](/docs/public-node).                                    |
+
+If you name one `--listen` address, the node also makes its outgoing connections from it. With an IPv4 address there and no IPv6 one, it makes no IPv6 connections.
+
+## Check that it is working
+
+Ask the node for its state through the RPC. It writes a new token to `rpc-cookie` in its data directory each time it starts:
+
+```
+curl -s http://127.0.0.1:28281/ \
+  -H "Authorization: Bearer $(cat ~/.scarecrow/testnet/rpc-cookie)" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"get_info"}'
+```
+
+In the answer, `best_block` holds the best block's height, `peers` is the number of connected nodes, and `syncing` turns `false` once the node has caught up. All of it is in the [RPC reference](/docs/rpc).
+
+## Keep it running
+
+On a Linux server, run the node as a service so it restarts with the machine. The repository's [docs/running-a-node.md](https://github.com/Th3farm3r/scarecrow/blob/main/docs/running-a-node.md) has a systemd service file and the steps. Keep the computer's clock synchronized: the network refuses blocks and shares stamped more than 60 seconds in the future.

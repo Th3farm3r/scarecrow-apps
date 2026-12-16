@@ -90,6 +90,10 @@ pub struct Sidecar {
     task: tokio::task::JoinHandle<()>,
 }
 
+/// Windows' CREATE_NO_WINDOW: no console window beside the wallet's own.
+#[cfg(windows)]
+const NO_WINDOW: u32 = 0x0800_0000;
+
 /// What the node's last words say about why it ended.
 pub fn problem_in(words: &str) -> Problem {
     let words = words.to_lowercase();
@@ -254,10 +258,7 @@ async fn run_once(
         .stderr(Stdio::piped())
         .kill_on_drop(true);
     #[cfg(windows)]
-    {
-        // No console window beside the wallet's: CREATE_NO_WINDOW.
-        command.creation_flags(0x0800_0000);
-    }
+    command.creation_flags(NO_WINDOW);
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(error) => return Some((Problem::Program, error.to_string())),
@@ -355,6 +356,8 @@ async fn end_process(process: u32) -> std::io::Result<()> {
         command.args(["-KILL", &process]);
         command
     };
+    #[cfg(windows)]
+    command.creation_flags(NO_WINDOW);
     command
         .stdin(Stdio::null())
         .stdout(Stdio::null())

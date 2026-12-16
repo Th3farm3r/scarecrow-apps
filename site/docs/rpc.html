@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RPC reference · Scarecrow documentation</title>
+<meta name="description" content="RPC reference: the documentation of Scarecrow's test network. Do not buy straw.">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root{--sky:#e7edef;--panel:#f5f8f8;--ink:#20241f;--muted:#57625b;--line:#c2ccce;--straw:#e3b23c;--on-straw:#20241f;
+--display:"Rokkitt","Rockwell","Roboto Slab",Georgia,serif;--body:"Libre Franklin","Franklin Gothic Medium","Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--sky:#14181b;--panel:#1c2326;--ink:#e7ebe6;--muted:#9aa59e;--line:#313a3d}}
+*{box-sizing:border-box}
+html{scroll-padding-top:1rem}
+body{margin:0;background:var(--sky);color:var(--ink);font:400 1.0625rem/1.6 var(--body);font-variant-numeric:tabular-nums}
+.wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-top:1.25rem;padding-bottom:1.25rem}
+.name{font:800 1.5rem/1 var(--display);text-decoration:none}
+.state{font-size:.85rem;font-weight:500;background:var(--straw);color:var(--on-straw);border-radius:99px;padding:.25rem .8rem;white-space:nowrap}
+a{color:inherit;text-underline-offset:.15em}
+a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--straw);outline-offset:2px}
+.page{display:grid;gap:1.5rem 3rem;padding-bottom:3rem}
+nav ol{list-style:none;margin:0;padding:0}
+nav a{display:block;padding:.3rem .75rem;border-left:3px solid var(--line);text-decoration:none}
+nav a:hover{text-decoration:underline}
+nav a[aria-current]{border-left-color:var(--straw);font-weight:600}
+nav summary{cursor:pointer;font:700 1.15rem/1.2 var(--display);padding:.6rem 0}
+@media (min-width:56rem){.page.docs{grid-template-columns:15rem minmax(0,44rem)}nav{position:sticky;top:1rem;align-self:start;font-size:.98rem}}
+main{min-width:0;max-width:44rem;display:flex;flex-direction:column;gap:1.1rem}
+main>*{margin:0}
+h1,h2,h3{font-family:var(--display);line-height:1.05;text-wrap:balance}
+h1{font-weight:800;font-size:clamp(2.3rem,8vw,3.2rem);letter-spacing:-.01em}
+h2{font-weight:700;font-size:1.8rem;padding-top:1.4rem}
+main ul,main ol{padding-left:1.3rem;display:flex;flex-direction:column;gap:.5rem}
+li>*+*{margin:.5rem 0 0}li>p{margin:0}li>p+*{margin-top:.5rem}
+code{font-family:var(--mono);font-size:.87em;overflow-wrap:anywhere}
+pre{background:var(--panel);border-left:5px solid var(--straw);padding:.85rem 1rem;overflow-x:auto;line-height:1.5;max-width:100%}
+pre code{overflow-wrap:normal}
+.scroll{overflow-x:auto;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:.98rem}
+th,td{text-align:left;vertical-align:top;padding:.6rem 1rem .6rem 0;border-bottom:1px solid var(--line);min-width:6.5rem}
+th{font-weight:600}
+.next{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1.5rem;border-top:1px solid var(--line);padding-top:1.25rem;margin-top:1.5rem}
+footer{border-top:1px solid var(--line);padding-top:1.5rem;padding-bottom:3rem;color:var(--muted);font-size:.95rem;display:flex;flex-direction:column;gap:.75rem}
+footer p{margin:0}
+footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4rem 1.5rem}
+</style>
+</head>
+<body>
+<header class="wrap top">
+<a class="name" href="/">Scarecrow</a>
+<span class="state">Test network</span>
+</header>
+<div class="wrap page docs">
+<nav aria-label="Documentation"><details open>
+<summary>Documentation</summary>
+<ol>
+<li><a href="/docs">Start here</a></li>
+<li><a href="/docs/download">Download and check a release</a></li>
+<li><a href="/docs/run-a-node">Run a node</a></li>
+<li><a href="/docs/wallet">Make a wallet and keep it safe</a></li>
+<li><a href="/docs/mine">Mine</a></li>
+<li><a href="/docs/pool">How the built-in pool pays you</a></li>
+<li><a href="/docs/reward-lock">The 7-day reward lock</a></li>
+<li><a href="/docs/send">Send straw</a></li>
+<li><a href="/docs/rpc" aria-current="page">RPC reference</a></li>
+<li><a href="/docs/public-node">Run a public node</a></li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a></li>
+<li><a href="/docs/questions">Questions and words</a></li>
+</ol></details></nav>
+<main>
+<h1 id="rpc-reference">RPC reference</h1>
+<p>The node answers JSON-RPC 2.0 over HTTP and WebSocket on one port, <code>127.0.0.1:28281</code> by default.</p>
+<h2 id="rules-for-every-call">Rules for every call</h2>
+<ul>
+<li><strong>Token.</strong> Send <code>Authorization: Bearer &lt;token&gt;</code>, with the token from <code>rpc-cookie</code> in the node&#39;s data directory. It changes every time the node starts. Without it the answer is HTTP 401.</li>
+<li><strong>Host.</strong> The node refuses a request whose <code>Host</code> header names an address it doesn&#39;t serve, with HTTP 403, and it sends no CORS headers. Web pages in your browser can&#39;t call it.</li>
+<li><strong>Parameters</strong> are given by position, as a list: <code>&quot;params&quot;:[120]</code>.</li>
+<li><strong>Big numbers are strings.</strong> Amounts (in wisps), share nonces, weights and difficulties are decimal strings, because JavaScript can&#39;t hold them exactly. Heights, timestamps, account nonces, sizes and counts are numbers.</li>
+<li><strong>IDs and addresses.</strong> IDs are 64 hex digits. Addresses are Bech32m.</li>
+<li><strong>Errors.</strong> Code 1 means not found, 2 means the transfer was refused, 3 means the node is stopping, 4 means the miner cannot start, and -32602 means a wrong parameter.</li>
+</ul>
+<h2 id="methods">Methods</h2>
+<div class="scroll" tabindex="0" role="group" aria-label="Table"><table>
+<thead><tr><th>Method</th><th>Takes</th><th>Returns</th><th>Public RPC</th></tr>
+</thead>
+<tbody><tr><td><code>get_info</code></td><td>Nothing</td><td>Best block and share, difficulties, peer count, sync state, clock warning, RandomX mode</td><td>Yes</td></tr>
+<tr><td><code>get_block</code></td><td>A height (number) or an ID (string)</td><td>The block, its transactions, and what it paid each miner</td><td>Yes</td></tr>
+<tr><td><code>get_share</code></td><td>An ID</td><td>The share, its candidate block and its uncles</td><td>Yes</td></tr>
+<tr><td><code>get_account</code></td><td>An address</td><td>Balance, nonce, next nonce counting waiting transfers, whether its key is stored, locked buckets with unlock heights</td><td>Yes</td></tr>
+<tr><td><code>get_share_window</code></td><td>Nothing</td><td>The payout window summed by miner, with each miner&#39;s part of the next block</td><td>Yes</td></tr>
+<tr><td><code>get_transaction</code></td><td>An ID</td><td>The transfer, and whether it is waiting (<code>pool</code>), in a block (<code>block</code>, with height), or <code>unknown</code></td><td>Yes</td></tr>
+<tr><td><code>get_pool</code></td><td>A page number, from 0, or nothing</td><td>Waiting transfers in pages of 500, highest fee per byte first, with the total and page count</td><td>Yes</td></tr>
+<tr><td><code>subscribe</code></td><td>Nothing (WebSocket only)</td><td>Events for each new share, new block and change of best chain</td><td>Yes</td></tr>
+<tr><td><code>submit_transaction</code></td><td>A signed transfer, Borsh-encoded, in hex</td><td>Its ID, or the reason it was refused</td><td>No</td></tr>
+<tr><td><code>get_mining_status</code></td><td>Nothing</td><td>Whether it mines, address, threads, hashrate, shares and blocks found, estimated payout</td><td>No</td></tr>
+<tr><td><code>start_mining</code></td><td>An address and a number of threads</td><td>The same as <code>get_mining_status</code></td><td>No</td></tr>
+<tr><td><code>stop_mining</code></td><td>Nothing</td><td>The same as <code>get_mining_status</code></td><td>No</td></tr>
+</tbody></table></div>
+<p><code>get_transaction</code> looks through waiting transfers and the last 5,040 blocks, one week. Older transfers report <code>unknown</code>, because the node keeps no transaction index. An explorer such as the Barn keeps the full history.</p>
+<h2 id="example-answers">Example answers</h2>
+<p>These come from a small network on one machine, so the numbers are not those of the test network.</p>
+<p><code>get_info</code>:</p>
+<pre tabindex="0"><code>{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;result&quot;:{
+  &quot;version&quot;:&quot;scarecrowd/0.1.0&quot;,&quot;network&quot;:&quot;testnet&quot;,
+  &quot;best_block&quot;:{&quot;height&quot;:6453,&quot;id&quot;:&quot;ed2946cf…&quot;},
+  &quot;best_share&quot;:{&quot;height&quot;:6632,&quot;id&quot;:&quot;ed2946cf…&quot;},
+  &quot;block_difficulty&quot;:&quot;6880&quot;,&quot;share_difficulty&quot;:&quot;1550&quot;,
+  &quot;peers&quot;:2,&quot;syncing&quot;:false,&quot;clock_warning&quot;:false,
+  &quot;randomx_mode&quot;:&quot;light&quot;,&quot;randomx_jit&quot;:true,&quot;enough_memory_to_mine&quot;:true,
+  &quot;pool_transactions&quot;:0}}</code></pre>
+<p><code>get_account</code>, with <code>&quot;params&quot;:[&quot;tscrw1q8y3e84zy7p8qctqprks4gm5rax39x7n8edzv6yz7d4swpyu9cqs54g33na&quot;]</code>:</p>
+<pre tabindex="0"><code>{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;result&quot;:{
+  &quot;address&quot;:&quot;tscrw1q8y3e84zy7p8qctqprks4gm5rax39x7n8edzv6yz7d4swpyu9cqs54g33na&quot;,
+  &quot;balance&quot;:&quot;3588853941&quot;,&quot;nonce&quot;:0,&quot;next_nonce&quot;:0,&quot;key_stored&quot;:false,
+  &quot;locked&quot;:[{&quot;day&quot;:1,&quot;amount&quot;:&quot;10781494431&quot;,&quot;unlocks_at_height&quot;:6480},
+            {&quot;day&quot;:2,&quot;amount&quot;:&quot;17972510527&quot;,&quot;unlocks_at_height&quot;:7200}],
+  &quot;at_height&quot;:6453}}</code></pre>
+<p>In <code>get_block</code>, the part that says what the block paid:</p>
+<pre tabindex="0"><code>&quot;payouts&quot;:{&quot;reward&quot;:&quot;298750000&quot;,&quot;fees&quot;:&quot;0&quot;,&quot;treasury&quot;:&quot;29875000&quot;,
+  &quot;unlocks_at_height&quot;:11520,
+  &quot;miners&quot;:[{&quot;address&quot;:&quot;tscrw1qyfwlx8h…&quot;,&quot;amount&quot;:&quot;8208117&quot;}]}</code></pre>
+<p><code>get_transaction</code>, for an ID the node does not know:</p>
+<pre tabindex="0"><code>{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;result&quot;:{&quot;status&quot;:&quot;unknown&quot;,&quot;block&quot;:null,&quot;transaction&quot;:null}}</code></pre>
+<h2 id="events">Events</h2>
+<p>A <code>subscribe</code> connection receives every share, block and best-chain change in order. <code>type</code> says which it is:</p>
+<div class="scroll" tabindex="0" role="group" aria-label="Table"><table>
+<thead><tr><th><code>type</code></th><th>Carries</th></tr>
+</thead>
+<tbody><tr><td><code>share</code></td><td><code>id</code>, <code>height</code>, and <code>is_block</code>, which says whether it is also a block</td></tr>
+<tr><td><code>block</code></td><td><code>id</code>, <code>height</code></td></tr>
+<tr><td><code>best_chain</code></td><td><code>best</code> (the new best block, with height and ID), <code>previous</code> (the ID of the one before), <code>undone</code> (how many blocks of the old chain were undone)</td></tr>
+</tbody></table></div>
+<p>A subscriber that falls more than 1,024 events behind loses the oldest. On the public RPC, each IP address may hold 8 WebSocket connections, and the node accepts 256 in all.</p>
+<p class="next"><a href="/docs/send">Before: Send straw</a>
+<a href="/docs/public-node">Next: Run a public node</a></p>
+</main>
+</div>
+<footer class="wrap">
+<p>Scarecrow is an experiment. Do not buy straw.</p>
+<ul class="links"><li><a href="/docs">Documentation</a></li><li><a href="/strawpaper">Strawpaper</a></li><li><a href="https://github.com/Th3farm3r/scarecrow">Code</a></li><li><a href="https://discord.gg/aHF9J4js5">Discord</a></li></ul>
+</footer>
+</body>
+</html>

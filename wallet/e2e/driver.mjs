@@ -62,48 +62,62 @@ export class Wallet {
   /** Starts the wallet called `name`, with the files it has if it ran before. */
   static async start(place, name, seed) {
     const wallet = new Wallet();
-    wallet.place = place;
-    wallet.name = name;
-    wallet.home = join(place.folder, name);
-    wallet.output = join(place.folder, `${name}.output`);
-    mkdirSync(wallet.home, { recursive: true });
+    try {
+      await wallet.#open(place, name, seed);
+    } catch (error) {
+      // Left alone, the driver would keep the test from ending.
+      await wallet.stop().catch(() => null);
+      wallet.driver?.kill("SIGKILL");
+      throw new Error(`${name} does not start: ${error.message}\n${wallet.said()}`);
+    }
+    return wallet;
+  }
+
+  async #open(place, name, seed) {
+    this.place = place;
+    this.name = name;
+    this.home = join(place.folder, name);
+    this.output = join(place.folder, `${name}.output`);
+    mkdirSync(this.home, { recursive: true });
     const port = await freePort();
-    wallet.env = {
+    this.env = {
       PATH: `${place.bin}:${process.env.PATH}`,
       DISPLAY: process.env.DISPLAY,
+      // The key to a display that asks for one, as that of xvfb-run does.
+      XAUTHORITY: process.env.XAUTHORITY ?? "",
       LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH ?? "",
       LANG: "C.UTF-8",
       TZ: "UTC",
-      HOME: wallet.home,
-      XDG_DATA_HOME: join(wallet.home, "data"),
-      XDG_CACHE_HOME: join(wallet.home, "cache"),
-      XDG_CONFIG_HOME: join(wallet.home, "config"),
-      XDG_RUNTIME_DIR: wallet.home,
+      HOME: this.home,
+      XDG_DATA_HOME: join(this.home, "data"),
+      XDG_CACHE_HOME: join(this.home, "cache"),
+      XDG_CONFIG_HOME: join(this.home, "config"),
+      XDG_RUNTIME_DIR: this.home,
       LOCAL_NETWORK_SEED: seed,
       TAURI_AUTOMATION: "true",
       TAURI_WEBVIEW_AUTOMATION: "true",
       LIBGL_ALWAYS_SOFTWARE: "1",
       NO_AT_BRIDGE: "1",
     };
-    wallet.driver = spawn(
+    this.driver = spawn(
       process.env.WEBKIT_DRIVER ?? "WebKitWebDriver",
       [`--port=${port}`, "--host=127.0.0.1"],
-      { env: wallet.env, stdio: ["ignore", "pipe", "pipe"] },
+      { env: this.env, stdio: ["ignore", "pipe", "pipe"] },
     );
     const said = [];
-    for (const stream of [wallet.driver.stdout, wallet.driver.stderr]) {
+    for (const stream of [this.driver.stdout, this.driver.stderr]) {
       stream.on("data", (data) => {
         said.push(data);
-        writeFileSync(wallet.output, Buffer.concat(said));
+        writeFileSync(this.output, Buffer.concat(said));
       });
     }
-    wallet.base = `http://127.0.0.1:${port}`;
+    this.base = `http://127.0.0.1:${port}`;
     await until(
       "the driver answers",
-      () => fetch(`${wallet.base}/status`).catch(() => null),
+      () => fetch(`${this.base}/status`).catch(() => null),
       20,
     );
-    const { sessionId } = await wallet.request("POST", "/session", {
+    const { sessionId } = await this.request("POST", "/session", {
       capabilities: {
         alwaysMatch: {
           "webkitgtk:browserOptions": {
@@ -113,10 +127,9 @@ export class Wallet {
         },
       },
     });
-    wallet.base += `/session/${sessionId}`;
-    await wallet.sees("Scarecrow");
-    await wallet.front();
-    return wallet;
+    this.base += `/session/${sessionId}`;
+    await this.sees("Scarecrow");
+    await this.front();
   }
 
   async request(method, path, body) {
@@ -124,6 +137,7 @@ export class Wallet {
       method,
       headers: { "content-type": "application/json" },
       body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(90_000),
     });
     const { value } = await response.json();
     if (!response.ok) throw new Error(`${path}: ${value.error} ${value.message}`);

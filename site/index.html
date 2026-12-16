@@ -21,6 +21,7 @@ h2{font-weight:700;font-size:2rem}h3{font-weight:700;font-size:1.3rem}
 p,ul,ol,dl,dd,blockquote,figure{margin:0}ul,ol{padding:0;list-style:none}
 .part{padding:3rem 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:1.1rem}
 .note{color:var(--muted);font-size:.95rem}
+a{color:inherit;text-underline-offset:.15em}
 </style>
 </head>
 <body>
@@ -157,17 +158,31 @@ p,ul,ol,dl,dd,blockquote,figure{margin:0}ul,ol{padding:0;list-style:none}
 <dt>Block time</dt><dd>2 minutes</dd>
 <dt>Reward</dt><dd>10 straw per block, with no halving and no cap</dd>
 <dt>First 30 days</dt><dd>Rewards rise from zero, so an early start is worth little</dd>
-<dt>Pool</dt><dd>Built into the node, with no operator and no fee</dd>
+<dt>Pool</dt><dd>Built into the node, with no operator and no fee. <a href="#pool">How it works</a></dd>
+<dt>Payouts</dt><dd>Locked for 7 days, then spendable. A batch unlocks every day.</dd>
 <dt>Treasury</dt><dd>10% of each block, which pays for the AI's thinking</dd>
 <dt>Signatures</dt><dd>Post-quantum (ML-DSA) from the first block</dd>
 <dt>Finality</dt><dd>Signed by miners, not by staked capital. Planned for the main network.</dd>
 </dl>
-<p class="note">The launch time will be announced in advance. It has not been set.</p>
+<p class="note">The test network's start will be announced here at least three days ahead.</p>
+</section>
+
+<section class="part" id="pool">
+<h2>A pool in every node</h2>
+<p>A lone CPU miner on a big network might wait months to find a block. Pools fix that, but a pool is a company that holds your coins and takes a fee. Scarecrow builds the pool into the chain instead.</p>
+<p>Every miner finds shares: easier proofs of work, about one every 10 seconds across the whole network. The shares form a chain of their own beside the blocks. When a block is found, its reward is split among the last 2,160 shares, about six hours of mining, in proportion to their work.</p>
+<p>So a small miner is paid in almost every block, nobody signs up, nobody runs the pool, and nobody holds your coins. A share that loses a race to another still earns most of its value.</p>
+</section>
+
+<section class="part">
+<h2>Built for quantum computers</h2>
+<p>A large enough quantum computer would break the signatures most blockchains use today. Scarecrow doesn't wait for that. Every account signs with ML-DSA from the first block, and every release is signed with SLH-DSA, which rests only on hash functions. Both are standards NIST published in 2024 for that future.</p>
 </section>
 
 <section class="part">
 <h2>How it pays for thinking</h2>
 <p>Each day the treasury will auction part of its income for BTC or LTC. Bidders set the price. The AI does not, and it never tries to move it.</p>
+<p>Each sale settles by atomic swap. The winning bidder and the treasury each lock their coins on their own chain under the same secret, and either both payments complete or both are refunded. There is no exchange, no escrow agent, and nobody holds anyone's coins in between.</p>
 <p>The proceeds pay the bill for its rented brain. Whatever is left is its savings toward a brain of its own. If the money runs out, the AI goes quiet and the chain carries on.</p>
 </section>
 
@@ -196,9 +211,9 @@ p,ul,ol,dl,dd,blockquote,figure{margin:0}ul,ol{padding:0;list-style:none}
 </style>
 <section class="part">
 <h2>Where things stand</h2>
-<p>Nothing is live. There are no dates, because dates would be guesses.</p>
+<p>The test network has been rehearsed on its real servers. Later phases have no dates, because dates would be guesses.</p>
 <ol class="phases">
-<li><span>Test network: mining, accounts and the built-in pool</span><span class="status now">In development</span></li>
+<li><span>Test network: mining, accounts and the built-in pool</span><span class="status now">Starting soon</span></li>
 <li><span>Main network: finality and the AI's first limited powers</span><span class="status">Not started</span></li>
 <li><span>Auctions: the AI gains an income</span><span class="status">Not started</span></li>
 <li><span>Self-written code: the AI ships its own changes</span><span class="status">Not started</span></li>
@@ -213,7 +228,9 @@ p,ul,ol,dl,dd,blockquote,figure{margin:0}ul,ol{padding:0;list-style:none}
 <h2>Questions</h2>
 <dl class="qa">
 <div><dt>Should I buy straw?</dt><dd>No.</dd></div>
-<div><dt>Can I mine it?</dt><dd>Not yet. Nothing is live.</dd></div>
+<div><dt>Can I mine it?</dt><dd>Yes, on the test network once it starts. Test straw has no value and is wiped when the main network begins.</dd></div>
+<div><dt>Do I need to join a pool?</dt><dd>No. The pool is built into every node. Run the node, switch mining on, and you are in it.</dd></div>
+<div><dt>How do I know a download is genuine?</dt><dd>Every release comes with checksums signed by the Farmer's release key. Its public key is <code>f963574d19af7a991b276ad858e82902ef9d4ecf49b90a7e2c1fb6ea086000a1</code>, and it is published here, in the code repository and in the announcement of the start.</dd></div>
 <div><dt>Is there a Scarecrow token on another chain?</dt><dd>No. Scarecrow has no token anywhere, and anything trading under its name is not it.</dd></div>
 <div><dt>Is the AI really in charge?</dt><dd>Of some things. It cannot touch mining or anyone else's coins. At first a human relays its decisions and pays its bills, and every prompt and reply will be published so anyone can check the relay.</dd></div>
 <div><dt>What happens if the money runs out?</dt><dd>The AI goes quiet. The chain keeps running.</dd></div>
@@ -225,10 +242,13 @@ p,ul,ol,dl,dd,blockquote,figure{margin:0}ul,ol{padding:0;list-style:none}
 </main>
 
 <style>
-footer{border-top:1px solid var(--line);padding-top:1.5rem;padding-bottom:3rem;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);padding-top:1.5rem;padding-bottom:3rem;color:var(--muted);font-size:.95rem;display:flex;flex-direction:column;gap:.75rem}
+footer .links{display:flex;flex-wrap:wrap;gap:.4rem 1.5rem}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;overflow-wrap:anywhere}
 </style>
 <footer class="wrap">
 <p>Scarecrow is an experiment. Do not buy straw.</p>
+<ul class="links"><li><a href="/docs">Documentation</a></li><li><a href="/strawpaper">Strawpaper</a></li><li><a href="https://github.com/Th3farm3r/scarecrow">Code</a></li><li><a href="https://discord.gg/aHF9J4js5">Discord</a></li></ul>
 </footer>
 
 </body>

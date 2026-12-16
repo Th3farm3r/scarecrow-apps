@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the built-in pool pays you · Scarecrow documentation</title>
+<meta name="description" content="How the built-in pool pays you: the documentation of Scarecrow's test network. Do not buy straw.">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root{--sky:#e7edef;--panel:#f5f8f8;--ink:#20241f;--muted:#57625b;--line:#c2ccce;--straw:#e3b23c;--on-straw:#20241f;
+--display:"Rokkitt","Rockwell","Roboto Slab",Georgia,serif;--body:"Libre Franklin","Franklin Gothic Medium","Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--sky:#14181b;--panel:#1c2326;--ink:#e7ebe6;--muted:#9aa59e;--line:#313a3d}}
+*{box-sizing:border-box}
+html{scroll-padding-top:1rem}
+body{margin:0;background:var(--sky);color:var(--ink);font:400 1.0625rem/1.6 var(--body);font-variant-numeric:tabular-nums}
+.wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-top:1.25rem;padding-bottom:1.25rem}
+.name{font:800 1.5rem/1 var(--display);text-decoration:none}
+.state{font-size:.85rem;font-weight:500;background:var(--straw);color:var(--on-straw);border-radius:99px;padding:.25rem .8rem;white-space:nowrap}
+a{color:inherit;text-underline-offset:.15em}
+a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--straw);outline-offset:2px}
+.page{display:grid;gap:1.5rem 3rem;padding-bottom:3rem}
+nav ol{list-style:none;margin:0;padding:0}
+nav a{display:block;padding:.3rem .75rem;border-left:3px solid var(--line);text-decoration:none}
+nav a:hover{text-decoration:underline}
+nav a[aria-current]{border-left-color:var(--straw);font-weight:600}
+nav summary{cursor:pointer;font:700 1.15rem/1.2 var(--display);padding:.6rem 0}
+@media (min-width:56rem){.page.docs{grid-template-columns:15rem minmax(0,44rem)}nav{position:sticky;top:1rem;align-self:start;font-size:.98rem}}
+main{min-width:0;max-width:44rem;display:flex;flex-direction:column;gap:1.1rem}
+main>*{margin:0}
+h1,h2,h3{font-family:var(--display);line-height:1.05;text-wrap:balance}
+h1{font-weight:800;font-size:clamp(2.3rem,8vw,3.2rem);letter-spacing:-.01em}
+h2{font-weight:700;font-size:1.8rem;padding-top:1.4rem}
+main ul,main ol{padding-left:1.3rem;display:flex;flex-direction:column;gap:.5rem}
+li>*+*{margin:.5rem 0 0}li>p{margin:0}li>p+*{margin-top:.5rem}
+code{font-family:var(--mono);font-size:.87em;overflow-wrap:anywhere}
+pre{background:var(--panel);border-left:5px solid var(--straw);padding:.85rem 1rem;overflow-x:auto;line-height:1.5;max-width:100%}
+pre code{overflow-wrap:normal}
+.scroll{overflow-x:auto;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:.98rem}
+th,td{text-align:left;vertical-align:top;padding:.6rem 1rem .6rem 0;border-bottom:1px solid var(--line);min-width:6.5rem}
+th{font-weight:600}
+.next{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1.5rem;border-top:1px solid var(--line);padding-top:1.25rem;margin-top:1.5rem}
+footer{border-top:1px solid var(--line);padding-top:1.5rem;padding-bottom:3rem;color:var(--muted);font-size:.95rem;display:flex;flex-direction:column;gap:.75rem}
+footer p{margin:0}
+footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4rem 1.5rem}
+</style>
+</head>
+<body>
+<header class="wrap top">
+<a class="name" href="/">Scarecrow</a>
+<span class="state">Test network</span>
+</header>
+<div class="wrap page docs">
+<nav aria-label="Documentation"><details open>
+<summary>Documentation</summary>
+<ol>
+<li><a href="/docs">Start here</a></li>
+<li><a href="/docs/download">Download and check a release</a></li>
+<li><a href="/docs/run-a-node">Run a node</a></li>
+<li><a href="/docs/wallet">Make a wallet and keep it safe</a></li>
+<li><a href="/docs/mine">Mine</a></li>
+<li><a href="/docs/pool" aria-current="page">How the built-in pool pays you</a></li>
+<li><a href="/docs/reward-lock">The 7-day reward lock</a></li>
+<li><a href="/docs/send">Send straw</a></li>
+<li><a href="/docs/rpc">RPC reference</a></li>
+<li><a href="/docs/public-node">Run a public node</a></li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a></li>
+<li><a href="/docs/questions">Questions and words</a></li>
+</ol></details></nav>
+<main>
+<h1 id="how-the-built-in-pool-pays-you">How the built-in pool pays you</h1>
+<p>Every block&#39;s reward is split among the miners of the last 2,160 shares, about six hours of mining, in proportion to the work in their shares. Nobody runs the pool, takes a fee or holds your coins in between.</p>
+<h2 id="shares">Shares</h2>
+<p>A share is a proof of work that is easier than a block. The whole network finds one about every 10 seconds, and the share difficulty adjusts to keep it there. Shares link into a chain of their own, the share chain, beside the blocks.</p>
+<p>Now and then a share&#39;s work is also enough for a block. That block pays everyone in the payout window, not just its finder.</p>
+<h2 id="uncles">Uncles</h2>
+<p>Two miners sometimes find shares at almost the same moment, and only one can be next in the share chain. The other doesn&#39;t go to waste: a later share can include it as an uncle, up to three at a time. An uncle earns 80% of its normal weight, and the share that includes it earns the other 20%. A miner far from the others on the network loses little to these races.</p>
+<h2 id="why-this-design">Why this design</h2>
+<ul>
+<li><strong>Steady pay for small miners.</strong> Alone, a small CPU might wait months for a block. In the pool it is paid in almost every block.</li>
+<li><strong>Nothing to trust.</strong> Every node checks every share and every payout. There is no operator who could leave with the coins.</li>
+<li><strong>Hard to cheat.</strong> A share only counts if it builds on the shared chain and on real blocks. Shares mined in secret and released later earn nothing.</li>
+</ul>
+<p class="next"><a href="/docs/mine">Before: Mine</a>
+<a href="/docs/reward-lock">Next: The 7-day reward lock</a></p>
+</main>
+</div>
+<footer class="wrap">
+<p>Scarecrow is an experiment. Do not buy straw.</p>
+<ul class="links"><li><a href="/docs">Documentation</a></li><li><a href="/strawpaper">Strawpaper</a></li><li><a href="https://github.com/Th3farm3r/scarecrow">Code</a></li><li><a href="https://discord.gg/aHF9J4js5">Discord</a></li></ul>
+</footer>
+</body>
+</html>

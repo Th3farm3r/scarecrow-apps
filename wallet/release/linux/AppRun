@@ -1,0 +1,9 @@
+#!/bin/sh
+# Starts the wallet with the libraries that came with it.
+APPDIR=${APPDIR:-$(dirname "$(readlink -f "$0")")}
+export APPDIR
+. "$APPDIR/apprun-hooks/linuxdeploy-plugin-gtk.sh"
+export LD_LIBRARY_PATH="$APPDIR/usr/lib:$APPDIR/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# WebKit's paths were made relative to this folder.
+cd "$APPDIR/usr" || exit 1
+exec "$APPDIR/usr/bin/scarecrow-wallet" "$@"

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make a wallet and keep it safe · Scarecrow documentation</title>
+<meta name="description" content="Make a wallet and keep it safe: the documentation of Scarecrow's test network. Do not buy straw.">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root{--sky:#e7edef;--panel:#f5f8f8;--ink:#20241f;--muted:#57625b;--line:#c2ccce;--straw:#e3b23c;--on-straw:#20241f;
+--display:"Rokkitt","Rockwell","Roboto Slab",Georgia,serif;--body:"Libre Franklin","Franklin Gothic Medium","Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--sky:#14181b;--panel:#1c2326;--ink:#e7ebe6;--muted:#9aa59e;--line:#313a3d}}
+*{box-sizing:border-box}
+html{scroll-padding-top:1rem}
+body{margin:0;background:var(--sky);color:var(--ink);font:400 1.0625rem/1.6 var(--body);font-variant-numeric:tabular-nums}
+.wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-top:1.25rem;padding-bottom:1.25rem}
+.name{font:800 1.5rem/1 var(--display);text-decoration:none}
+.state{font-size:.85rem;font-weight:500;background:var(--straw);color:var(--on-straw);border-radius:99px;padding:.25rem .8rem;white-space:nowrap}
+a{color:inherit;text-underline-offset:.15em}
+a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--straw);outline-offset:2px}
+.page{display:grid;gap:1.5rem 3rem;padding-bottom:3rem}
+nav ol{list-style:none;margin:0;padding:0}
+nav a{display:block;padding:.3rem .75rem;border-left:3px solid var(--line);text-decoration:none}
+nav a:hover{text-decoration:underline}
+nav a[aria-current]{border-left-color:var(--straw);font-weight:600}
+nav summary{cursor:pointer;font:700 1.15rem/1.2 var(--display);padding:.6rem 0}
+@media (min-width:56rem){.page.docs{grid-template-columns:15rem minmax(0,44rem)}nav{position:sticky;top:1rem;align-self:start;font-size:.98rem}}
+main{min-width:0;max-width:44rem;display:flex;flex-direction:column;gap:1.1rem}
+main>*{margin:0}
+h1,h2,h3{font-family:var(--display);line-height:1.05;text-wrap:balance}
+h1{font-weight:800;font-size:clamp(2.3rem,8vw,3.2rem);letter-spacing:-.01em}
+h2{font-weight:700;font-size:1.8rem;padding-top:1.4rem}
+main ul,main ol{padding-left:1.3rem;display:flex;flex-direction:column;gap:.5rem}
+li>*+*{margin:.5rem 0 0}li>p{margin:0}li>p+*{margin-top:.5rem}
+code{font-family:var(--mono);font-size:.87em;overflow-wrap:anywhere}
+pre{background:var(--panel);border-left:5px solid var(--straw);padding:.85rem 1rem;overflow-x:auto;line-height:1.5;max-width:100%}
+pre code{overflow-wrap:normal}
+.scroll{overflow-x:auto;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:.98rem}
+th,td{text-align:left;vertical-align:top;padding:.6rem 1rem .6rem 0;border-bottom:1px solid var(--line);min-width:6.5rem}
+th{font-weight:600}
+.next{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1.5rem;border-top:1px solid var(--line);padding-top:1.25rem;margin-top:1.5rem}
+footer{border-top:1px solid var(--line);padding-top:1.5rem;padding-bottom:3rem;color:var(--muted);font-size:.95rem;display:flex;flex-direction:column;gap:.75rem}
+footer p{margin:0}
+footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4rem 1.5rem}
+</style>
+</head>
+<body>
+<header class="wrap top">
+<a class="name" href="/">Scarecrow</a>
+<span class="state">Test network</span>
+</header>
+<div class="wrap page docs">
+<nav aria-label="Documentation"><details open>
+<summary>Documentation</summary>
+<ol>
+<li><a href="/docs">Start here</a></li>
+<li><a href="/docs/download">Download and check a release</a></li>
+<li><a href="/docs/run-a-node">Run a node</a></li>
+<li><a href="/docs/wallet" aria-current="page">Make a wallet and keep it safe</a></li>
+<li><a href="/docs/mine">Mine</a></li>
+<li><a href="/docs/pool">How the built-in pool pays you</a></li>
+<li><a href="/docs/reward-lock">The 7-day reward lock</a></li>
+<li><a href="/docs/send">Send straw</a></li>
+<li><a href="/docs/rpc">RPC reference</a></li>
+<li><a href="/docs/public-node">Run a public node</a></li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a></li>
+<li><a href="/docs/questions">Questions and words</a></li>
+</ol></details></nav>
+<main>
+<h1 id="make-a-wallet-and-keep-it-safe">Make a wallet and keep it safe</h1>
+<p>Your wallet is 24 words. Whoever has them can spend your straw, and nobody can give them back if you lose them: not the Farmer, not the Scarecrow, not this software.</p>
+<h2 id="create-one">Create one</h2>
+<p>The graphical wallet leads you through it. In a terminal:</p>
+<pre tabindex="0"><code>scarecrow-cli new-wallet</code></pre>
+<ol>
+<li>Choose a passphrase. It locks the wallet file on this computer.</li>
+<li>Write down the 24 words, in order, on paper. They are shown once.</li>
+<li>Keep the paper somewhere safe. No photos, no screenshots, no notes app, no email.</li>
+</ol>
+<p>The wallet file is <code>~/.scarecrow/testnet-wallet.dat</code>. It holds the random number behind your 24 words, encrypted under the passphrase. So the file and the passphrase together are worth as much as the words. The words themselves are never written to disk.</p>
+<h2 id="get-an-address">Get an address</h2>
+<p>A new wallet has one address already, and shows it. This makes another:</p>
+<pre tabindex="0"><code>scarecrow-cli new-address</code></pre>
+<p>Test network addresses start with <code>tscrw1</code>. You can make as many as you like, and all of them come back from the same 24 words.</p>
+<h2 id="restore-it">Restore it</h2>
+<p>On a new computer, or after losing the file:</p>
+<pre tabindex="0"><code>scarecrow-cli restore --addresses 5</code></pre>
+<p>Type the 24 words on one line and choose a new passphrase. <code>--addresses</code> says how many addresses the wallet had. If you leave it out, it starts with one, and <code>new-address</code> brings back the next one each time. It never overwrites an existing wallet file.</p>
+<p>The graphical wallet searches the chain for the addresses you used, so it needs no number.</p>
+<h2 id="commands">Commands</h2>
+<div class="scroll" tabindex="0" role="group" aria-label="Table"><table>
+<thead><tr><th>Command</th><th>What it does</th></tr>
+</thead>
+<tbody><tr><td><code>new-wallet</code></td><td>Makes a wallet and shows its 24 words once</td></tr>
+<tr><td><code>restore [--addresses &lt;number&gt;]</code></td><td>Rebuilds a wallet from its 24 words</td></tr>
+<tr><td><code>new-address</code></td><td>Makes the wallet&#39;s next address</td></tr>
+<tr><td><code>balance</code></td><td>Shows what you can spend now and what is locked, with the height each part unlocks</td></tr>
+<tr><td><code>send &lt;address&gt; &lt;amount&gt;</code></td><td>Sends straw. See <a href="/docs/send">Send straw</a>.</td></tr>
+<tr><td><code>history [--from &lt;height&gt;]</code></td><td>Lists your transfers and mining payouts, from a block height on</td></tr>
+</tbody></table></div>
+<p><code>balance</code>, <code>send</code> and <code>history</code> ask your node, so it must be running. If it keeps its data somewhere other than the default, give the wallet the same <code>--data-dir</code> so it can find the node&#39;s RPC token. <code>--wallet &lt;path&gt;</code> names another wallet file, and <code>--rpc &lt;url&gt;</code> another RPC address. These options go before the command.</p>
+<h2 id="why-your-keys-are-safe-from-quantum-computers">Why your keys are safe from quantum computers</h2>
+<p>Your addresses use ML-DSA, a signature scheme NIST standardized in 2024 to resist large quantum computers. The first time an address sends, its public key goes on the chain once, so later sends from it are smaller and cheaper.</p>
+<p class="next"><a href="/docs/run-a-node">Before: Run a node</a>
+<a href="/docs/mine">Next: Mine</a></p>
+</main>
+</div>
+<footer class="wrap">
+<p>Scarecrow is an experiment. Do not buy straw.</p>
+<ul class="links"><li><a href="/docs">Documentation</a></li><li><a href="/strawpaper">Strawpaper</a></li><li><a href="https://github.com/Th3farm3r/scarecrow">Code</a></li><li><a href="https://discord.gg/aHF9J4js5">Discord</a></li></ul>
+</footer>
+</body>
+</html>

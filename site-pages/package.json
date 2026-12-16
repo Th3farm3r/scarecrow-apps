@@ -1,0 +1,14 @@
+{
+  "name": "@scarecrow/site-pages",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "MIT OR Apache-2.0",
+  "scripts": {
+    "pages": "node build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "marked": "18.4.1"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "bundle": {
+    "publisher": "Scarecrow",
+    "homepage": "https://donotbuystraw.com",
+    "copyright": "MIT OR Apache-2.0. Do not buy straw.",
+    "shortDescription": "Wallet, node and miner for the Scarecrow test network",
+    "externalBin": ["../release-files/scarecrowd"],
+    "resources": {
+      "../release-files/THIRD-PARTY-LICENCES.txt": "THIRD-PARTY-LICENCES.txt",
+      "../../LICENSE-MIT": "LICENSE-MIT.txt",
+      "../../LICENSE-APACHE": "LICENSE-APACHE.txt"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "compression": "lzma"
+      }
+    }
+  }
+}

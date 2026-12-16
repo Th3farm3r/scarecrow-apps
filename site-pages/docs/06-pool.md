@@ -1,0 +1,19 @@
+# How the built-in pool pays you
+
+Every block's reward is split among the miners of the last 2,160 shares, about six hours of mining, in proportion to the work in their shares. Nobody runs the pool, takes a fee or holds your coins in between.
+
+## Shares
+
+A share is a proof of work that is easier than a block. The whole network finds one about every 10 seconds, and the share difficulty adjusts to keep it there. Shares link into a chain of their own, the share chain, beside the blocks.
+
+Now and then a share's work is also enough for a block. That block pays everyone in the payout window, not just its finder.
+
+## Uncles
+
+Two miners sometimes find shares at almost the same moment, and only one can be next in the share chain. The other doesn't go to waste: a later share can include it as an uncle, up to three at a time. An uncle earns 80% of its normal weight, and the share that includes it earns the other 20%. A miner far from the others on the network loses little to these races.
+
+## Why this design
+
+- **Steady pay for small miners.** Alone, a small CPU might wait months for a block. In the pool it is paid in almost every block.
+- **Nothing to trust.** Every node checks every share and every payout. There is no operator who could leave with the coins.
+- **Hard to cheat.** A share only counts if it builds on the shared chain and on real blocks. Shares mined in secret and released later earn nothing.

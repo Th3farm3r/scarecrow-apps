@@ -1,0 +1,107 @@
+name: Packages
+
+# The wallet's packages: built twice and compared, then installed and started.
+# By hand, because it takes long. The files are kept with the run.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the packages twice
+        run: |
+          wallet/release/build.sh "$RUNNER_TEMP/first"
+          wallet/release/build.sh "$RUNNER_TEMP/second"
+      - name: Keep the files
+        uses: actions/upload-artifact@v4
+        with:
+          name: wallet-linux
+          path: ${{ runner.temp }}/first
+      - name: Compare the two builds
+        run: diff --recursive "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
+      - name: Install and start them on clean systems
+        run: |
+          for system in docker.io/library/debian:12 docker.io/library/debian:13 \
+            docker.io/library/ubuntu:22.04 docker.io/library/ubuntu:24.04; do
+            wallet/release/linux/try-package.sh "$system" "$RUNNER_TEMP"/first/*.deb
+            wallet/release/linux/try-package.sh "$system" "$RUNNER_TEMP"/first/*.AppImage
+          done
+          wallet/release/linux/try-package.sh registry.fedoraproject.org/fedora:43 "$RUNNER_TEMP"/first/*.AppImage
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Install NASM, which AWS-LC's Windows code is written for
+        run: ci/install-nasm.sh
+      - name: Build the installer twice
+        run: |
+          wallet/release/build-windows.sh "$RUNNER_TEMP/first"
+          wallet/release/build-windows.sh "$RUNNER_TEMP/second"
+      - name: Install it, start it, and remove it
+        shell: pwsh
+        run: |
+          $installer = (Get-Item "$env:RUNNER_TEMP\first\*-setup.exe").FullName
+          wallet\release\windows\try-installer.ps1 $installer "$env:RUNNER_TEMP\pictures"
+      - name: Keep the files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wallet-windows
+          path: |
+            ${{ runner.temp }}/first
+            ${{ runner.temp }}/second/SHA256SUMS-windows
+            ${{ runner.temp }}/second/PROGRAMS-SHA256SUMS-windows
+            ${{ runner.temp }}/pictures
+      - name: Compare the two builds
+        run: diff --recursive "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
+
+  wallet-on-windows:
+    # The native side's tests, with the stand-in node.
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Install NASM, which AWS-LC's Windows code is written for
+        run: ci/install-nasm.sh
+      - name: Build the interface, which the program holds
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile --filter '@scarecrow/wallet...'
+          pnpm --filter @scarecrow/wallet build
+      - name: Lints
+        run: cargo clippy -p scarecrow-wallet -p local-network --all-targets --locked -- -D warnings
+      - name: Tests
+        run: |
+          cargo build --locked -p local-network
+          cargo test --locked -p scarecrow-wallet --no-fail-fast
+      - name: The real node under the wallet
+        run: |
+          wallet/build-node.sh
+          cargo test --locked -p scarecrow-wallet --test real_node -- --ignored

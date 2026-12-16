@@ -11,13 +11,25 @@ its coins have no value.
 | `barn/web/`     | The Barn, the public block explorer                                        |
 | `wallet/`       | The Scarecrow wallet: a wallet, a full node and a miner in one desktop app |
 | `testing/`      | A local network of nodes, for the tests of both                            |
-| `site/`         | The project website                                                        |
+| `site/`         | The project website, as it is put online                                   |
+| `site-pages/`   | The text of its documentation and strawpaper, and what makes pages of it   |
 
 ## Status
 
 The Barn works on a local network: its indexer (milestone A2) and its site
-(milestone A3). So does the wallet, on Linux (milestones A4 and A5). There are no
-packages of it yet.
+(milestone A3). So does the wallet (milestones A4 and A5). Its packages can be
+built (milestone A6), and none is published yet.
+
+## The website's pages
+
+`site-pages/docs/` holds the documentation, one Markdown file a page, and
+`site-pages/strawpaper.md` the strawpaper. After a change to either:
+
+```
+pnpm --filter @scarecrow/site-pages pages
+```
+
+It writes the pages to `site/`. A test fails while the two differ.
 
 ## Building
 
@@ -128,6 +140,29 @@ pnpm --filter @scarecrow/wallet test:e2e
 ```
 
 With `SHOTS=<folder>` they leave a picture of each screen there.
+
+### Its packages
+
+```
+wallet/release/build.sh
+```
+
+makes an AppImage and a .deb in `target/wallet-release`, in a container: it takes
+podman or docker on an x86-64 machine. Anyone gets the same bytes from the same
+commit. The node inside is the program of the node's own release, byte for byte.
+`wallet/release/build-windows.sh` makes the installer for Windows, on Windows.
+`wallet/release/linux/try-package.sh` and `wallet/release/windows/try-installer.ps1`
+install a package on a clean system and start it. GitHub Actions runs all of
+them when the workflow "Packages" is started by hand.
+
+`wallet/release/list.sh` joins the checksums of both builds into the one list
+that is signed, with the key of the node's releases.
+
+| Runs on | Package                                                       |
+| ------- | ------------------------------------------------------------- |
+| Linux   | The .deb: Debian 12, Ubuntu 22.04, and newer                  |
+| Linux   | The AppImage: the same, Fedora 43, and others with glibc 2.35 |
+| Windows | The installer: Windows 10 and 11. It needs no administrator.  |
 
 ## Rules
 

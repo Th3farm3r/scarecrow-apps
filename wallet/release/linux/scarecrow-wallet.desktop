@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Scarecrow
+Comment=A wallet, a node and a miner for the Scarecrow test network
+Exec=scarecrow-wallet
+Icon=scarecrow-wallet
+Terminal=false
+Categories=Office;Finance;
+StartupWMClass=scarecrow-wallet

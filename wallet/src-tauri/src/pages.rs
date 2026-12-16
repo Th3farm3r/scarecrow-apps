@@ -1,6 +1,7 @@
 //! The web pages the wallet can open, in the person's own browser. The
 //! interface names one of them, and can open no other.
 
+use std::ffi::OsString;
 use std::process::{Command, Stdio};
 
 use sc_crypto::decode_address;
@@ -45,6 +46,31 @@ impl Page {
     }
 }
 
+/// An AppImage names its own folder `own` in many variables, so that the wallet
+/// finds the libraries that came with it. The browser must not get them. This
+/// is what to change: a variable without the parts inside `own`, or `None` if
+/// nothing else was in it.
+fn outside(
+    own: &str,
+    variables: impl Iterator<Item = (OsString, OsString)>,
+) -> Vec<(String, Option<String>)> {
+    let mut changed = vec![("GTK_THEME".to_owned(), None)];
+    for (name, value) in variables {
+        let (Ok(name), Ok(value)) = (name.into_string(), value.into_string()) else {
+            continue;
+        };
+        if own.is_empty() || !value.contains(own) {
+            continue;
+        }
+        let rest: Vec<&str> = value
+            .split(':')
+            .filter(|part| !part.is_empty() && !part.starts_with(own))
+            .collect();
+        changed.push((name, (!rest.is_empty()).then(|| rest.join(":"))));
+    }
+    changed
+}
+
 /// Opens a page in the browser the system has for it.
 pub fn open(url: &str) -> std::io::Result<()> {
     let mut command = if cfg!(windows) {
@@ -54,8 +80,14 @@ pub fn open(url: &str) -> std::io::Result<()> {
     } else {
         let mut command = Command::new("xdg-open");
         command.arg(url);
-        // An AppImage brings its own libraries, which the browser must not get.
-        command.env_remove("LD_LIBRARY_PATH");
+        if let Ok(own) = std::env::var("APPDIR") {
+            for (name, value) in outside(&own, std::env::vars_os()) {
+                match value {
+                    Some(value) => command.env(name, value),
+                    None => command.env_remove(name),
+                };
+            }
+        }
         command
     };
     let mut opener = command
@@ -71,6 +103,31 @@ pub fn open(url: &str) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_browser_gets_nothing_of_an_appimage() {
+        let variables = [
+            ("LD_LIBRARY_PATH", "/tmp/app/usr/lib:/tmp/app/usr/lib/x"),
+            ("XDG_DATA_DIRS", "/tmp/app/usr/share:/usr/share:"),
+            ("APPDIR", "/tmp/app"),
+            ("LANG", "C.UTF-8"),
+        ];
+        let changed = outside(
+            "/tmp/app",
+            variables
+                .iter()
+                .map(|(name, value)| (name.into(), value.into())),
+        );
+        assert_eq!(
+            changed,
+            [
+                ("GTK_THEME".into(), None),
+                ("LD_LIBRARY_PATH".into(), None),
+                ("XDG_DATA_DIRS".into(), Some("/usr/share".into())),
+                ("APPDIR".into(), None),
+            ]
+        );
+    }
 
     #[test]
     fn only_whole_ids_and_addresses_get_a_page() {

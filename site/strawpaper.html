@@ -134,11 +134,11 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <p>Taking over finality would need two thirds of the hashrate, held for a week. A short burst of rented hashrate could undo only the blocks since the last checkpoint, at most about an hour.</p>
 <p>Finality also lets a new node start from a recent checkpoint instead of checking every share since the first block, which matters once the chain is a year old.</p>
 <h2 id="accounts-and-signatures">Accounts and signatures</h2>
-<p>Every account signs with ML-DSA-44, a post-quantum signature scheme that NIST finalized as FIPS 204 in August 2024. No elliptic-curve signature is used anywhere in consensus.</p>
+<p>Every account signs with ML-DSA-87, the highest level of the post-quantum signature scheme that NIST finalized as FIPS 204 in August 2024. No elliptic-curve signature is used anywhere in consensus. Scarecrow first chose the lowest level, ML-DSA-44, and moved up in December 2026: a quantum attack on structured lattices published that November breaks nothing, but reviewers advised adopters to use the highest level they can support, and Scarecrow can afford it. Every address carries a scheme ID, so the chain can move to another scheme if the science changes again.</p>
 <ul>
 <li><strong>Accounts, not coins.</strong> The chain records a balance for each address, as Ethereum does, not a set of unspent coins.</li>
 <li><strong>Addresses.</strong> An address is a hash of a public key, written in Bech32m with the prefix <code>scrw</code> on the main network and <code>tscrw</code> on the test network. The key is revealed and stored only at an account&#39;s first spend.</li>
-<li><strong>Sizes.</strong> A signature is 2,420 bytes and a public key 1,312 bytes, far larger than elliptic-curve signatures. Scarecrow is not built for high-volume payments, so it can afford them.</li>
+<li><strong>Sizes.</strong> A signature is 4,627 bytes and a public key 2,592 bytes, far larger than elliptic-curve signatures. Scarecrow is not built for high-volume payments, so it can afford them.</li>
 <li><strong>Room to change.</strong> Every address and signature carries a scheme number. A different scheme, such as the more compact FN-DSA once its standard is final, can be added later without changing the transaction format.</li>
 <li><strong>The release key.</strong> New versions of the node are signed with SLH-DSA, a more conservative scheme that relies only on hash functions.</li>
 <li><strong>Recovery.</strong> A wallet is restored from 24 words. Every key it holds is derived from them.</li>

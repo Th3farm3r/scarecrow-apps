@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use sc_chain::template::{candidate_on, share_header_on};
 use sc_chain::{Chain, NativeRuntime};
-use sc_crypto::ml_dsa_44::SigningKey;
+use sc_crypto::ml_dsa_87::SigningKey;
 use sc_crypto::{address_from_public_key, block_candidate_id, encode_address, tx_root};
 use sc_net::{Clock, Config, Node, NodeHandle, start};
 use sc_node::mining_control::MiningControl;
@@ -21,7 +21,7 @@ use sc_node::rpc_server::{self, Endpoint};
 use sc_pow::ProofOfWork;
 use sc_pow::randomx::RandomxError;
 use sc_primitives::constants::{
-    CHAIN_ID_TESTNET, GENESIS_TIMESTAMP, MAX_BLOCK_SIZE, SCHEME_ID_ML_DSA_44,
+    CHAIN_ID_TESTNET, GENESIS_TIMESTAMP, MAX_BLOCK_SIZE, SCHEME_ID_ML_DSA_87,
     TRANSACTION_SIGNATURE_CONTEXT, TRANSACTION_VERSION,
 };
 use sc_primitives::{
@@ -73,7 +73,7 @@ pub struct Person {
 impl Person {
     pub fn new(seed: u8) -> Person {
         let key = SigningKey::from_seed(&[seed; 32]).unwrap();
-        let address = address_from_public_key(SCHEME_ID_ML_DSA_44, &key.public_key());
+        let address = address_from_public_key(SCHEME_ID_ML_DSA_87, &key.public_key());
         Person { key, address }
     }
 
@@ -483,7 +483,7 @@ impl Net {
                 body: TransactionBody {
                     version: TRANSACTION_VERSION,
                     chain_id: CHAIN_ID_TESTNET,
-                    scheme_id: SCHEME_ID_ML_DSA_44,
+                    scheme_id: SCHEME_ID_ML_DSA_87,
                     sender: from.address,
                     nonce,
                     recipient: to,

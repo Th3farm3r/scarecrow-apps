@@ -9,7 +9,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use sc_crypto::{AddressError, decode_address};
 use sc_primitives::{Address, Network};
-use sc_wallet::transfer::{AmountError, minimum_fee, parse_straw, signed_transfer};
+use sc_wallet::transfer::{AmountError, can_receive, minimum_fee, parse_straw, signed_transfer};
 use serde::Serialize;
 use tokio::sync::{Notify, watch};
 use zeroize::Zeroizing;
@@ -221,6 +221,18 @@ fn address_trouble(error: &AddressError) -> &'static str {
         }
         _ => "That is not a whole address. Check it for missing or mistyped letters.",
     }
+}
+
+/// The address in a text, if straw can be sent to it. If not, why.
+fn recipient(text: &str) -> Result<Address, Trouble> {
+    let address = decode_address(Network::Testnet, text.trim())
+        .map_err(|error| trouble(address_trouble(&error)))?;
+    if !can_receive(&address) {
+        return Err(trouble(
+            "The network does not use addresses of that kind. Ask for a newer one.",
+        ));
+    }
+    Ok(address)
 }
 
 fn amount_trouble(error: &AmountError) -> &'static str {
@@ -510,9 +522,7 @@ impl Engine {
 
     /// Whether this is an address straw can be sent to. If not, why.
     pub fn check_address(&self, text: &str) -> Result<(), Trouble> {
-        decode_address(Network::Testnet, text.trim())
-            .map(|_| ())
-            .map_err(|error| trouble(address_trouble(&error)))
+        recipient(text).map(|_| ())
     }
 
     /// Every address of the wallet with what it holds.
@@ -542,9 +552,8 @@ impl Engine {
     /// here, and [`Engine::send`] sends this one and no other.
     pub async fn review(&self, recipient: &str, amount: &str) -> Result<Review, Trouble> {
         *held(&self.review) = None;
+        let to = self::recipient(recipient)?;
         let recipient = recipient.trim();
-        let to = decode_address(Network::Testnet, recipient)
-            .map_err(|error| trouble(address_trouble(&error)))?;
         let amount = parse_straw(amount.trim()).map_err(|error| trouble(amount_trouble(&error)))?;
         let node = self.connected()?;
         let holdings = self.holdings(&node).await?;

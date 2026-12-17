@@ -47,11 +47,11 @@ These come from a small network on one machine, so the numbers are not those of 
   "pool_transactions":0}}
 ```
 
-`get_account`, with `"params":["tscrw1q8y3e84zy7p8qctqprks4gm5rax39x7n8edzv6yz7d4swpyu9cqs54g33na"]`:
+`get_account`, with `"params":["tscrw1qdgdfsr5ptvy57m3pw40a3vkxp9kcff4htdgkt7ug5ysla9axzxtgjnmz2w"]`:
 
 ```
 {"jsonrpc":"2.0","id":1,"result":{
-  "address":"tscrw1q8y3e84zy7p8qctqprks4gm5rax39x7n8edzv6yz7d4swpyu9cqs54g33na",
+  "address":"tscrw1qdgdfsr5ptvy57m3pw40a3vkxp9kcff4htdgkt7ug5ysla9axzxtgjnmz2w",
   "balance":"3588853941","nonce":0,"next_nonce":0,"key_stored":false,
   "locked":[{"day":1,"amount":"10781494431","unlocks_at_height":6480},
             {"day":2,"amount":"17972510527","unlocks_at_height":7200}],

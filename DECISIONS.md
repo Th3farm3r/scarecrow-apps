@@ -521,3 +521,11 @@ The tests keep their chains on the faster one now, and still fail. Making the
 chains of 6,450 blocks took 17 minutes, and a wallet's node took in only 6 to 10
 blocks a second. The cause is not found. It may also slow a real first sync on
 Windows, so it is to be measured there before the release.
+
+### Q64. The apps and ML-DSA-87 (2026-12-17)
+
+The node's accounts sign with ML-DSA-87 now (Q135 there), and the apps take its
+crates from that commit. The same 24 words give other addresses than before, so
+a wallet folder from before it shows addresses its keys no longer make. Nobody
+has one but for tests: such a folder is deleted and the phrase restored. An
+address of the old kind is whole, so the wallet has a message of its own for it.

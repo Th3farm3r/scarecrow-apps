@@ -53,4 +53,4 @@ The graphical wallet searches the chain for the addresses you used, so it needs 
 
 ## Why your keys are safe from quantum computers
 
-Your addresses use ML-DSA, a signature scheme NIST standardized in 2024 to resist large quantum computers. The first time an address sends, its public key goes on the chain once, so later sends from it are smaller and cheaper.
+Your addresses use ML-DSA-87, the highest level of the signature scheme NIST standardized in 2024 to resist large quantum computers. The first time an address sends, its public key goes on the chain once, so later sends from it are smaller and cheaper.

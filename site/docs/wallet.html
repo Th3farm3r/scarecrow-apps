@@ -102,7 +102,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 </tbody></table></div>
 <p><code>balance</code>, <code>send</code> and <code>history</code> ask your node, so it must be running. If it keeps its data somewhere other than the default, give the wallet the same <code>--data-dir</code> so it can find the node&#39;s RPC token. <code>--wallet &lt;path&gt;</code> names another wallet file, and <code>--rpc &lt;url&gt;</code> another RPC address. These options go before the command.</p>
 <h2 id="why-your-keys-are-safe-from-quantum-computers">Why your keys are safe from quantum computers</h2>
-<p>Your addresses use ML-DSA, a signature scheme NIST standardized in 2024 to resist large quantum computers. The first time an address sends, its public key goes on the chain once, so later sends from it are smaller and cheaper.</p>
+<p>Your addresses use ML-DSA-87, the highest level of the signature scheme NIST standardized in 2024 to resist large quantum computers. The first time an address sends, its public key goes on the chain once, so later sends from it are smaller and cheaper.</p>
 <p class="next"><a href="/docs/run-a-node">Before: Run a node</a>
 <a href="/docs/mine">Next: Mine</a></p>
 </main>

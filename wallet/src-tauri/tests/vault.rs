@@ -3,10 +3,10 @@
 use std::path::PathBuf;
 
 use local_network::Folder;
-use sc_crypto::ml_dsa_44::SigningKey;
+use sc_crypto::ml_dsa_87::SigningKey;
 use sc_crypto::{address_from_public_key, encode_address};
 use sc_primitives::Network;
-use sc_primitives::constants::SCHEME_ID_ML_DSA_44;
+use sc_primitives::constants::SCHEME_ID_ML_DSA_87;
 use sc_wallet::phrase::PhraseError;
 use scarecrow_wallet::vault::{RESTORED_ADDRESSES, Vault, VaultError, WORDS_ASKED};
 use serde_json::Value;
@@ -38,7 +38,7 @@ fn a_restored_wallet_has_the_addresses_of_the_node_repository_s_vectors() {
             let index = u32::try_from(seed["index"].as_u64().unwrap()).unwrap();
             let bytes = hex::decode(seed["seed"].as_str().unwrap()).unwrap();
             let key = SigningKey::from_seed(&bytes.try_into().unwrap()).unwrap();
-            let address = address_from_public_key(SCHEME_ID_ML_DSA_44, &key.public_key());
+            let address = address_from_public_key(SCHEME_ID_ML_DSA_87, &key.public_key());
             assert_eq!(vault.key(index).unwrap().address, address);
             if index < RESTORED_ADDRESSES {
                 assert_eq!(

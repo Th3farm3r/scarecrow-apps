@@ -113,11 +113,11 @@ Finality also lets a new node start from a recent checkpoint instead of checking
 
 ## Accounts and signatures
 
-Every account signs with ML-DSA-44, a post-quantum signature scheme that NIST finalized as FIPS 204 in August 2024. No elliptic-curve signature is used anywhere in consensus.
+Every account signs with ML-DSA-87, the highest level of the post-quantum signature scheme that NIST finalized as FIPS 204 in August 2024. No elliptic-curve signature is used anywhere in consensus. Scarecrow first chose the lowest level, ML-DSA-44, and moved up in December 2026: a quantum attack on structured lattices published that November breaks nothing, but reviewers advised adopters to use the highest level they can support, and Scarecrow can afford it. Every address carries a scheme ID, so the chain can move to another scheme if the science changes again.
 
 - **Accounts, not coins.** The chain records a balance for each address, as Ethereum does, not a set of unspent coins.
 - **Addresses.** An address is a hash of a public key, written in Bech32m with the prefix `scrw` on the main network and `tscrw` on the test network. The key is revealed and stored only at an account's first spend.
-- **Sizes.** A signature is 2,420 bytes and a public key 1,312 bytes, far larger than elliptic-curve signatures. Scarecrow is not built for high-volume payments, so it can afford them.
+- **Sizes.** A signature is 4,627 bytes and a public key 2,592 bytes, far larger than elliptic-curve signatures. Scarecrow is not built for high-volume payments, so it can afford them.
 - **Room to change.** Every address and signature carries a scheme number. A different scheme, such as the more compact FN-DSA once its standard is final, can be added later without changing the transaction format.
 - **The release key.** New versions of the node are signed with SLH-DSA, a more conservative scheme that relies only on hash functions.
 - **Recovery.** A wallet is restored from 24 words. Every key it holds is derived from them.

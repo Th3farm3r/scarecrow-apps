@@ -369,7 +369,9 @@ async fn it_refuses_what_cannot_be_sent_and_says_why() {
 
     assert!(engine.check_address(&to).is_ok());
     let says = |error: scarecrow_wallet::engine::Trouble| error.message;
-    for wrong in ["", "tscrw1", &to[..to.len() - 1], "scrw1qqqq", "hello"] {
+    // The last is whole, and from before the chain moved to ML-DSA-87.
+    let old = "tscrw1q8y3e84zy7p8qctqprks4gm5rax39x7n8edzv6yz7d4swpyu9cqs54g33na";
+    for wrong in ["", "tscrw1", &to[..to.len() - 1], "scrw1qqqq", "hello", old] {
         assert!(engine.check_address(wrong).is_err(), "{wrong}");
         assert!(engine.review(wrong, "1").await.is_err());
     }

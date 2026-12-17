@@ -18,8 +18,8 @@ The fee is 100 wisps per byte of the transfer, and the wallet works it out for y
 
 | Transfer                                                           | Size         | Fee                |
 | ------------------------------------------------------------------ | ------------ | ------------------ |
-| First send from an address, which puts its public key on the chain | About 3.8 KB | About 0.0038 straw |
-| Every later send from it                                           | About 2.5 KB | About 0.0025 straw |
+| First send from an address, which puts its public key on the chain | About 7.3 KB | About 0.0073 straw |
+| Every later send from it                                           | About 4.7 KB | About 0.0047 straw |
 
 Post-quantum signatures are larger than the ones most chains use, which is why the fees are counted in thousandths of a straw rather than smaller. Half of each fee goes to the miners and half to the treasury.
 

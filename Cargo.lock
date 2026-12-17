@@ -283,7 +283,7 @@ dependencies = [
 
 [[package]]
 name = "barn-indexer"
-version = "0.1.0-rc.1"
+version = "0.1.0-rc.2"
 dependencies = [
  "jsonrpsee",
  "jsonrpsee-core",
@@ -3114,7 +3114,7 @@ checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
 name = "local-network"
-version = "0.1.0-rc.1"
+version = "0.1.0-rc.2"
 dependencies = [
  "sc-chain",
  "sc-crypto",
@@ -4616,8 +4616,8 @@ dependencies = [
 
 [[package]]
 name = "sc-chain"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=c53cb7e4dfe22e450cafe0c8d69efb77da9a216a#c53cb7e4dfe22e450cafe0c8d69efb77da9a216a"
+version = "0.1.0-rc.2"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=9ee9d93af37709449f8a335b3554c6f2e95a7d52#9ee9d93af37709449f8a335b3554c6f2e95a7d52"
 dependencies = [
  "anyhow",
  "borsh",
@@ -4632,8 +4632,8 @@ dependencies = [
 
 [[package]]
 name = "sc-crypto"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=c53cb7e4dfe22e450cafe0c8d69efb77da9a216a#c53cb7e4dfe22e450cafe0c8d69efb77da9a216a"
+version = "0.1.0-rc.2"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=9ee9d93af37709449f8a335b3554c6f2e95a7d52#9ee9d93af37709449f8a335b3554c6f2e95a7d52"
 dependencies = [
  "aws-lc-rs",
  "bech32",
@@ -4644,8 +4644,8 @@ dependencies = [
 
 [[package]]
 name = "sc-net"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=c53cb7e4dfe22e450cafe0c8d69efb77da9a216a#c53cb7e4dfe22e450cafe0c8d69efb77da9a216a"
+version = "0.1.0-rc.2"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=9ee9d93af37709449f8a335b3554c6f2e95a7d52#9ee9d93af37709449f8a335b3554c6f2e95a7d52"
 dependencies = [
  "borsh",
  "futures",
@@ -4661,8 +4661,8 @@ dependencies = [
 
 [[package]]
 name = "sc-node"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=c53cb7e4dfe22e450cafe0c8d69efb77da9a216a#c53cb7e4dfe22e450cafe0c8d69efb77da9a216a"
+version = "0.1.0-rc.2"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=9ee9d93af37709449f8a335b3554c6f2e95a7d52#9ee9d93af37709449f8a335b3554c6f2e95a7d52"
 dependencies = [
  "getrandom 0.4.4",
  "hex",
@@ -4688,8 +4688,8 @@ dependencies = [
 
 [[package]]
 name = "sc-pow"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=c53cb7e4dfe22e450cafe0c8d69efb77da9a216a#c53cb7e4dfe22e450cafe0c8d69efb77da9a216a"
+version = "0.1.0-rc.2"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=9ee9d93af37709449f8a335b3554c6f2e95a7d52#9ee9d93af37709449f8a335b3554c6f2e95a7d52"
 dependencies = [
  "cmake",
  "sc-primitives",
@@ -4697,32 +4697,32 @@ dependencies = [
 
 [[package]]
 name = "sc-primitives"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=c53cb7e4dfe22e450cafe0c8d69efb77da9a216a#c53cb7e4dfe22e450cafe0c8d69efb77da9a216a"
+version = "0.1.0-rc.2"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=9ee9d93af37709449f8a335b3554c6f2e95a7d52#9ee9d93af37709449f8a335b3554c6f2e95a7d52"
 dependencies = [
  "borsh",
 ]
 
 [[package]]
 name = "sc-private-file"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=c53cb7e4dfe22e450cafe0c8d69efb77da9a216a#c53cb7e4dfe22e450cafe0c8d69efb77da9a216a"
+version = "0.1.0-rc.2"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=9ee9d93af37709449f8a335b3554c6f2e95a7d52#9ee9d93af37709449f8a335b3554c6f2e95a7d52"
 dependencies = [
  "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "sc-runtime"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=c53cb7e4dfe22e450cafe0c8d69efb77da9a216a#c53cb7e4dfe22e450cafe0c8d69efb77da9a216a"
+version = "0.1.0-rc.2"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=9ee9d93af37709449f8a335b3554c6f2e95a7d52#9ee9d93af37709449f8a335b3554c6f2e95a7d52"
 dependencies = [
  "sc-primitives",
 ]
 
 [[package]]
 name = "sc-sharechain"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=c53cb7e4dfe22e450cafe0c8d69efb77da9a216a#c53cb7e4dfe22e450cafe0c8d69efb77da9a216a"
+version = "0.1.0-rc.2"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=9ee9d93af37709449f8a335b3554c6f2e95a7d52#9ee9d93af37709449f8a335b3554c6f2e95a7d52"
 dependencies = [
  "borsh",
  "redb",
@@ -4733,8 +4733,8 @@ dependencies = [
 
 [[package]]
 name = "sc-wallet"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=c53cb7e4dfe22e450cafe0c8d69efb77da9a216a#c53cb7e4dfe22e450cafe0c8d69efb77da9a216a"
+version = "0.1.0-rc.2"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=9ee9d93af37709449f8a335b3554c6f2e95a7d52#9ee9d93af37709449f8a335b3554c6f2e95a7d52"
 dependencies = [
  "argon2",
  "bip39",
@@ -4759,7 +4759,7 @@ dependencies = [
 
 [[package]]
 name = "scarecrow-wallet"
-version = "0.1.0-rc.1"
+version = "0.1.0-rc.2"
 dependencies = [
  "getrandom 0.4.4",
  "hex",

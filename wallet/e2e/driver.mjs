@@ -83,6 +83,14 @@ export class Wallet {
     this.env = {
       PATH: `${place.bin}:${process.env.PATH}`,
       DISPLAY: process.env.DISPLAY,
+      // Twice as fine, for films.
+      ...(process.env.GDK_SCALE
+        ? {
+            GDK_SCALE: process.env.GDK_SCALE,
+            XCURSOR_THEME: "Adwaita",
+            XCURSOR_SIZE: "48",
+          }
+        : {}),
       // The key to a display that asks for one, as that of xvfb-run does.
       XAUTHORITY: process.env.XAUTHORITY ?? "",
       LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH ?? "",

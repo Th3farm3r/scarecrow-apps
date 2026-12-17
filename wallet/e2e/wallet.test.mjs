@@ -238,6 +238,9 @@ test("about: the version, the checksums and the links", async () => {
   await first.choose("Documentation");
   await until("a page opens", () => place.opened().at(-1)?.endsWith("/docs"));
   assert.equal(place.opened().at(-1), "https://donotbuystraw.com/docs");
+  await first.choose("Strawpaper");
+  await until("the next page opens", () => place.opened().at(-1)?.endsWith("paper"));
+  assert.equal(place.opened().at(-1), "https://donotbuystraw.com/strawpaper");
 });
 
 test("every screen fits the smallest window", async () => {

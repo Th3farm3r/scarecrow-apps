@@ -112,7 +112,7 @@ export type Review = {
 };
 
 export type Page =
-  | { page: "barn" | "documentation" | "source" | "releases" }
+  | { page: "barn" | "documentation" | "strawpaper" | "source" | "releases" }
   | { page: "transaction" | "address"; of: string }
   | { page: "block"; of: number };
 

@@ -335,7 +335,8 @@ addresses, so the interface can open no other. The strawpaper has no public
 address yet, so its link is missing.
 
 Ruled (2026-12-16): it will be at `https://donotbuystraw.com/strawpaper`, a page
-of the website beside `/docs`. The link stays out until that page is online.
+of the website beside `/docs`. The page is online since 2026-12-17, and the
+wallet links to it.
 
 ### Q42. When newly unlocked straw can be spent (A5, 2026-12-16)
 

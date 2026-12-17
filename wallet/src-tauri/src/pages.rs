@@ -18,6 +18,7 @@ pub enum Page {
     Address(String),
     Block(u64),
     Documentation,
+    Strawpaper,
     Source,
     Releases,
 }
@@ -40,6 +41,7 @@ impl Page {
             }
             Page::Block(height) => format!("{BARN}/block/{height}"),
             Page::Documentation => "https://donotbuystraw.com/docs".into(),
+            Page::Strawpaper => "https://donotbuystraw.com/strawpaper".into(),
             Page::Source => "https://github.com/Th3farm3r/scarecrow-apps".into(),
             Page::Releases => "https://github.com/Th3farm3r/scarecrow-apps/releases".into(),
         })

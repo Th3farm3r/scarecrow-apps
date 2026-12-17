@@ -50,6 +50,9 @@ export function About() {
             <Web page={{ page: "documentation" }}>Documentation</Web>
           </li>
           <li>
+            <Web page={{ page: "strawpaper" }}>Strawpaper</Web>
+          </li>
+          <li>
             <Web page={{ page: "barn" }}>The Barn, the public block explorer</Web>
           </li>
           <li>

@@ -47,9 +47,9 @@ test(
     const ann = await somebody(bench);
     discord.write(ann, "general", "How do I mine?");
     discord.write(ann, "off-topic", "How do I mine?");
-    await until("both are judged", () => model.asked.length === 2);
     await pause();
     assert.equal(discord.sent.length, 0);
+    assert.equal(model.asked.length, 0, "and nothing was judged");
 
     const first = discord.write(ann, "general", at(bench, "How do I mine?"));
     await until("an answer", () => discord.sent.length === 1);
@@ -107,8 +107,11 @@ test(
     await pause();
     assert.equal(model.questions.length, 1);
     model.answer = () => "SILENT";
-    for (let n = 0; n < 6; n += 1) discord.write(ann, help, `thanks ${n}`);
-    await until("all are seen", () => model.questions.length === 7);
+    for (let n = 2; n <= 7; n += 1) {
+      discord.write(ann, help, `thanks ${n}`);
+      await until("it is seen", () => model.questions.length === n);
+      await pause(20);
+    }
     model.answer = () => "Here.";
     discord.write(ann, help, "One more question?");
     await until("silence costs no turn", () => discord.sent.length === 2);
@@ -203,9 +206,9 @@ test(
     const { discord, model } = bench;
     const ann = await somebody(bench);
     model.usage = { input_tokens: 5000, output_tokens: 1000 };
-    discord.write(ann, "general", "hello");
+    discord.write(ann, "general", "what an idiot I am");
     await until("it is judged", () => bench.store.day(bench.now()).judged > 0);
-    discord.write(ann, "general", "hello again");
+    discord.write(ann, "general", "an idiot again");
     discord.write(ann, "general", at(bench, "a question"));
     await until("an answer", () => discord.sent.length === 1);
     assert.equal(model.asked.filter(({ judges }) => judges).length, 1);
@@ -232,7 +235,6 @@ test(
     assert.doesNotMatch(said?.content as string, /sausage/);
     // By an edit, and from a Helper, too.
     const later = discord.write(ann, "general", "it is:");
-    await until("it is judged", () => model.asked.length === 1);
     discord.edit(later, PHRASE);
     await until("again", () => discord.sent.length === 2);
     assert.ok(
@@ -268,7 +270,7 @@ test(
         : { breaks: "nothing", notice: "" };
     discord.write(ann, "general", at(bench, "what is a haywagon?"));
     await until("an answer", () => discord.sent.length === 1);
-    discord.write(ann, "general", "crowbar crowbar");
+    discord.write(ann, "general", "crowbar, you idiot");
     await until("a warning", () => discord.in("general").length === 2);
     const files = () =>
       readdirSync(bench.folder)
@@ -318,7 +320,7 @@ test(
     assert.deepEqual(reports(), ["2026-12-21.md"]);
     const text = readFileSync(join(bench.folder, "reports/2026-12-21.md"), "utf8");
     assert.match(text, /from 2026-12-14[\s\S]*- Questions: 1\n- Refusals: 0/);
-    assert.match(text, /\| 2026-12-16 \| \$0\.0003 \| 1 \| 0 \|/);
+    assert.match(text, /\| 2026-12-16 \| \$0\.0001 \| 1 \| 0 \|/);
     assert.equal(discord.sent.length, 1, "and nothing about it in public");
   }),
 );

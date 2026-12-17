@@ -9,6 +9,7 @@ cannot ban, writes to nobody in private, and everything it does is in
 | ------------------- | -------------------------------------------------- |
 | `prompts/`          | Everything the model is told, word for word        |
 | `scam-patterns.txt` | What counts as a scam, one pattern a line          |
+| `insults.txt`       | Words that make the bot look at a message          |
 | `src/`              | The bot                                            |
 | `test/`             | Its tests, with a Discord and a model of their own |
 | `check/`            | Questions and conversations for the real model     |

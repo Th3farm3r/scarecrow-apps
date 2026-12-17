@@ -12,9 +12,15 @@ import {
   TIMEOUT,
   YOUNG,
 } from "./rules.ts";
-import { type ActionKind, DAY, HOUR, type Layer, type Store } from "./store.ts";
+import {
+  type Action,
+  type ActionKind,
+  DAY,
+  HOUR,
+  type Layer,
+  type Store,
+} from "./store.ts";
 import type { Verdict } from "./thinker.ts";
-import { quote } from "./words.ts";
 
 /** A timeout for what the judgement found. The most allowed is an hour. */
 const JUDGED_TIMEOUT = HOUR / 2;
@@ -61,17 +67,24 @@ export class Moderation {
     );
   }
 
+  isHeld(member: GuildMember): boolean {
+    return member.roles.cache.has(this.place.newcomer.id);
+  }
+
   private get raid(): boolean {
     return this.store.fact("raid") !== undefined;
   }
 
   /** Writes in the log. Only an alert notifies anyone. */
-  private async log(text: string, alert = false) {
+  private async log(text: string, alert = false, quoted?: string): Promise<string> {
     const { log, helper } = this.place;
-    await log.send({
+    const { id } = await log.send({
       content: alert ? `${helper} ${text}` : text,
+      // Whole, because `/undo` takes the text from here.
+      ...(quoted ? { embeds: [{ description: quoted }] } : {}),
       allowedMentions: { parse: [], roles: alert ? [helper.id] : [] },
     });
+    return id;
   }
 
   /** Records an action, does it unless this is the trial, and logs it. */
@@ -82,7 +95,7 @@ export class Moderation {
       layer: Layer;
       what: string;
       why: string;
-      text?: string;
+      cause?: Cause;
       alert?: boolean;
     },
     work: () => Promise<unknown>,
@@ -96,22 +109,34 @@ export class Moderation {
       layer,
       trial,
     });
-    const about = `${why}${action.text ? `\n${quote(action.text)}` : ""}`;
+    const text = action.cause?.text;
     if (trial) {
-      await this.log(`**#${id}, trial.** I would have: ${what}. ${about}`, action.alert);
+      await this.log(
+        `**#${id}, trial.** I would have: ${what}. ${why}`,
+        action.alert,
+        text,
+      );
       return;
     }
     try {
       await work();
     } catch (error) {
       this.store.drop(id);
-      await this.log(`I could not do this: ${what}. Discord says: ${error}. ${about}`);
+      await this.log(
+        `I could not do this: ${what}. Discord says: ${error}. ${why}`,
+        false,
+        text,
+      );
       return;
     }
-    await this.log(
-      `**#${id}.** Done: ${what}. ${about}\nA Helper can undo it: \`/undo ${id}\``,
+    const entry = await this.log(
+      `**#${id}.** Done: ${what}. ${why}\nA Helper can undo it: \`/undo ${id}\``,
       action.alert,
+      text,
     );
+    if (action.cause && layer === "rules") {
+      this.store.deleted(id, action.cause.channel.id, entry);
+    }
   }
 
   private named = (member: GuildMember) => `${member} (${member.user.tag}, ${member.id})`;
@@ -187,7 +212,7 @@ export class Moderation {
     if (this.now() - this.alerted >= HOUR) {
       this.alerted = this.now();
       await this.log(
-        `I have reached my limit of ${CEILING} timeouts and kicks an hour, and leave the rest to you until it is over.`,
+        `I have reached my limit of ${CEILING} timeouts and kicks an hour. Until it is over I only delete spam, and leave the rest to you.`,
         true,
       );
     }
@@ -214,19 +239,22 @@ export class Moderation {
     this.inTurn(() => this.onJudged(member, cause, verdict));
 
   private async onSpam(member: GuildMember, cause: Cause, { rule, posts }: Finding) {
-    if (await this.atCeiling()) return;
     const again = this.past(member, "rules", "timeout");
+    const kind = (await this.atCeiling()) ? "delete" : again ? "kick" : "timeout";
+    const then = {
+      delete: "",
+      kick: " and kick them",
+      timeout: " and time them out for 1 hour",
+    }[kind];
     const messages = posts.length === 1 ? "the message" : `${posts.length} messages`;
     await this.act(
       {
-        kind: again ? "kick" : "timeout",
+        kind,
         member,
         layer: "rules",
-        what: again
-          ? `delete ${messages} of ${this.named(member)} and kick them`
-          : `delete ${messages} of ${this.named(member)} and time them out for 1 hour`,
+        what: `delete ${messages} of ${this.named(member)}${then}`,
         why: `Rule: ${rule}${again ? ", the second time within a day" : ""}. In ${cause.channel}:`,
-        text: cause.text,
+        cause,
       },
       async () => {
         for (const { id, channel } of posts) {
@@ -235,7 +263,8 @@ export class Moderation {
           if (where?.isTextBased()) await where.messages.delete(id).catch(() => null);
         }
         const why = `Scarecrow bot: ${rule}`;
-        await (again ? member.kick(why) : member.timeout(TIMEOUT, why));
+        if (kind === "timeout") await member.timeout(TIMEOUT, why);
+        if (kind === "kick") await member.kick(why);
       },
     );
   }
@@ -264,7 +293,7 @@ export class Moderation {
         layer: "judgement",
         what,
         why: `Judgement: ${breaks}. What I say in the channel: "${said}" The message:`,
-        text: cause.text,
+        cause,
       },
       async () => {
         const why = `Scarecrow bot: ${breaks}`;
@@ -276,6 +305,21 @@ export class Moderation {
         });
       },
     );
+  }
+
+  /** Writes a deleted message again, with the text that the log has. */
+  private async restore({ member, channel, entry }: Action): Promise<boolean> {
+    if (channel === null || entry === null) return false;
+    const where = this.place.guild.channels.cache.get(channel);
+    const logged = await this.place.log.messages.fetch(entry).catch(() => null);
+    const text = logged?.embeds[0]?.description;
+    if (!text || !where?.isTextBased()) return false;
+    await where.send({
+      content: `Restored message from <@${member}>:`,
+      embeds: [{ description: text }],
+      allowedMentions: { parse: [] },
+    });
+    return true;
   }
 
   /** Undoes an action, and says what came of it. */
@@ -290,8 +334,7 @@ export class Moderation {
         who === null ? null : await this.place.guild.members.fetch(who).catch(() => null);
       if (kind === "timeout") {
         await member?.timeout(null, "undone by a Helper");
-        result =
-          "The timeout is over. A deleted message cannot come back; its text is in the log.";
+        result = "The timeout is over.";
       } else if (kind === "kick") {
         result =
           "I cannot bring anyone back. They can join again with the invite, and it no longer counts against them.";
@@ -304,6 +347,7 @@ export class Moderation {
         result =
           "Raid mode is over. Those who joined are released when their own time is up.";
       }
+      if (await this.restore(action)) result += " The deleted message is back.";
     }
     this.store.undo(id);
     await this.log(`${by.user.tag} undid #${id}. ${result}`);

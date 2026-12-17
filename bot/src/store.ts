@@ -23,7 +23,10 @@ CREATE TABLE IF NOT EXISTS actions (
   member TEXT,
   layer TEXT NOT NULL,
   trial INTEGER NOT NULL,
-  undone INTEGER NOT NULL DEFAULT 0
+  undone INTEGER NOT NULL DEFAULT 0,
+  -- Where the message was, and the entry in the log that has its text.
+  channel TEXT,
+  entry TEXT
 ) STRICT;
 CREATE TABLE IF NOT EXISTS newcomers (
   member TEXT PRIMARY KEY,
@@ -39,7 +42,7 @@ export const DAY = 24 * HOUR;
 /** Records are kept this long. */
 const KEEP = 30 * DAY;
 
-export type ActionKind = "warn" | "timeout" | "kick" | "hold" | "raid";
+export type ActionKind = "warn" | "delete" | "timeout" | "kick" | "hold" | "raid";
 /** What took the decision: a fixed rule, or the AI's judgement. */
 export type Layer = "rules" | "judgement";
 
@@ -51,6 +54,8 @@ export interface Action {
   layer: Layer;
   trial: number;
   undone: number;
+  channel: string | null;
+  entry: string | null;
 }
 
 export interface Day {
@@ -139,6 +144,16 @@ export class Store {
 
   action(id: number): Action | undefined {
     return this.all<Action>("SELECT * FROM actions WHERE id = ?", id)[0];
+  }
+
+  /** Remembers which entry of the log has the text of a deleted message. */
+  deleted(id: number, channel: string, entry: string) {
+    this.run(
+      "UPDATE actions SET channel = ?, entry = ? WHERE id = ?",
+      channel,
+      entry,
+      id,
+    );
   }
 
   undo(id: number) {

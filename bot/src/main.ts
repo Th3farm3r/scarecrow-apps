@@ -42,6 +42,7 @@ const bot = new Bot({
     judgePrompt: readFileSync(own("../prompts/judge.md"), "utf8"),
   }),
   patterns: new Patterns(process.env.BOT_PATTERNS ?? own("../scam-patterns.txt")),
+  insults: new Patterns(process.env.BOT_INSULTS ?? own("../insults.txt")),
   topics,
   newestRelease: (repository) => newestRelease("https://api.github.com", repository),
   reports: join(state, "reports"),

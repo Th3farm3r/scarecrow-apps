@@ -35,6 +35,7 @@ export interface Sent {
   channel: string;
   content: string;
   reply?: string;
+  embed?: string;
   allowed?: { parse?: string[]; roles?: string[]; users?: string[] };
 }
 
@@ -62,6 +63,8 @@ export class Discord {
   readonly answers = new Map<string, string>();
   readonly members = new Map<string, Member>();
   readonly messages = new Map<string, Written>();
+  /** Who put a flag on which message. */
+  private readonly flags = new Map<string, string[]>();
   readonly roles = new Map<
     string,
     { id: string; permissions: bigint; position: number }
@@ -220,6 +223,20 @@ export class Discord {
     return id;
   }
 
+  flag(member: string, id: string, emoji = "🚩") {
+    if (emoji === "🚩") this.flags.set(id, [...(this.flags.get(id) ?? []), member]);
+    this.event("MESSAGE_REACTION_ADD", {
+      user_id: member,
+      channel_id: this.messages.get(id)?.channel,
+      message_id: id,
+      guild_id: SERVER,
+      member: this.view(this.members.get(member) as Member),
+      emoji: { id: null, name: emoji },
+      burst: false,
+      type: 0,
+    });
+  }
+
   edit(id: string, content: string) {
     const message = this.messages.get(id) as Written;
     message.content = content;
@@ -341,7 +358,9 @@ export class Discord {
       if (op === 8) {
         this.event("GUILD_MEMBERS_CHUNK", {
           guild_id: SERVER,
-          members: [...this.members.values()].map((member) => this.view(member)),
+          members: [...this.members.values()]
+            .filter(({ id }) => !d.user_ids || [d.user_ids].flat().includes(id))
+            .map((member) => this.view(member)),
           chunk_index: 0,
           chunk_count: 1,
           nonce: d.nonce,
@@ -355,6 +374,7 @@ export class Discord {
     method: string,
     path: string,
     body: Record<string, unknown>,
+    query: URLSearchParams,
   ): [number, unknown] {
     const at = (pattern: RegExp) => pattern.exec(path);
     const gone: [number, unknown] = [404, { code: 10_000, message: "Unknown" }];
@@ -387,26 +407,33 @@ export class Discord {
     if (match) {
       const channel = match[1] as string;
       if (method === "GET") {
+        const until = BigInt(query.get("before") ?? "9999999999999999999");
         const found = [...this.messages.values()].filter(
-          (one) => one.channel === channel,
+          (one) => one.channel === channel && BigInt(one.id) < until,
         );
         return [200, found.reverse().map((one) => this.messageView(one))];
       }
       const id = idAt(Date.now());
       const content = String(body.content);
       const reference = body.message_reference as { message_id: string } | undefined;
-      this.messages.set(id, { id, channel, author: BOT, content });
+      const embeds = (body.embeds ?? []) as { description: string }[];
+      this.messages.set(id, { id, channel, author: BOT, content, embeds });
       const [name] = [...this.channels].find(([, one]) => one === channel) ?? ["?"];
       this.sent.push({
         id,
         channel: name,
         content,
         ...(reference ? { reply: reference.message_id } : {}),
+        ...(embeds[0] ? { embed: embeds[0].description } : {}),
         allowed: body.allowed_mentions as Sent["allowed"],
       });
       const view = this.messageView(this.messages.get(id) as Written);
       this.event("MESSAGE_CREATE", { ...view, guild_id: SERVER });
       return [200, view];
+    }
+    match = at(/^\/channels\/\d+\/messages\/(\d+)\/reactions\/🚩$/);
+    if (match) {
+      return [200, (this.flags.get(match[1] as string) ?? []).map((id) => this.user(id))];
     }
     match = at(/^\/channels\/\d+\/messages\/(\d+)$/);
     if (match) {
@@ -458,11 +485,15 @@ export class Discord {
     const server = createServer(async (request: IncomingMessage, response) => {
       let text = "";
       for await (const part of request) text += part;
-      const path = decodeURIComponent(request.url ?? "")
-        .replace("/api/v10", "")
-        .split("?")[0] as string;
+      const url = new URL(request.url ?? "", "http://discord");
+      const path = decodeURIComponent(url.pathname).replace("/api/v10", "");
       const body = text.startsWith("{") || text.startsWith("[") ? JSON.parse(text) : {};
-      const [status, answer] = this.route(request.method ?? "GET", path, body);
+      const [status, answer] = this.route(
+        request.method ?? "GET",
+        path,
+        body,
+        url.searchParams,
+      );
       if (status === 500) console.error(answer);
       response.writeHead(
         status,

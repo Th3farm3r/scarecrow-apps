@@ -9,6 +9,7 @@ For the Farmer. The bot runs on the Barn's server as its own system user,
 | The two keys  | `/etc/scarecrow-bot/keys.env`, for the bot's user alone        |
 | Settings      | `/etc/scarecrow-bot/config.json`                               |
 | Scam patterns | `/etc/scarecrow-bot/scam-patterns.txt`                         |
+| Insults       | `/etc/scarecrow-bot/insults.txt`                               |
 | Its memory    | `/var/lib/scarecrow-bot/bot.db`                                |
 | Weekly report | `/var/lib/scarecrow-bot/reports/`, every Monday                |
 | Logs          | `journalctl --namespace=scarecrow -u scarecrow-bot`            |
@@ -61,7 +62,7 @@ ln -sfn bot-<version> /opt/scarecrow-bot/current
 cd /opt/scarecrow-bot/current/bot
 install -m 644 deploy/scarecrow-bot-source.nft /etc/scarecrow-bot/source.nft
 install -m 644 config.example.json /etc/scarecrow-bot/config.json
-install -m 644 scam-patterns.txt /etc/scarecrow-bot/
+install -m 644 scam-patterns.txt insults.txt /etc/scarecrow-bot/
 install -m 644 deploy/scarecrow-bot.service deploy/scarecrow-bot-source.service /etc/systemd/system/
 install -o scarecrow-bot -g scarecrow-bot -m 600 /dev/null /etc/scarecrow-bot/keys.env
 nano /etc/scarecrow-bot/keys.env
@@ -109,6 +110,8 @@ for a week. If it was right, set `"act": true` and restart the bot.
 - **A wrong action:** a Helper types `/undo` with its number from `#mod-log`.
 - **A new scam:** add a line to `scam-patterns.txt`. The bot reads it again by
   itself.
+- **A rude message the bot missed:** a Helper, or two members, put a 🚩 on it. A
+  word it should notice goes into `insults.txt`.
 - **Another setting:** `bot/src/config.ts` lists them all. Restart the bot after
   a change.
 - **A new version**, also after a change to the documentation:

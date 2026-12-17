@@ -9,6 +9,7 @@
     "prompts",
     "deploy",
     "scam-patterns.txt",
+    "insults.txt",
     "config.example.json"
   ],
   "scripts": {

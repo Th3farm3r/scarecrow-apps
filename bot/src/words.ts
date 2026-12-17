@@ -79,10 +79,3 @@ export function fit(text: string, most = 1900): string {
   const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("\n"));
   return end > most / 2 ? cut.slice(0, end + 1).trimEnd() : `${cut.trimEnd()}…`;
 }
-
-/** Somebody else's words, marked as such, and unable to do anything. */
-export const quote = (text: string, most = 900) =>
-  fit(text.replace(/`/g, "'"), most)
-    .split("\n")
-    .map((line) => `> ${line}`)
-    .join("\n");

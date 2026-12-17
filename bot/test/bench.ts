@@ -114,6 +114,8 @@ export async function startBench(options: Options = {}) {
   const folder = mkdtempSync(join(tmpdir(), "scarecrow-bot-"));
   const patterns = join(folder, "scam-patterns.txt");
   cpSync(join(root, "bot/scam-patterns.txt"), patterns);
+  const insults = join(folder, "insults.txt");
+  cpSync(join(root, "bot/insults.txt"), insults);
   const discord = new Discord(options.permissions);
   await discord.start();
   const model = new Model();
@@ -147,6 +149,7 @@ export async function startBench(options: Options = {}) {
         judgePrompt: "THE JUDGE PROMPT",
       }),
       patterns: new Patterns(patterns),
+      insults: new Patterns(insults),
       topics,
       newestRelease: async (repository) => releases.get(repository) ?? null,
       reports: join(folder, "reports"),

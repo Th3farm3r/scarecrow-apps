@@ -1,0 +1,29 @@
+# Words that make the bot look at a message. One regular expression a line;
+# capitals do not matter. The bot reads this file again by itself after a
+# change.
+#
+# A match punishes nobody. The model then reads the message and says whether it
+# insults somebody: "I am such an idiot" does not.
+
+# Insults.
+\b(idiot|moron|imbecile|cretin|dumb ?(ass|fuck)|jack ?ass|ass ?hole|arse ?hole|dick ?head|shit ?head|scum ?bag|douche ?bag)s?\b
+\b(bastard|bitch|whore|slut|cunt|twat|prick|wanker)(s|es)?\b
+\b(stupid|dumb|worthless|pathetic|braindead|brain-dead|useless)\b.{0,20}\b(you|people|person|clown|loser|trash|garbage|kid)s?\b
+\b(you|u|ur|you're|you are|he is|she is|they are|he's|she's|they're)\b.{0,20}\b(stupid|dumb|worthless|pathetic|braindead|brain-dead|trash|garbage|scum|clown|loser)s?\b
+\b(fuck (you|u|off)|stfu|shut up|gtfo)\b
+
+# Threats, and worse.
+\b(kill (your|ur) ?sel(f|ves)|kys|neck yourself|hope you die|go die)\b
+\b(know where (you|u) live|watch your back|find you and|come for you)\b
+\b(send|show)( me)? (nudes?|your (tits|boobs|body))\b
+
+# Slurs.
+\bn[i1!]gg(er|a)s?\b
+\bf[a4@]gg?([o0]ts?|s)?\b
+\br[e3]t[a4]rd(s|ed)?\b
+\b(k[i1]kes?|sp[i1]cs?|ch[i1]nks?|wetbacks?|pak[i1]s?|tr[a4]nn(y|ies))\b
+
+# The same in a few other languages.
+\b(arschloch|wichser|hurensohn|missgeburt|schlampe)\w*
+\b(connard|salope|encul[eé]|fils de pute)\w*
+\b(pendejo|cabr[oó]n|hijo de puta|gilipollas)\w*

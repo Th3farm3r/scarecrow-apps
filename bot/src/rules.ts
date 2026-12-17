@@ -1,6 +1,7 @@
 // The fixed rules against spam and raids. No AI takes part, so nobody can
 // talk them into anything.
 import { readFileSync, statSync } from "node:fs";
+import { basename } from "node:path";
 import { DAY, HOUR } from "./store.ts";
 
 const MINUTE = 60_000;
@@ -14,6 +15,9 @@ export const YOUNG = 7 * DAY;
 export const TIMEOUT = HOUR;
 /** Timeouts and kicks an hour, outside raid mode. */
 export const CEILING = 5;
+
+/** More messages than this in a minute make a member's message worth a look. */
+const PACE = 8;
 
 const SAME_IN_CHANNELS = 3;
 const MOST_LINKS = 5;
@@ -31,6 +35,21 @@ export class Joins {
 
   forget() {
     this.times = [];
+  }
+}
+
+/** Says when somebody writes more than 8 messages in a minute. */
+export class Pace {
+  private readonly times = new Map<string, number[]>();
+
+  tooFast(member: string, now: number): boolean {
+    const times = (this.times.get(member) ?? []).filter((time) => time > now - MINUTE);
+    times.push(now);
+    const fast = times.length > PACE;
+    // One look a burst is enough.
+    if (fast) this.times.delete(member);
+    else this.times.set(member, times);
+    return fast;
   }
 }
 
@@ -61,7 +80,7 @@ export class Patterns {
       this.read();
     } catch (error) {
       // A slip in the file must not switch the other rules off.
-      console.error(`the scam patterns stay as they were: ${error}`);
+      console.error(`${basename(this.path)} stays as it was: ${error}`);
     }
     return this.patterns.some((pattern) => pattern.test(text));
   }

@@ -8,7 +8,9 @@ import {
   type GuildMember,
   type Message,
   MessageFlags,
+  type MessageReaction,
   MessageType,
+  type PartialMessageReaction,
   Partials,
   PermissionFlagsBits,
   TextChannel,
@@ -22,13 +24,16 @@ import { Network } from "./network.ts";
 import { holdsPhrase } from "./phrase.ts";
 import type { Release } from "./releases.ts";
 import { weekly } from "./reports.ts";
-import { type Patterns, Spam } from "./rules.ts";
-import { HOUR, type Store } from "./store.ts";
+import { Pace, type Patterns, Spam } from "./rules.ts";
+import { DAY, HOUR, type Store } from "./store.ts";
 import { type Said, Spent, type Thinker } from "./thinker.ts";
 import { fit, phraseAlert, SPENT, TROUBLE, tooMany } from "./words.ts";
 
 /** Answers for one person in an hour. */
 export const PER_PERSON = 5;
+/** Members whose flags make a message worth a look. One Helper is enough. */
+const FLAGS = 2;
+const FLAG = "🚩";
 /** Messages of a channel that are kept in memory, to understand the next one. */
 const EARLIER = 6;
 
@@ -40,6 +45,8 @@ export interface Parts {
   barn: Barn;
   thinker: Thinker;
   patterns: Patterns;
+  /** Words that make a message worth a look. */
+  insults: Patterns;
   topics: Topic[];
   /** The newest release of a repository. */
   newestRelease: (repository: string) => Promise<Release | null>;
@@ -69,6 +76,9 @@ export class Bot {
   readonly client: Client;
   private readonly spam: Spam;
   private readonly commands: Commands;
+  private readonly pace = new Pace();
+  /** When each message was judged, so that none is twice. */
+  private readonly looked = new Map<string, number>();
   private readonly asked = new Map<string, { times: number[]; told: boolean }>();
   private readonly heard = new Map<string, Said[]>();
   private readonly releases = new Map<string, Release | null>();
@@ -84,9 +94,10 @@ export class Bot {
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMembers,
         GatewayIntentBits.GuildMessages,
+        GatewayIntentBits.GuildMessageReactions,
         GatewayIntentBits.MessageContent,
       ],
-      partials: [Partials.Message],
+      partials: [Partials.Message, Partials.Reaction, Partials.User],
       // Nothing it writes notifies anybody, unless a call says whom.
       allowedMentions: { parse: [], repliedUser: true },
       ...(parts.discord ? { rest: { api: parts.discord } } : {}),
@@ -191,6 +202,11 @@ export class Bot {
       if (message.channelId === place.rules.id) this.safely(this.readRules(place.rules));
       const whole = message.partial ? message.fetch() : Promise.resolve(message);
       this.safely(whole.then((found) => this.heardMessage(found, false)));
+    });
+    this.client.on(Events.MessageReactionAdd, (reaction) => {
+      if (reaction.emoji.name === FLAG && here(reaction.message.guildId)) {
+        this.safely(this.flagged(reaction));
+      }
     });
     this.client.on(Events.InteractionCreate, (interaction) => {
       if (interaction.isChatInputCommand() && here(interaction.guildId)) {
@@ -325,23 +341,76 @@ export class Bot {
         await moderation.spam(member, cause, finding);
         return;
       }
-      // Whoever appeals may be angry, and is heard by people alone.
-      if (isNew && said.text.trim() !== "" && channel.name !== config.channels.appeals) {
-        const verdict = await this.parts.thinker
-          .judge(said, before, this.rules)
-          .catch((error) => {
-            console.error(`no judgement: ${error}`);
-            return null;
-          });
-        if (verdict && verdict.breaks !== "nothing") {
-          await moderation.judged(member, cause, verdict);
-          return;
-        }
+      // Few messages are ever judged: those with a listed word, and those of
+      // somebody who writes very fast. Members flag the others.
+      const fast = isNew && this.pace.tooFast(member.id, now());
+      if (fast || this.parts.insults.match(message.content)) {
+        if (await this.judge(message, channel, member, before)) return;
       }
     }
     if (!isNew) return;
     this.heard.set(channel.id, [...before, said].slice(-EARLIER));
     await this.maybeAnswer(message, channel, member, before);
+  }
+
+  /** Has the model judge a message. Says whether it broke a rule. */
+  private async judge(
+    message: Message,
+    channel: TextChannel,
+    member: GuildMember,
+    earlier: Said[],
+  ): Promise<boolean> {
+    const { config, now, thinker } = this.parts;
+    const text = message.content.slice(0, 1000);
+    // Whoever appeals may be angry, and is heard by people alone.
+    if (text.trim() === "" || channel.name === config.channels.appeals) return false;
+    for (const [id, time] of this.looked) {
+      if (time <= now() - DAY) this.looked.delete(id);
+    }
+    if (this.looked.has(message.id)) return false;
+    this.looked.set(message.id, now());
+    const said = { author: member.displayName, text };
+    const verdict = await thinker.judge(said, earlier, this.rules).catch((error) => {
+      console.error(`no judgement: ${error}`);
+      return null;
+    });
+    if (!verdict || verdict.breaks === "nothing") return false;
+    const cause = { id: message.id, channel, text: message.content };
+    await this.moderation?.judged(member, cause, verdict);
+    return true;
+  }
+
+  /** Somebody flagged a message: one Helper or two members make it worth a look. */
+  private async flagged(reaction: MessageReaction | PartialMessageReaction) {
+    const { config, now } = this.parts;
+    const { moderation } = this;
+    const message = await reaction.message.fetch();
+    const { channel, guild } = message;
+    if (!moderation || !guild || !(channel instanceof TextChannel)) return;
+    if (channel.name === config.channels.log || message.author.bot) return;
+    if (message.createdTimestamp < now() - DAY || holdsPhrase(message.content)) return;
+    const member = await guild.members.fetch(message.author.id).catch(() => null);
+    if (!member || moderation.isExempt(member)) return;
+
+    const users = await reaction.users.fetch();
+    const ids = [...users.keys()].filter((id) => id !== member.id);
+    if (ids.length === 0) return;
+    const flags = [...(await guild.members.fetch({ user: ids })).values()].filter(
+      (one) => !one.user.bot && !moderation.isHeld(one),
+    );
+    if (flags.length < FLAGS && !flags.some((one) => moderation.mayUndo(one))) return;
+
+    const before = await channel.messages.fetch({ before: message.id, limit: EARLIER });
+    const earlier = [...before.values()].reverse().map((one) => ({
+      author: one.member?.displayName ?? one.author.displayName,
+      text: one.content.slice(0, 1000),
+    }));
+    await this.judge(
+      message,
+      channel,
+      member,
+      earlier.filter(({ text }) => !holdsPhrase(text)),
+    );
   }
 
   private async isToMe(message: Message): Promise<boolean> {

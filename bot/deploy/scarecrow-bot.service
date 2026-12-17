@@ -17,7 +17,7 @@ UMask=0077
 EnvironmentFile=/etc/scarecrow-bot/keys.env
 Environment=NO_COLOR=1 NODE_ENV=production NODE_OPTIONS=--dns-result-order=ipv4first
 Environment=BOT_CONFIG=/etc/scarecrow-bot/config.json BOT_STATE=/var/lib/scarecrow-bot
-Environment=BOT_PATTERNS=/etc/scarecrow-bot/scam-patterns.txt
+Environment=BOT_PATTERNS=/etc/scarecrow-bot/scam-patterns.txt BOT_INSULTS=/etc/scarecrow-bot/insults.txt
 LogNamespace=scarecrow
 Restart=on-failure
 RestartSec=30

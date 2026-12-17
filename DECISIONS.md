@@ -441,25 +441,32 @@ secret, a request to act, and silence. So the words about the price never vary.
 
 ### Q54. What is judged, and what it may cost (A7, 2026-12-17)
 
-Every new message in a public channel is judged, except a Helper's, the
-Farmer's and another bot's. Not judged: `#appeals`, where people may be angry
-and are heard by people alone, and an edited message, which still passes the
-spam rules and the phrase guard. Default: judging may use half of the day's
-budget at most, so that a flood of messages cannot silence the answers. When it
-is used up, the spam rules go on alone.
+The first default was to judge every new message. Ruled on 2026-12-17: only
+candidates are judged, and everything else never is. Candidates are:
+
+- a message that a Helper or 2 members flagged with a 🚩 reaction
+- a message that matches `bot/insults.txt`, which Helpers can change
+- the ninth message of a member within a minute
+
+Nothing in `#appeals` is judged, and no message twice. Judging may use half of
+the day's budget at most. Defaults: a flag counts for a message of the last 24
+hours, and neither its author's own flag nor a held newcomer's counts.
 
 ### Q55. The steps of a punishment (A7, 2026-12-17)
 
 Defaults: "the same day" is the last 24 hours. A judged timeout is 30 minutes.
 What a Helper undid counts no more. At 5 timeouts and kicks in an hour the bot
-does nothing more to anyone, deletions included, and says so once in `#mod-log`.
+times out and kicks nobody else, and alerts the Helpers once. Ruled on 2026-12-17:
+it goes on deleting what the fixed spam rules find, and logs each deletion.
 
 ### Q56. What `/undo` can give back (A7, 2026-12-17)
 
-A timeout, the Newcomer role and raid mode end at once. A deleted message and a
-kick cannot be undone through Discord. The text of the message is in `#mod-log`,
-and whoever was kicked can join again. The kick then counts no more against
-them.
+A timeout, the Newcomer role and raid mode end at once. Discord cannot undo a
+kick: whoever was kicked can join again, and the kick counts no more against
+them. Ruled on 2026-12-17: for a deletion, the bot writes the text again in its
+channel, as "Restored message from" its author. It reads the text back from
+`#mod-log`, since it keeps none itself. One that was in several channels comes
+back once.
 
 ### Q57. Where the bot answers (A7, 2026-12-17)
 

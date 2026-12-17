@@ -21,5 +21,5 @@ There are two ways in:
 ## Where things are
 
 - **Code:** [github.com/Th3farm3r/scarecrow](https://github.com/Th3farm3r/scarecrow)
-- **Help:** the [Scarecrow Discord](https://discord.gg/aHF9J4js5), or an issue on GitHub
+- **Help:** the [Scarecrow Discord](https://discord.gg/Jk2wDAEn89), or an issue on GitHub
 - **Security problems:** email thefarm3r@proton.me, as `SECURITY.md` explains. Please don't post them in public first.

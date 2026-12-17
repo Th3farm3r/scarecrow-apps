@@ -42,6 +42,14 @@ export interface Asked {
 export class Model {
   readonly asked: Asked[] = [];
   answer: (asked: Asked) => string = () => "Yes. Run `scarecrowd --mine`.";
+  /** What it says to a question, letter by letter. A bare word is a fixed answer. */
+  raw: (asked: Asked) => string = (asked) => {
+    const text = this.answer(asked);
+    return /^[A-Z]+$/.test(text)
+      ? JSON.stringify({ kind: text, text: "" })
+      : JSON.stringify({ kind: "ANSWER", text });
+  };
+  stopped = "end_turn";
   verdict: (asked: Asked) => { breaks: string; notice: string } = () => ({
     breaks: "nothing",
     notice: "",
@@ -59,7 +67,7 @@ export class Model {
       const asked = {
         system: body.system[0].text,
         content: body.messages[0].content,
-        judges: body.output_config.format !== undefined,
+        judges: "breaks" in body.output_config.format.schema.properties,
         body,
       };
       this.asked.push(asked);
@@ -69,9 +77,7 @@ export class Model {
         response.end(JSON.stringify({ type: "error", error }));
         return;
       }
-      const said = asked.judges
-        ? JSON.stringify(this.verdict(asked))
-        : this.answer(asked);
+      const said = asked.judges ? JSON.stringify(this.verdict(asked)) : this.raw(asked);
       response.end(
         JSON.stringify({
           id: "msg",
@@ -79,7 +85,7 @@ export class Model {
           role: "assistant",
           model: body.model,
           content: [{ type: "text", text: said }],
-          stop_reason: "end_turn",
+          stop_reason: asked.judges ? "end_turn" : this.stopped,
           stop_sequence: null,
           usage: this.usage,
         }),

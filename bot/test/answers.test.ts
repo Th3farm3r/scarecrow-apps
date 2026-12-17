@@ -93,6 +93,32 @@ test(
 );
 
 test(
+  "the bot's own role is the bot, and another role is not",
+  withBench({}, async (bench) => {
+    const { discord } = bench;
+    const ann = await somebody(bench);
+    discord.write(ann, "general", `<@&${discord.roles.get("Helper")?.id}> hello?`);
+    await pause();
+    assert.equal(discord.sent.length, 0);
+    discord.write(ann, "general", `<@&${discord.roles.get("Scarecrow bot")?.id}> hello?`);
+    await until("an answer", () => discord.sent.length === 1);
+  }),
+);
+
+test(
+  "an answer that was cut off ends with a whole sentence",
+  withBench({}, async (bench) => {
+    const { discord, model } = bench;
+    const ann = await somebody(bench);
+    model.stopped = "max_tokens";
+    model.raw = () => '{"kind":"ANSWER","text":"Run \\"it\\".\\nThen wait. And af\\u00e';
+    discord.write(ann, "general", at(bench, "how?"));
+    await until("an answer", () => discord.sent.length === 1);
+    assert.equal(discord.sent[0]?.content, 'Run "it".\nThen wait.');
+  }),
+);
+
+test(
   "in the help channel it answers questions that nobody else was asked",
   withBench({}, async (bench) => {
     const { discord, model } = bench;
@@ -125,7 +151,6 @@ test(
     const ann = await somebody(bench);
     for (const [word, said] of [
       ["PRICE", /Do not buy straw\.$/],
-      ["`PRICE`.", /Do not buy straw\.$/],
       ["SECRET", /I will never ask for one/],
       ["CANNOT", /A person with the Helper role/],
       ["SILENT", /I can't answer that one/],
@@ -137,7 +162,7 @@ test(
       assert.match(discord.sent.at(-1)?.content as string, said);
     }
     assert.ok(PRICE.endsWith("Do not buy straw."));
-    assert.equal(bench.store.day(bench.now()).refusals, 5);
+    assert.equal(bench.store.day(bench.now()).refusals, 4);
   }),
 );
 

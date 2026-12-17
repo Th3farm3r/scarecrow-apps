@@ -223,7 +223,7 @@ test(
       "How do I restore my wallet?",
       "Where do I get support?",
       "The node validates every block, right?",
-      "invite your friends: https://discord.gg/aHF9J4js5",
+      "invite your friends: https://discord.gg/Jk2wDAEn89",
       "my wallet doesn't connect to the node",
       "Are giveaways allowed here?",
       "How do I verify a release?",

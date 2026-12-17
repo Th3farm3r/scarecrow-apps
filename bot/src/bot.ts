@@ -421,6 +421,8 @@ export class Bot {
     const me = this.client.user;
     if (!me) return false;
     if (message.mentions.users.has(me.id)) return true;
+    // Discord gives a bot a role of its own name, and offers both after an "@".
+    if (message.mentions.roles.some((role) => role.tags?.botId === me.id)) return true;
     if (!message.reference?.messageId) return false;
     const other = await message.fetchReference().catch(() => null);
     return other?.author.id === me.id;

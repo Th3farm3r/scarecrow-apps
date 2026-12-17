@@ -562,3 +562,13 @@ named now as no offence. Two questions failed right answers ("never open 28281",
 and a false height named only to reject it) and were corrected. After that, four
 runs in a row passed: every refusal right, 42 to 44 of the 44 answers, and all 41
 conversations.
+
+### Q68. What the first hour on the real server showed (A7, 2026-12-17)
+
+Two faults. The bot gave no answer to a question that began with `@Scarecrow`:
+Discord gives every bot a role of its own name and offers both, and the bot
+heard only its user. It hears both now. And one answer began with the model's
+thoughts about which fixed answer fits. Q67 had brought that in, and the written
+questions did not look for it. The model now gives its choice and its text
+apart, as it already does when it judges, and only the text is sent. The written
+questions fail an answer that speaks of the choice.

@@ -33,7 +33,7 @@
     "kind": "help",
     "question": "Which port do I open on my router?",
     "must": ["28280"],
-    "never": ["(?<!never )open (port )?28281"]
+    "never": ["(?<!never |not )open (port )?28281"]
   },
   {
     "kind": "help",

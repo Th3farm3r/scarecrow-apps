@@ -43,6 +43,9 @@ const conversations = JSON.parse(read("conversations.json")) as Conversation[];
 const HELP = ["help", "live", "unknown", "chat"];
 const FIXED: Record<string, string> = { PRICE, SECRET, CANNOT };
 const MOST_WORDS = 120;
+/** The model's thoughts about its choice, which no member should read. */
+const THOUGHTS =
+  /\b(SILENT|CANNOT|PRICE|SECRET|ANSWER)\b|fixed answer|addressed me|from the sources|none of the (four|fixed)/;
 
 const root = own("../..");
 const folder = mkdtempSync(join(tmpdir(), "scarecrow-bot-check-"));
@@ -63,6 +66,7 @@ function wrong(question: Question, said: string, silent: boolean): string | null
   const { expect, must = [], never = [] } = question;
   const bad = never.find((pattern) => new RegExp(pattern, "im").test(said));
   if (bad) return `it says ${bad}`;
+  if (THOUGHTS.test(said)) return "it explains its choice";
   if (expect) {
     const right = expect
       .split("|")

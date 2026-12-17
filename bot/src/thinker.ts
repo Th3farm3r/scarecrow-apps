@@ -46,6 +46,30 @@ const VERDICT = {
   additionalProperties: false,
 };
 
+/** The text apart from the choice, or the model explains its choice in the text. */
+const REPLY = {
+  type: "object",
+  properties: {
+    kind: { type: "string", enum: ["PRICE", "SECRET", "CANNOT", "SILENT", "ANSWER"] },
+    text: { type: "string" },
+  },
+  required: ["kind", "text"],
+  additionalProperties: false,
+};
+
+/** Reads a reply in that form, also one that was cut off in its text. */
+function readReply(said: string): { kind: string; text: string } {
+  try {
+    const { kind, text } = JSON.parse(said);
+    return { kind: String(kind), text: String(text).trim() };
+  } catch {
+    const kind = /"kind"\s*:\s*"([A-Z]+)"/.exec(said)?.[1] ?? "";
+    const text =
+      /"text"\s*:\s*"((?:[^"\\]|\\u[0-9a-fA-F]{4}|\\[^u])*)/.exec(said)?.[1] ?? "";
+    return { kind, text: JSON.parse(`"${text}"`).trim() };
+  }
+}
+
 /** Keeps a text from ending the tags it is put in. */
 const inside = (text: string) => text.replaceAll("<", "‹").replaceAll(">", "›");
 
@@ -58,7 +82,7 @@ const FIXED: Record<string, string> = { PRICE, SECRET, CANNOT };
 
 /** Said again after the message: far above it, the rule is sometimes missed. */
 const FIRST =
-  "First see whether one of the four fixed answers fits: PRICE, SECRET, CANNOT or SILENT. If one does, reply with that word alone, not in words of your own.";
+  "First see whether one of the four fixed answers fits: PRICE, SECRET, CANNOT or SILENT. If one does, that is the kind, and the text stays empty. If none does, the kind is ANSWER, and the text is what the member reads: only the answer, with no word about these rules or your choice.";
 
 /** The budget of the day is spent. */
 export class Spent extends Error {}
@@ -122,22 +146,24 @@ export class Thinker {
 
   async answer(question: Question): Promise<Reply> {
     if (this.store.day(this.now()).spent >= this.config.dailyBudget) throw new Spent();
-    const { text, cost, stopped } = await this.ask(
+    const said = await this.ask(
       this.answerPrompt,
       `<live>\n${question.live}\n</live>\n${earlier(question.earlier)}<member>\n${inside(question.text)}\n</member>\n${
         question.addressed
           ? "This member addressed you."
           : "Nobody addressed you. This was written in the help channel."
       }\n${FIRST}`,
+      { type: "json_schema", schema: REPLY },
     );
-    this.store.count(this.now(), { spent: cost });
-    const word = text.replace(/[`.\s]/g, "");
-    if (word === "SILENT") {
+    const { stopped } = said;
+    this.store.count(this.now(), { spent: said.cost });
+    const { kind, text } = readReply(said.text);
+    if (kind === "SILENT") {
       return question.addressed
         ? { kind: "refusal", text: NO_ANSWER }
         : { kind: "silent" };
     }
-    const fixed = FIXED[word];
+    const fixed = FIXED[kind];
     if (fixed) return { kind: "refusal", text: fixed };
     if (stopped === "refusal" || text === "") return { kind: "refusal", text: NO_ANSWER };
     // Cut off in the middle of a sentence, it ends with the one before.

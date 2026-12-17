@@ -88,7 +88,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 /** The links at the foot of every page. The home page has the same. */
 export const FOOTER = `<footer class="wrap">
 <p>Scarecrow is an experiment. Do not buy straw.</p>
-<ul class="links"><li><a href="/docs">Documentation</a></li><li><a href="/strawpaper">Strawpaper</a></li><li><a href="https://github.com/Th3farm3r/scarecrow">Code</a></li><li><a href="https://discord.gg/aHF9J4js5">Discord</a></li></ul>
+<ul class="links"><li><a href="/docs">Documentation</a></li><li><a href="/strawpaper">Strawpaper</a></li><li><a href="https://github.com/Th3farm3r/scarecrow">Code</a></li><li><a href="https://discord.gg/Jk2wDAEn89">Discord</a></li></ul>
 </footer>`;
 
 function page({ title, description, className, aside, content }) {

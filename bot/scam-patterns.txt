@@ -19,5 +19,5 @@
 \b(send|deposit)\b.{0,40}\b(get|receive)\b.{0,20}\b(back|double|twice|2x)\b
 
 # Invites to other servers. The project's own invite is allowed.
-\bdiscord(app)?\.(gg|com/invite)/(?!aHF9J4js5\b)[a-z0-9-]+
+\bdiscord(app)?\.(gg|com/invite)/(?!Jk2wDAEn89\b)[a-z0-9-]+
 \bt\.me/(\+|joinchat)

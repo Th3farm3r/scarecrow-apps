@@ -312,6 +312,7 @@ export class Discord {
       hoist: false,
       managed: false,
       mentionable: name === "Helper" && this.helperMentionable,
+      ...(name === "Scarecrow bot" ? { tags: { bot_id: BOT } } : {}),
       flags: 0,
     }));
 

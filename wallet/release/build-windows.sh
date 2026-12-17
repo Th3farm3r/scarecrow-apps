@@ -6,7 +6,7 @@
 #
 #   wallet/release/build-windows.sh [output directory, default: target/wallet-release]
 #
-# Only committed files go in. It builds in C:\scarecrow-wallet-build, which
+# Only committed files go in. It builds in C:\wallet-build, which
 # must not exist. What could make two builds differ is fixed as in the node's
 # release/build-windows.sh. The version of Visual Studio cannot be fixed, so
 # the build names it: the same version gives the same bytes.
@@ -23,7 +23,11 @@ SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
 export SOURCE_DATE_EPOCH LC_ALL=C TZ=UTC
 windows() { cygpath --windows "$1"; }
 
-root=/c/scarecrow-wallet-build
+# The node is built in C:\scarecrow-build, as in its own repository. Windows also
+# gives a folder a short name, which ends up in the programs. If this folder
+# began with "scarec" too, the node's would be SCAREC~2, and not the one that its
+# own release build has. See Q70.
+root=/c/wallet-build
 mkdir "$root" || {
     echo "remove $root, or wait for the build that uses it" >&2
     exit 1

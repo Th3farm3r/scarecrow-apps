@@ -579,3 +579,15 @@ Ruled: a mention of a role notifies only the people who have it, and owning the
 server does not count. When nobody has the role `Helper`, the bot says so in its
 log and in `#mod-log` when it starts, and runs on. Helpers may write in
 `#mod-log`, because `/undo` is typed where its number is read.
+
+### Q70. The node in the Windows installer was not the node's own build (2026-12-17)
+
+Before a release is signed, the node inside every package is compared with the
+node's own release build. On Linux they were the same. On Windows 118 bytes
+differed, though both came from one script, one commit and one version of the
+runner. Windows gives every folder a short name of eight letters as well, and C
+libraries of the node write it into their messages. The wallet was built in
+`C:\scarecrow-wallet-build` and the node, after it, in `C:\scarecrow-build`: the
+second became `SCAREC~2`, where the node's own build has `SCAREC~1`. The wallet's
+folder is now `C:\wallet-build`. Whoever builds the node on a machine of their
+own must not have another folder on `C:` whose name begins with "scarec".

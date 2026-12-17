@@ -14,6 +14,7 @@ use common::{
     wallet_with,
 };
 use local_network::{Folder, Net, PEOPLE, copy_files, wait_until};
+use sc_primitives::constants::{BLOCK_TIME_TARGET_SECS, GENESIS_TIMESTAMP};
 use scarecrow_wallet::engine::{Engine, TroubleKind};
 use scarecrow_wallet::node::NodeClient;
 use scarecrow_wallet::records::{Entry, Kind, Records};
@@ -179,11 +180,14 @@ async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
         status.mining.paid_today == paid
     })
     .await;
-    // 720 blocks a day, so the payouts are of nine days.
+    // One entry for each UTC day, whatever hour the network started at.
+    let day_of = |height: u64| (GENESIS_TIMESTAMP + height * BLOCK_TIME_TARGET_SECS) / 86_400;
     let entries = all_activity(&engine);
     let mined = entries.iter().filter(|entry| entry.kind == Kind::Mined);
     let days: Vec<u64> = mined.map(|entry| entry.time / 86_400).collect();
-    assert_eq!(days.len(), 9);
+    assert_eq!(days.first(), Some(&day_of(6_450)));
+    assert_eq!(days.last(), Some(&day_of(1)));
+    assert_eq!(days.len() as u64, day_of(6_450) - day_of(1) + 1);
     assert!(days.is_sorted_by(|newer, older| newer > older));
     assert_sums(&folder).await;
     assert_eq!(engine.addresses().unwrap().len(), 4);

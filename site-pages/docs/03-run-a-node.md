@@ -6,7 +6,7 @@ One command starts a node that finds the network, downloads the chain and keeps 
 scarecrowd
 ```
 
-The node connects to the two public seeds on its own. Leave it running. A new node catches up in seconds to minutes, depending on how long the network has been running.
+The node connects to the two public seeds on its own. Leave it running. You can start it before the test network starts: it waits, and so does its miner. A new node catches up in seconds to minutes, depending on how long the network has been running.
 
 It keeps everything in `.scarecrow/testnet` in your home folder. `--data-dir` names another folder.
 

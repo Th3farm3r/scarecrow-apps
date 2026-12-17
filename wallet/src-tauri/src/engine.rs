@@ -917,6 +917,7 @@ impl Engine {
             shown.address = mining.address;
             shown.threads = if ours { mining.threads } else { threads };
             shown.hash_rate = if ours { mining.hash_rate } else { 0 };
+            shown.begins_at = if ours { mining.begins_at } else { None };
             if ours {
                 shown.shares_found = mining.shares_found;
                 shown.blocks_found = mining.blocks_found;

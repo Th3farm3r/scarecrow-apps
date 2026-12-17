@@ -3,6 +3,7 @@ import { hashrate, moment, roundUp } from "@scarecrow/ui/words";
 import { useEffect, useRef, useState } from "react";
 import { native } from "../native";
 import { Facts, Panel, Title, Trouble, useTask } from "../parts";
+import { startWords } from "../start";
 import { useWallet } from "../state";
 import { brief, count, PAUSES, partOf } from "../words";
 import { NodeNotice } from "./Home";
@@ -11,6 +12,7 @@ export function MiningScreen() {
   const { status, view } = useWallet();
   const { mining, node } = status;
   const task = useTask();
+  const waits = mining.on && !mining.pause && !mining.error ? mining.begins_at : null;
   return (
     <>
       <div className="title-row">
@@ -24,12 +26,21 @@ export function MiningScreen() {
           <p>
             {mining.error
               ? `The miner stopped: ${mining.error}`
-              : mining.on
-                ? mining.pause
-                  ? PAUSES[mining.pause]
-                  : "Through the pool built into your node. No pool operator, no fee."
-                : "Your node keeps running. Switch mining on whenever you like."}
+              : waits
+                ? `The test network starts on ${startWords(waits)}. Mining begins by itself then.`
+                : mining.on
+                  ? mining.pause
+                    ? PAUSES[mining.pause]
+                    : "Through the pool built into your node. No pool operator, no fee."
+                  : "Your node keeps running. Switch mining on whenever you like."}
           </p>
+          {waits && node.clock_warning && (
+            <p>
+              <strong>
+                This computer's clock is wrong, and mining begins by it. Set the time.
+              </strong>
+            </p>
+          )}
         </div>
         <button
           type="button"
@@ -43,16 +54,23 @@ export function MiningScreen() {
       <Trouble of={task} />
       <div className="columns">
         <Panel title="Right now" className="wide">
-          <Facts
-            className="facts bigger"
-            facts={[
-              ["Hashrate", hashrate(mining.hash_rate)],
-              ["Part of the next block", partOf(mining.part)],
-              ["Shares found since it started", count(mining.shares_found)],
-              ["Paid today, locked 7 days", `${brief(mining.paid_today)} straw`],
-            ]}
-          />
-          <RateChart running={mining.running} />
+          {waits ? (
+            <p>
+              Until then nothing is computed, so the computer stays cool. Shares can only
+              count once the network runs.
+            </p>
+          ) : (
+            <Facts
+              className="facts bigger"
+              facts={[
+                ["Hashrate", hashrate(mining.hash_rate)],
+                ["Part of the next block", partOf(mining.part)],
+                ["Shares found since it started", count(mining.shares_found)],
+                ["Paid today, locked 7 days", `${brief(mining.paid_today)} straw`],
+              ]}
+            />
+          )}
+          {!waits && <RateChart running={mining.running} />}
         </Panel>
         <Panel title="Settings" className="narrow">
           <Threads cores={view.cores} />

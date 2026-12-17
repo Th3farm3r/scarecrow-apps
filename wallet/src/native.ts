@@ -62,6 +62,8 @@ export type Mining = {
   part: number;
   next_block_payout: string;
   paid_today: string;
+  /** While the miner waits for the test network to start: when it begins. */
+  begins_at: number | null;
 };
 
 export type Status = {

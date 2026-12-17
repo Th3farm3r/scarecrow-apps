@@ -13,20 +13,20 @@ The node answers JSON-RPC 2.0 over HTTP and WebSocket on one port, `127.0.0.1:28
 
 ## Methods
 
-| Method               | Takes                                    | Returns                                                                                                              | Public RPC |
-| -------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `get_info`           | Nothing                                  | Best block and share, difficulties, peer count, sync state, clock warning, RandomX mode                              | Yes        |
-| `get_block`          | A height (number) or an ID (string)      | The block, its transactions, and what it paid each miner                                                             | Yes        |
-| `get_share`          | An ID                                    | The share, its candidate block and its uncles                                                                        | Yes        |
-| `get_account`        | An address                               | Balance, nonce, next nonce counting waiting transfers, whether its key is stored, locked buckets with unlock heights | Yes        |
-| `get_share_window`   | Nothing                                  | The payout window summed by miner, with each miner's part of the next block                                          | Yes        |
-| `get_transaction`    | An ID                                    | The transfer, and whether it is waiting (`pool`), in a block (`block`, with height), or `unknown`                    | Yes        |
-| `get_pool`           | A page number, from 0, or nothing        | Waiting transfers in pages of 500, highest fee per byte first, with the total and page count                         | Yes        |
-| `subscribe`          | Nothing (WebSocket only)                 | Events for each new share, new block and change of best chain                                                        | Yes        |
-| `submit_transaction` | A signed transfer, Borsh-encoded, in hex | Its ID, or the reason it was refused                                                                                 | No         |
-| `get_mining_status`  | Nothing                                  | Whether it mines, address, threads, hashrate, shares and blocks found, estimated payout                              | No         |
-| `start_mining`       | An address and a number of threads       | The same as `get_mining_status`                                                                                      | No         |
-| `stop_mining`        | Nothing                                  | The same as `get_mining_status`                                                                                      | No         |
+| Method               | Takes                                    | Returns                                                                                                                                                    | Public RPC |
+| -------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `get_info`           | Nothing                                  | Best block and share, difficulties, peer count, sync state, clock warning, RandomX mode                                                                    | Yes        |
+| `get_block`          | A height (number) or an ID (string)      | The block, its transactions, and what it paid each miner                                                                                                   | Yes        |
+| `get_share`          | An ID                                    | The share, its candidate block and its uncles                                                                                                              | Yes        |
+| `get_account`        | An address                               | Balance, nonce, next nonce counting waiting transfers, whether its key is stored, locked buckets with unlock heights                                       | Yes        |
+| `get_share_window`   | Nothing                                  | The payout window summed by miner, with each miner's part of the next block                                                                                | Yes        |
+| `get_transaction`    | An ID                                    | The transfer, and whether it is waiting (`pool`), in a block (`block`, with height), or `unknown`                                                          | Yes        |
+| `get_pool`           | A page number, from 0, or nothing        | Waiting transfers in pages of 500, highest fee per byte first, with the total and page count                                                               | Yes        |
+| `subscribe`          | Nothing (WebSocket only)                 | Events for each new share, new block and change of best chain                                                                                              | Yes        |
+| `submit_transaction` | A signed transfer, Borsh-encoded, in hex | Its ID, or the reason it was refused                                                                                                                       | No         |
+| `get_mining_status`  | Nothing                                  | Whether it mines, address, threads, hashrate, shares and blocks found, estimated payout, and `begins_at`: before the network starts, when the miner begins | No         |
+| `start_mining`       | An address and a number of threads       | The same as `get_mining_status`                                                                                                                            | No         |
+| `stop_mining`        | Nothing                                  | The same as `get_mining_status`                                                                                                                            | No         |
 
 `get_transaction` looks through waiting transfers and the last 5,040 blocks, one week. Older transfers report `unknown`, because the node keeps no transaction index. An explorer such as the Barn keeps the full history.
 

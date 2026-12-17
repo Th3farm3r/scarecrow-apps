@@ -6,6 +6,10 @@
 //! What it mines is stamped 10 seconds after the best share.
 //!
 //! The wallet program names no seeds. `LOCAL_NETWORK_SEED` does it here.
+//!
+//! `LOCAL_NETWORK_STARTS_IN` or `--starts-in`, in seconds, plays a network that has not
+//! started yet: the miner waits as the real one does, until that long after
+//! the stand-in started.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -14,7 +18,7 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use local_network::{FakePow, make_block, make_share};
-use sc_net::{Clock, Config, start};
+use sc_net::{Clock, Config, SystemClock, start};
 use sc_node::mining_control::MiningControl;
 use sc_node::rpc::RpcContext;
 use sc_node::rpc_server::{self, Cookie, Endpoint};
@@ -38,6 +42,10 @@ fn run() -> Result<(), String> {
     let mut rpc: Option<SocketAddr> = None;
     let mut listen: SocketAddr = ([127, 0, 0, 1], 0).into();
     let mut seeds = Vec::new();
+    let mut starts_in: u64 = match std::env::var("LOCAL_NETWORK_STARTS_IN") {
+        Ok(seconds) => seconds.parse().map_err(|_| "a bad number of seconds")?,
+        Err(_) => 0,
+    };
     if let Ok(seed) = std::env::var("LOCAL_NETWORK_SEED") {
         seeds.push(seed.parse().map_err(|_| "a bad seed")?);
     }
@@ -49,6 +57,7 @@ fn run() -> Result<(), String> {
             "--rpc-bind" => rpc = Some(value.parse().map_err(|_| "a bad address")?),
             "--listen" => listen = value.parse().map_err(|_| "a bad address")?,
             "--seed" => seeds.push(value.parse().map_err(|_| "a bad seed")?),
+            "--starts-in" => starts_in = value.parse().map_err(|_| "a bad number of seconds")?,
             _ => return Err(format!("unknown option {name}")),
         }
     }
@@ -68,7 +77,11 @@ fn run() -> Result<(), String> {
     eprintln!("a stand-in node listens on {}", handle.listen_address());
 
     let node = handle.client();
+    let begins = SystemClock.now() + starts_in;
     let mining = MiningControl::with_miner(move |address, threads, stop, stats| {
+        if !sc_node::mining::wait_for_start(&SystemClock, begins, stop, stats, |_| Ok(()))? {
+            return Ok(());
+        }
         let mut found = 0u64;
         while !stop.load(Ordering::Relaxed) {
             found += 1;

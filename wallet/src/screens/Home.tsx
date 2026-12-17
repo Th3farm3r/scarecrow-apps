@@ -4,6 +4,7 @@ import { EntryList, useActivity } from "../entries";
 import type { Balance, Status } from "../native";
 import { native } from "../native";
 import { Facts, Panel, Title } from "../parts";
+import { startWords } from "../start";
 import { useWallet } from "../state";
 import {
   brief,
@@ -162,25 +163,30 @@ function Locked({ balance, height }: { balance: Balance; height: number }) {
 function MiningPanel({ status }: { status: Status }) {
   const { mining } = status;
   const { view } = useWallet();
+  const waits = mining.on && !mining.pause && !mining.error ? mining.begins_at : null;
   return (
     <Panel
       title="Mining"
       className="narrow"
       aside={
         <span className={mining.on ? "flag is-on" : "flag"}>
-          {mining.on ? (mining.running ? "On" : "Waiting") : "Off"}
+          {mining.on ? (mining.running && !waits ? "On" : "Waiting") : "Off"}
         </span>
       }
     >
-      <Facts
-        className="facts big"
-        facts={[
-          ["Hashrate", hashrate(mining.hash_rate)],
-          ["Threads", `${mining.threads} of ${view.cores}`],
-          ["Part of next block", partOf(mining.part)],
-          ["Paid today", brief(mining.paid_today)],
-        ]}
-      />
+      {waits ? (
+        <p>Begins by itself when the test network starts: {startWords(waits)}.</p>
+      ) : (
+        <Facts
+          className="facts big"
+          facts={[
+            ["Hashrate", hashrate(mining.hash_rate)],
+            ["Threads", `${mining.threads} of ${view.cores}`],
+            ["Part of next block", partOf(mining.part)],
+            ["Paid today", brief(mining.paid_today)],
+          ]}
+        />
+      )}
       {mining.on && mining.pause && <p>{PAUSES[mining.pause]}</p>}
       <MiningSwitch status={status} />
       <a href="#mining">Mining settings</a>

@@ -73,6 +73,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <h1 id="mine">Mine</h1>
 <p>Mining is a switch on your node. There is no separate miner to download and no pool to join. The graphical wallet has the switch on its Mining screen. In a terminal:</p>
 <pre tabindex="0"><code>scarecrowd --mine --address tscrw1... --threads 4</code></pre>
+<p>Before the test network starts, a node that is switched on waits. It computes nothing and builds its memory 3 minutes before the start, then begins by itself. The wallet shows when, in your time and in UTC. <code>get_mining_status</code> gives it as <code>begins_at</code>.</p>
 <p>Use an address from your own wallet. The node refuses an address of a kind that no wallet could sign for, so rewards can&#39;t be sent somewhere nobody can spend them. It cannot tell whose address it is, so check it yourself.</p>
 <h2 id="threads-and-memory">Threads and memory</h2>
 <ul>

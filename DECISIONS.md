@@ -544,3 +544,10 @@ there, as after any change of the chain. The code did not have to change. A test
 for each shows it: nothing is there twice, the sums are the node's, and the Barn
 records no reorganization, since there was none. A transfer in a lost block
 waits again in the wallet until its block comes back.
+
+### Q66. Alerts that reach the Helpers (2026-12-17)
+
+Ruled: everybody may mention the role `Helper`, and the bot does not get the
+permission to mention everyone. Discord shows a mention of a closed role and
+notifies nobody, so the bot looks at the switch when it starts. If it is off, it
+says so in its log and in `#mod-log`, and runs on.

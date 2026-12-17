@@ -79,3 +79,7 @@ export function fit(text: string, most = 1900): string {
   const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("\n"));
   return end > most / 2 ? cut.slice(0, end + 1).trimEnd() : `${cut.trimEnd()}…`;
 }
+
+/** The bot may not mention a role that is closed to everyone, and is not to. */
+export const helperIsDeaf = (role: string) =>
+  `My alerts notify nobody: the role ${role} cannot be mentioned. Server Settings, Roles, ${role}: switch on "Allow anyone to @mention this role".`;

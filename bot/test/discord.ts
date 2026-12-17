@@ -65,6 +65,8 @@ export class Discord {
   readonly messages = new Map<string, Written>();
   /** Who put a flag on which message. */
   private readonly flags = new Map<string, string[]>();
+  /** "Allow anyone to @mention this role", for Helper. */
+  helperMentionable = true;
   readonly roles = new Map<
     string,
     { id: string; permissions: bigint; position: number }
@@ -309,7 +311,7 @@ export class Discord {
       colors: { primary_color: 0, secondary_color: null, tertiary_color: null },
       hoist: false,
       managed: false,
-      mentionable: false,
+      mentionable: name === "Helper" && this.helperMentionable,
       flags: 0,
     }));
 

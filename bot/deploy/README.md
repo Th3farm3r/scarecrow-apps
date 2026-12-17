@@ -21,7 +21,9 @@ For the Farmer. The bot runs on the Barn's server as its own system user,
    Only the bot writes in `#network-status`. Only Helpers and the bot see
    `#mod-log`.
 2. Two roles must exist: `Helper` and `Newcomer`. In every public channel, deny
-   `Newcomer` the permission **Send Messages**.
+   `Newcomer` the permission **Send Messages**. For `Helper`, switch on **Allow
+   anyone to @mention this role**: without it the bot's alerts notify nobody. The
+   bot itself never gets the permission to mention everyone.
 3. The rules are read from `#rules`. One of them must say that the bot can
    delete spam, time people out and kick.
 

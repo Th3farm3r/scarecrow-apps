@@ -59,3 +59,20 @@ test("it says which channel, role or setting is missing", async () => {
   assert.equal(settings({ act: true }).act, true);
   assert.equal(DEFAULTS.act, false, "the trial is the default");
 });
+
+test("it says so when its alerts would notify nobody, and runs on", async () => {
+  for (const mentionable of [true, false]) {
+    const bench = await startBench();
+    bench.discord.helperMentionable = mentionable;
+    try {
+      await bench.start();
+      const said = bench.discord.in("mod-log");
+      assert.equal(
+        said.some((text) => text.startsWith("My alerts notify nobody: the role Helper")),
+        !mentionable,
+      );
+    } finally {
+      await bench.stop();
+    }
+  }
+});

@@ -27,7 +27,7 @@ import { weekly } from "./reports.ts";
 import { Pace, type Patterns, Spam } from "./rules.ts";
 import { DAY, HOUR, type Store } from "./store.ts";
 import { type Said, Spent, type Thinker } from "./thinker.ts";
-import { fit, phraseAlert, SPENT, TROUBLE, tooMany } from "./words.ts";
+import { fit, helperIsDeaf, phraseAlert, SPENT, TROUBLE, tooMany } from "./words.ts";
 
 /** Answers for one person in an hour. */
 export const PER_PERSON = 5;
@@ -176,6 +176,10 @@ export class Bot {
   private async ready() {
     const { config, store, barn, now, topics } = this.parts;
     const place = await this.place();
+    if (!place.helper.mentionable) {
+      console.error(`warning: ${helperIsDeaf(place.helper.name)}`);
+      await place.log.send(helperIsDeaf(place.helper.name));
+    }
     await place.guild.members.fetch();
     this.moderation = new Moderation(place, config, store, now);
     this.network = new Network({

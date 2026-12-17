@@ -1,5 +1,6 @@
 # Installs the wallet on this Windows machine, starts it, looks whether its
-# window and its node are there, and removes it again.
+# window and its node are there, installs it again over itself, and removes it.
+# The keys must outlast all of that.
 #
 #   try-installer.ps1 <installer> <folder for a picture>
 param([string]$Installer, [string]$Pictures)
@@ -42,11 +43,50 @@ if (-not $wallet.WaitForExit(60000)) { throw "the wallet does not end" }
 Start-Sleep 2
 if (Get-Process scarecrowd -ErrorAction SilentlyContinue) { throw "the node outlived the wallet" }
 
-Start-Process -FilePath "$folder\uninstall.exe" -ArgumentList "/S" -Wait
-for ($second = 0; Test-Path "$folder\scarecrow-wallet.exe"; $second++) {
-    if ($second -gt 60) { throw "the wallet is still installed" }
-    Start-Sleep 1
+# A file where the keys are. No installer looks into it.
+$keys = "$data\testnet\wallet.dat"
+if (Test-Path $keys) { throw "there is a wallet already" }
+Set-Content -Path $keys -Value "stands in for the keys"
+function Assert-Keys([string]$After) {
+    if (-not (Test-Path $keys) -or (Get-Content $keys) -ne "stands in for the keys") {
+        throw "the keys are gone after $After"
+    }
 }
-if (-not (Test-Path "$data\testnet")) { throw "removing the program took the wallet's files along" }
+function Install-Again([string[]]$Arguments) {
+    $setup = Start-Process -FilePath $Installer -ArgumentList $Arguments -Wait -PassThru
+    if ($setup.ExitCode -ne 0) { throw "the installer ended with $($setup.ExitCode)" }
+    if (-not (Test-Path "$folder\scarecrow-wallet.exe")) { throw "the wallet is not installed" }
+}
+function Wait-Removed {
+    for ($second = 0; Test-Path "$folder\scarecrow-wallet.exe"; $second++) {
+        if ($second -gt 60) { throw "the wallet is still installed" }
+        Start-Sleep 1
+    }
+}
+
+Install-Again "/S"
+Assert-Keys "the installer ran over the program"
+Install-Again "/S", "/UPDATE"
+Assert-Keys "an update"
+
+# Tauri's own uninstaller deletes the keys with this switch. Ours does not
+# know it.
+Start-Process -FilePath "$folder\uninstall.exe" -ArgumentList "/S", "/DELETEAPPDATA" -Wait
+Wait-Removed
+Assert-Keys "a removal"
+
+# Once more with its pages, for a picture of the last one.
+Install-Again "/S"
+Start-Process -FilePath "$folder\uninstall.exe"
+$shell = New-Object -ComObject WScript.Shell
+Start-Sleep 5
+$shell.AppActivate("Scarecrow Uninstall") | Out-Null
+$shell.SendKeys("{ENTER}")
+Wait-Removed
+Start-Sleep 5
+[System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+$picture.Save("$Pictures\removed.png")
+Assert-Keys "a removal by hand"
+Remove-Item $keys
 Remove-NetFirewallRule -DisplayName "scarecrow-try"
-Write-Output "The wallet installs, starts with its node, ends, and is removed. Its files stay."
+Write-Output "The wallet installs, starts with its node, ends, is updated and removed. Its keys stay."

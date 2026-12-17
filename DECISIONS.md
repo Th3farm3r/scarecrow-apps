@@ -388,9 +388,12 @@ asks nobody. Bringing it along would add about 130 MB for a rare case.
 
 ### Q48. Removing the wallet (A6, 2026-12-16)
 
-Default: removing the program leaves the wallet's folder with the keys, on every
-system. On Windows the uninstaller offers to delete it, and the box is not
-ticked.
+Ruled on 2026-12-17: nothing that installs, updates or removes the program
+deletes the wallet's folder, or offers to. Tauri's own uninstaller has a box for
+"application data", which here means the keys. So the installer is made from a
+copy of Tauri's script without that part, in
+`wallet/release/windows/installer.nsi`. Its last page says where the wallet
+still is. The same is in the documentation.
 
 ### Q49. The documentation against the code (2026-12-16)
 

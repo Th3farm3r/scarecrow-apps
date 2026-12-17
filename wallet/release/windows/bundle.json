@@ -13,6 +13,7 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
+        "template": "../release/windows/installer.nsi",
         "compression": "lzma"
       }
     }

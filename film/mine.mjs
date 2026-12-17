@@ -1,12 +1,17 @@
-// "Switch mining on, and the first share arrives", for the page "Mine".
+// "Switch mining on, and the first share arrives", for the page "Mine". With
+// film.sh it films the real wallet and node; alone, the stand-in.
 import { startNetwork } from "../barn/web/test/barn.mjs";
 import { Place, Wallet } from "../wallet/e2e/driver.mjs";
 import { Film } from "./film.mjs";
 
 const [out = "."] = process.argv.slice(2);
 process.env.GDK_SCALE = "2";
-const net = await startNetwork("transfers");
-await net.tell("later 864000");
+// In film.sh's container, the wallet finds a real node by itself.
+const real = process.env.FILM_REAL !== undefined;
+const net = real ? { peer: "", stop() {} } : await startNetwork("transfers");
+if (!real) await net.tell("later 864000");
+const THREADS = 2;
+const step = (words) => console.log(new Date().toISOString().slice(11, 19), words);
 const place = new Place();
 const wallet = await Wallet.start(place, "film", net.peer);
 try {
@@ -25,9 +30,20 @@ try {
     await wallet.fill(field, "the crows sit still");
   }
   await wallet.press("Enter");
+  step("the node");
   await wallet.sees("Node synced");
+  step("the wallet has read the chain");
   await wallet.sees("Nothing is locked.", 300);
+  await wallet.open("Mining");
+  for (;;) {
+    const now = Number((await wallet.text()).match(/Threads: (\d+) of/)?.[1]);
+    if (!now || now === THREADS) break;
+    await wallet.tabTo(/^Threads/);
+    await wallet.press(now > THREADS ? "ArrowLeft" : "ArrowRight");
+  }
+  await wallet.open("Home");
 
+  step("filming");
   const film = new Film(wallet, `${out}/mine-raw.mkv`);
   await film.start();
   film.say(
@@ -45,9 +61,29 @@ try {
     wallet.sees(/Shares found since it started\s+[1-9]/, 1800),
   );
   film.say(
-    `The first share took about ${Math.max(1, Math.round(waited))} seconds. The wait is cut.`,
+    `The first share took about ${Math.max(1, Math.round(waited))} seconds, on a small private network. On the test network it can take longer. The wait is cut.`,
   );
+  const shareAt = film.now;
   await film.pause(4);
+  film.say("Each share adds to your part of the next block.");
+  await film.pause(3);
+  await film.cut(() => wallet.sees(/Paid today, locked 7 days\s+0?\.?[0-9]*[1-9]/, 3600));
+  // From the first share, which the film showed, to the payout.
+  const after = film.now - shareAt;
+  const later =
+    after < 90 ? `${Math.round(after)} seconds` : `${Math.round(after / 60)} minutes`;
+  film.say(
+    `The next block came about ${later} after the first share, and paid everyone with shares in the payout window. The wait is cut.`,
+  );
+  await film.pause(5);
+  await film.press("Home");
+  await wallet.sees("Spendable");
+  film.say("Every payout is locked for 7 days before you can spend it.");
+  await film.pause(5);
+  film.say(
+    "Rewards are small in the first 30 days. They rise to the full 10 straw a block at block 21,600.",
+  );
+  await film.pause(6);
   await film.end(`${out}/mine`);
 } finally {
   await wallet.stop().catch(() => null);

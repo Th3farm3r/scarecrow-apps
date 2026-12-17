@@ -1,0 +1,6 @@
+# Where the videos with real mining are filmed. See film.sh.
+FROM docker.io/library/ubuntu:24.04
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+    xvfb x11-utils curl ca-certificates procps python3 iproute2 ffmpeg fontconfig dbus adwaita-icon-theme \
+    libx11-6 libxtst6 webkit2gtk-driver libwebkit2gtk-4.1-0 libayatana-appindicator3-1 libgl1 libegl1 libgl1-mesa-dri
+RUN useradd --create-home somebody

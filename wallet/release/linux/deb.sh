@@ -16,9 +16,10 @@ depends=$(cd "$work" && dpkg-shlibdeps -O tree/usr/bin/* | sed -n 's/^shlibs:Dep
 [ -n "$depends" ]
 
 mkdir "$tree/DEBIAN"
+# For Debian, 0.1.0~rc.1 comes before 0.1.0, and 0.1.0-rc.1 after it.
 cat > "$tree/DEBIAN/control" <<CONTROL
 Package: scarecrow-wallet
-Version: $version
+Version: $(echo "$version" | sed 's/-/~/')
 Architecture: amd64
 Maintainer: The Farmer <thefarm3r@proton.me>
 Installed-Size: $(du -sk --apparent-size "$files" | cut -f1)

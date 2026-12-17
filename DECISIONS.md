@@ -572,3 +572,10 @@ thoughts about which fixed answer fits. Q67 had brought that in, and the written
 questions did not look for it. The model now gives its choice and its text
 apart, as it already does when it judges, and only the text is sent. The written
 questions fail an answer that speaks of the choice.
+
+### Q69. Somebody must hear the alerts (A7, 2026-12-17)
+
+Ruled: a mention of a role notifies only the people who have it, and owning the
+server does not count. When nobody has the role `Helper`, the bot says so in its
+log and in `#mod-log` when it starts, and runs on. Helpers may write in
+`#mod-log`, because `/undo` is typed where its number is read.

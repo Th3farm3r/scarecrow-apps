@@ -83,3 +83,7 @@ export function fit(text: string, most = 1900): string {
 /** The bot may not mention a role that is closed to everyone, and is not to. */
 export const helperIsDeaf = (role: string) =>
   `My alerts notify nobody: the role ${role} cannot be mentioned. Server Settings, Roles, ${role}: switch on "Allow anyone to @mention this role".`;
+
+/** A mention of a role reaches its members only, and not the server's owner. */
+export const nobodyHelps = (role: string) =>
+  `My alerts notify nobody: no person has the role ${role}. Owning the server does not count. Give the role to whoever should hear them.`;

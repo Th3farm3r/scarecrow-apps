@@ -67,6 +67,8 @@ export class Discord {
   private readonly flags = new Map<string, string[]>();
   /** "Allow anyone to @mention this role", for Helper. */
   helperMentionable = true;
+  /** Somebody who hears the alerts and never writes. */
+  readonly quietHelper: string;
   readonly roles = new Map<
     string,
     { id: string; permissions: bigint; position: number }
@@ -101,6 +103,7 @@ export class Discord {
     }
     this.member("the Farmer", [], OWNER);
     this.member("Scarecrow", ["Scarecrow bot"], BOT);
+    this.quietHelper = this.member("Hilda", ["Helper"]);
   }
 
   private member(name: string, roles: string[], id = idAt(OLD)): string {

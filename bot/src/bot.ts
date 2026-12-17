@@ -27,7 +27,15 @@ import { weekly } from "./reports.ts";
 import { Pace, type Patterns, Spam } from "./rules.ts";
 import { DAY, HOUR, type Store } from "./store.ts";
 import { type Said, Spent, type Thinker } from "./thinker.ts";
-import { fit, helperIsDeaf, phraseAlert, SPENT, TROUBLE, tooMany } from "./words.ts";
+import {
+  fit,
+  helperIsDeaf,
+  nobodyHelps,
+  phraseAlert,
+  SPENT,
+  TROUBLE,
+  tooMany,
+} from "./words.ts";
 
 /** Answers for one person in an hour. */
 export const PER_PERSON = 5;
@@ -181,6 +189,10 @@ export class Bot {
       await place.log.send(helperIsDeaf(place.helper.name));
     }
     await place.guild.members.fetch();
+    if (!place.helper.members.some((member) => !member.user.bot)) {
+      console.error(`warning: ${nobodyHelps(place.helper.name)}`);
+      await place.log.send(nobodyHelps(place.helper.name));
+    }
     this.moderation = new Moderation(place, config, store, now);
     this.network = new Network({
       barn,

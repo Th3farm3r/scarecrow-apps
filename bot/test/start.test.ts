@@ -60,6 +60,23 @@ test("it says which channel, role or setting is missing", async () => {
   assert.equal(DEFAULTS.act, false, "the trial is the default");
 });
 
+test("it says so when nobody has the role that hears its alerts", async () => {
+  for (const somebody of [true, false]) {
+    const bench = await startBench();
+    if (!somebody) bench.discord.members.delete(bench.discord.quietHelper);
+    try {
+      await bench.start();
+      const said = bench.discord.in("mod-log");
+      assert.equal(
+        said.some((text) => text.includes("no person has the role Helper")),
+        !somebody,
+      );
+    } finally {
+      await bench.stop();
+    }
+  }
+});
+
 test("it says so when its alerts would notify nobody, and runs on", async () => {
   for (const mentionable of [true, false]) {
     const bench = await startBench();

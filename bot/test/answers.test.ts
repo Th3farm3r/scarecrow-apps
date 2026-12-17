@@ -352,7 +352,7 @@ test(
 
 test("the sources hold the documentation, the strawpaper and the website's questions", () => {
   const all = knowledge(root, readTopics(root));
-  assert.equal(all.match(/<source name=/g)?.length, 14);
+  assert.equal(all.match(/<source name=/g)?.length, 15);
   assert.match(all, /name="https:\/\/donotbuystraw\.com\/docs\/mine"/);
   assert.match(all, /Is there a Scarecrow token on another chain\?/);
   assert.doesNotMatch(all, /<dt>|<\/dd>/);

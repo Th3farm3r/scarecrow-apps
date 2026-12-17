@@ -12,7 +12,7 @@
 
 **Can I mine with a graphics card?** No. The built-in miner uses your processor only. RandomX is designed so that ordinary CPUs do best.
 
-**Where can I see the chain?** The Barn, Scarecrow's block explorer, goes live on the website soon after the test network starts.
+**Where can I see the chain?** The Barn, Scarecrow's block explorer, goes live on the website soon after the test network starts. [Read the Barn](/docs/read-the-barn) says what is on its pages.
 
 ## Words
 

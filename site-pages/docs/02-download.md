@@ -73,9 +73,9 @@ Every Windows release is built twice too, on the same version of GitHub's build 
 
 Removing the program does not remove your wallet. Your keys stay on the computer, in this folder:
 
-| System  | Folder                                       |
-| ------- | -------------------------------------------- |
-| Linux   | `~/.local/share/com.donotbuystraw.wallet`    |
-| Windows | `%LOCALAPPDATA%\com.donotbuystraw.wallet`    |
+| System  | Folder                                    |
+| ------- | ----------------------------------------- |
+| Linux   | `~/.local/share/com.donotbuystraw.wallet` |
+| Windows | `%LOCALAPPDATA%\com.donotbuystraw.wallet` |
 
 **Delete that folder only if you have your 24 words.** Without the words and without the folder, your straw is gone.

@@ -6,12 +6,12 @@ Scarecrow is an experimental proof-of-work blockchain that is being built for an
 
 ## What you need
 
-| To          | You need                                                                       |
-| ----------- | ------------------------------------------------------------------------------ |
-| Run a node  | A 64-bit Linux computer (x86-64), 2 cores, 2 GB of memory and a few GB of disk |
-| Mine        | The same, with 2.4 GB of memory free for the miner                             |
+| To          | You need                                                                        |
+| ----------- | ------------------------------------------------------------------------------- |
+| Run a node  | A 64-bit Linux computer (x86-64), 2 cores, 2 GB of memory and a few GB of disk  |
+| Mine        | The same, with 2.4 GB of memory free for the miner                              |
 | Use Windows | Windows 11, 64-bit (x86-64), with the graphical wallet. Windows 10 is untested. |
-| Use a Mac   | Not supported yet                                                              |
+| Use a Mac   | Not supported yet                                                               |
 
 There are two ways in:
 

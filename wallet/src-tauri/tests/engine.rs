@@ -13,7 +13,7 @@ use common::{
     OtherNode, addresses_of, free_port, network_mined_by, restart, secret, wait, wallet,
     wallet_with,
 };
-use local_network::{Folder, Net, PEOPLE};
+use local_network::{Folder, Net, PEOPLE, copy_files};
 use scarecrow_wallet::engine::{Engine, TroubleKind};
 use scarecrow_wallet::node::NodeClient;
 use scarecrow_wallet::records::{Entry, Kind, Records};
@@ -65,9 +65,12 @@ async fn assert_sums(folder: &Folder) {
     let running = std::fs::read_to_string(folder.file("running-node.json")).unwrap();
     let running: serde_json::Value = serde_json::from_str(&running).unwrap();
     let rpc = running["rpc"].as_str().unwrap().parse().unwrap();
-    let node = NodeClient::connect(rpc, &folder.file("node"))
-        .await
-        .unwrap();
+    assert_sums_of(folder, rpc, &folder.file("node")).await;
+}
+
+/// The same with the node that serves its RPC at `rpc`.
+async fn assert_sums_of(folder: &Folder, rpc: std::net::SocketAddr, data_dir: &Path) {
+    let node = NodeClient::connect(rpc, data_dir).await.unwrap();
     let records = Records::open(&folder.file("records.db")).unwrap();
     let sums: HashMap<String, i64> = records.sums().unwrap();
     for own in records.addresses().unwrap() {
@@ -632,4 +635,88 @@ async fn it_can_use_a_node_that_runs_already() {
     })
     .await;
     engine.end().await;
+}
+
+/// A node that loses power while it catches up forgets its newest blocks. The
+/// wallet goes back with it, follows it again, and has nothing twice.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_node_that_lost_power_is_followed_back_and_on() {
+    let mine = addresses_of(PHRASE, 1);
+    let net = network_mined_by("power", &[mine[0], PEOPLE[0].address]);
+    let folder = Folder::new("power-wallet");
+    let node_folder = Folder::new("power-node");
+    let rpc = free_port();
+    let start = || OtherNode::start(&node_folder.0, rpc, &net.listen_address(0));
+    let node = start();
+    let engine = wallet(&folder, &net);
+    engine
+        .change_settings(Settings {
+            own_node: Some(OwnNode {
+                data_dir: node_folder.0.clone(),
+                rpc,
+            }),
+            ..Settings::default()
+        })
+        .unwrap();
+    engine
+        .restore(secret(PHRASE), secret("pass"))
+        .await
+        .unwrap();
+    let is_at =
+        |height: u64| move |status: &Status| synced(status) && status.node.read_to == Some(height);
+    let gone = |status: &Status| status.node.state == NodeState::Failed;
+    let before = net.height(0);
+    wait(&engine, "the chain is read", is_at(before)).await;
+
+    // What will be left on its disk.
+    drop(node);
+    wait(&engine, "the node is gone", gone).await;
+    let left = Folder::new("power-left");
+    copy_files(&node_folder.0, &left.0);
+    let node = start();
+    wait(&engine, "the node is back", is_at(before)).await;
+
+    engine.review(&PEOPLE[3].text(), "2").await.unwrap();
+    let sent = engine.send().await.unwrap();
+    // Give it time to reach the others.
+    tokio::time::sleep(Duration::from_secs(6)).await;
+    net_mines(&net, 4).await;
+    let after = net.height(0);
+    wait(&engine, "the transfer is in a block", is_at(after)).await;
+    let transfer = |engine: &Engine| {
+        let mut found = all_activity(engine);
+        found.retain(|entry| entry.transaction.as_deref() == Some(&*sent.transaction));
+        assert_eq!(found.len(), 1, "the transfer is there once");
+        found.remove(0)
+    };
+    assert!(transfer(&engine).height.is_some());
+    assert_sums_of(&folder, rpc, &node_folder.0).await;
+    let activity = format!("{:?}", all_activity(&engine));
+
+    // It starts alone, and is behind the wallet. The transfer waits again.
+    drop(node);
+    wait(&engine, "the node is gone", gone).await;
+    tokio::task::block_in_place(|| (0..3).for_each(|index| net.connect(index, false)));
+    copy_files(&left.0, &node_folder.0);
+    let node = start();
+    wait(&engine, "the wallet went back", |status| {
+        status.node.read_to == Some(before)
+    })
+    .await;
+    assert_eq!(transfer(&engine).height, None);
+    assert_sums_of(&folder, rpc, &node_folder.0).await;
+
+    // Then it gets the same blocks again, and new ones.
+    tokio::task::block_in_place(|| {
+        (0..3).for_each(|index| net.connect(index, true));
+        net.wait_connected(&[0, 1, 2]);
+    });
+    wait(&engine, "the wallet followed it on", is_at(after)).await;
+    assert_eq!(format!("{:?}", all_activity(&engine)), activity);
+    net_mines(&net, 2).await;
+    wait(&engine, "new blocks", is_at(net.height(0))).await;
+    assert!(transfer(&engine).height.is_some());
+    assert_sums_of(&folder, rpc, &node_folder.0).await;
+    engine.end().await;
+    drop(node);
 }

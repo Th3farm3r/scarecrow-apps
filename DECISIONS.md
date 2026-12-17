@@ -514,13 +514,15 @@ of their own on the same machine.
 
 ### Q63. The wallet's tests on Windows (A6, 2026-12-17)
 
-Open. On GitHub's Windows machines the 5 tests with a whole network fail, since
-they run out of time. The first guess was the disk, which the node flushes after
-every share: a flush takes 5.4 ms on the system's disk and 0.07 ms on the other.
-The tests keep their chains on the faster one now, and still fail. Making the
-chains of 6,450 blocks took 17 minutes, and a wallet's node took in only 6 to 10
-blocks a second. The cause is not found. It may also slow a real first sync on
-Windows, so it is to be measured there before the release.
+On GitHub's Windows machines the 5 tests with a whole network ran out of time.
+The cause is the disk. The node waited for it at every share and block, and
+storing one block writes about 45 pages of 4 KB all over the file. On the
+system's disk there that takes a tenth of a second. The other disk is as fast as
+Linux's with one chain, but 30 times slower with three at once. Nothing else on
+Windows is slow: in memory the same chain takes as long as on Linux.
+
+Ruled on 2026-12-17: in the node, shares and blocks older than an hour need not
+wait for the disk (Q136 there). The tests' long chains are made that way too.
 
 ### Q64. The apps and ML-DSA-87 (2026-12-17)
 
@@ -529,3 +531,13 @@ crates from that commit. The same 24 words give other addresses than before, so
 a wallet folder from before it shows addresses its keys no longer make. Nobody
 has one but for tests: such a folder is deleted and the phrase restored. An
 address of the old kind is whole, so the wallet has a message of its own for it.
+
+### Q65. A node that forgot its newest blocks (2026-12-17)
+
+A node that loses power while it catches up can start again up to 60 writes
+behind what the wallet and the Barn have recorded (Q136 of the node). Both look
+for the last block they share with the node, go back to it, and read on from
+there, as after any change of the chain. The code did not have to change. A test
+for each shows it: nothing is there twice, the sums are the node's, and the Barn
+records no reorganization, since there was none. A transfer in a lost block
+waits again in the wallet until its block comes back.

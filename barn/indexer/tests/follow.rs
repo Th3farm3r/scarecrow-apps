@@ -195,3 +195,58 @@ fn a_node_that_starts_anew_is_no_reorganization() {
         .unwrap();
     assert_eq!(recorded, 0);
 }
+
+/// A node that loses power while it catches up forgets its newest blocks. The
+/// database goes back with it, follows it again, and has nothing twice.
+#[test]
+fn a_node_that_lost_power_is_followed_back_and_on() {
+    let mut net = Net::prepared("power");
+    let address = net.serve(0);
+    let folder = Folder::new("power");
+    let path = folder.file("barn.db");
+    let mut indexer = Indexer::new(&net, address, path.clone());
+    net.mine_blocks(0, &PEOPLE[1], 2, &[0, 1, 2]);
+    let left = net.copy_of(0, "power-left");
+    let height = net.height(0);
+
+    net.send(0, 1, 3, 9_000_000);
+    for miner in [0, 1, 2] {
+        net.mine_blocks(0, &PEOPLE[miner], 2, &[0, 1, 2]);
+        indexer.catch_up(&net);
+    }
+    net.wait_agree();
+    let tip = net.tip(0);
+    assert_same_chain(&net, &path, 0);
+    assert_same_sums(&net, address, &path);
+
+    // It starts alone, and is behind the database.
+    net.connect(1, false);
+    net.connect(2, false);
+    net.lose_power(0, &left);
+    assert_eq!(net.height(0), height);
+    let address = net.serve(0);
+    let mut indexer = Indexer::new(&net, address, path.clone());
+    indexer.catch_up(&net);
+    assert_same_chain(&net, &path, 0);
+    assert_same_sums(&net, address, &path);
+
+    // Then it gets the same blocks again, and new ones.
+    net.connect(1, true);
+    net.connect(2, true);
+    net.wait_agree();
+    assert_eq!(net.tip(0), tip);
+    indexer.catch_up(&net);
+    assert_same_chain(&net, &path, 0);
+    net.mine_blocks(1, &PEOPLE[2], 2, &[0, 1, 2]);
+    indexer.catch_up(&net);
+    assert_same_chain(&net, &path, 0);
+    assert_same_sums(&net, address, &path);
+
+    let mut anew = Indexer::new(&net, address, folder.file("anew.db"));
+    anew.catch_up(&net);
+    assert_same_contents(&path, &anew.path);
+    let recorded: i64 = read(&path)
+        .query_row("SELECT COUNT(*) FROM reorganizations", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(recorded, 0, "nothing was reorganized");
+}

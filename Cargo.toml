@@ -14,14 +14,14 @@ publish = false
 #
 # The node's crates are pinned to a commit until the node has a release tag:
 # see Q1 in DECISIONS.md.
-sc-chain = { git = "https://github.com/Th3farm3r/scarecrow", rev = "9b97d1150b68920104782310eb4f54d98f357735" }
-sc-crypto = { git = "https://github.com/Th3farm3r/scarecrow", rev = "9b97d1150b68920104782310eb4f54d98f357735" }
-sc-net = { git = "https://github.com/Th3farm3r/scarecrow", rev = "9b97d1150b68920104782310eb4f54d98f357735" }
-sc-node = { git = "https://github.com/Th3farm3r/scarecrow", rev = "9b97d1150b68920104782310eb4f54d98f357735" }
-sc-sharechain = { git = "https://github.com/Th3farm3r/scarecrow", rev = "9b97d1150b68920104782310eb4f54d98f357735" }
-sc-pow = { git = "https://github.com/Th3farm3r/scarecrow", rev = "9b97d1150b68920104782310eb4f54d98f357735" }
-sc-wallet = { git = "https://github.com/Th3farm3r/scarecrow", rev = "9b97d1150b68920104782310eb4f54d98f357735" }
-sc-primitives = { git = "https://github.com/Th3farm3r/scarecrow", rev = "9b97d1150b68920104782310eb4f54d98f357735" }
+sc-chain = { git = "https://github.com/Th3farm3r/scarecrow", rev = "a511a85d935d1a0b704401737ac24cc2ca31048d" }
+sc-crypto = { git = "https://github.com/Th3farm3r/scarecrow", rev = "a511a85d935d1a0b704401737ac24cc2ca31048d" }
+sc-net = { git = "https://github.com/Th3farm3r/scarecrow", rev = "a511a85d935d1a0b704401737ac24cc2ca31048d" }
+sc-node = { git = "https://github.com/Th3farm3r/scarecrow", rev = "a511a85d935d1a0b704401737ac24cc2ca31048d" }
+sc-sharechain = { git = "https://github.com/Th3farm3r/scarecrow", rev = "a511a85d935d1a0b704401737ac24cc2ca31048d" }
+sc-pow = { git = "https://github.com/Th3farm3r/scarecrow", rev = "a511a85d935d1a0b704401737ac24cc2ca31048d" }
+sc-wallet = { git = "https://github.com/Th3farm3r/scarecrow", rev = "a511a85d935d1a0b704401737ac24cc2ca31048d" }
+sc-primitives = { git = "https://github.com/Th3farm3r/scarecrow", rev = "a511a85d935d1a0b704401737ac24cc2ca31048d" }
 
 # The client is used without TLS: it talks to a node on the same machine.
 jsonrpsee = { version = "=0.26.2", default-features = false }

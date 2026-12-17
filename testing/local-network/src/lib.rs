@@ -5,11 +5,12 @@
 //! mined, so thousands of blocks take seconds.
 
 use std::net::SocketAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
+use sc_chain::chain::OLD_AFTER_SECS;
 use sc_chain::template::{candidate_on, share_header_on};
 use sc_chain::{Chain, NativeRuntime};
 use sc_crypto::ml_dsa_87::SigningKey;
@@ -116,6 +117,14 @@ impl Drop for Folder {
     }
 }
 
+/// Copies the files of one folder into another, over those that are there.
+pub fn copy_files(from: &Path, to: &Path) {
+    for entry in std::fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        std::fs::copy(entry.path(), to.join(entry.file_name())).unwrap();
+    }
+}
+
 pub fn wait_until(seconds: u64, what: &str, mut done: impl FnMut() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(seconds);
     while !done() {
@@ -214,8 +223,12 @@ pub fn chain_of_blocks(folder: &Folder, miners: &[Address], blocks: u64) -> u64 
     for miner in miners.iter().cycle().take(usize::try_from(blocks).unwrap()) {
         now += 120;
         let block = make_block(&chain, *miner, now, Vec::new());
-        chain.add_block(&block, now, &mut FakePow).unwrap();
+        // To a clock that is ahead the block is old, and need not wait for the
+        // disk: some disks take a tenth of a second for each.
+        let later = now + 2 * OLD_AFTER_SECS;
+        chain.add_block(&block, later, &mut FakePow).unwrap();
     }
+    chain.storage().write_out().unwrap();
     now
 }
 
@@ -257,7 +270,8 @@ pub struct Net {
     /// Taken when the network ends.
     runtime: Option<Runtime>,
     served: Mutex<Option<rpc_server_handle::Handle>>,
-    _data: Vec<Folder>,
+    /// The nodes' data directories, if they have any.
+    data: Vec<Folder>,
 }
 
 mod rpc_server_handle {
@@ -272,6 +286,13 @@ impl Drop for Net {
             runtime.shutdown_background();
         }
     }
+}
+
+fn start_node(mut config: Config, clock: &Arc<TestClock>) -> NodeHandle {
+    config.tick = Duration::from_millis(100);
+    config.pow_workers = 1;
+    let pow = Arc::new(|| Box::new(FakePow) as Box<dyn ProofOfWork>);
+    start(config, pow, clock.clone()).unwrap()
 }
 
 impl Net {
@@ -292,11 +313,7 @@ impl Net {
         Net::start(now, move || {
             count += 1;
             let copy = Folder::new(&format!("{name}-node-{count}"));
-            for entry in std::fs::read_dir(&from.0).unwrap() {
-                let entry = entry.unwrap();
-                std::fs::copy(entry.path(), copy.file(entry.file_name().to_str().unwrap()))
-                    .unwrap();
-            }
+            copy_files(&from.0, &copy.0);
             Some(copy)
         })
     }
@@ -313,10 +330,7 @@ impl Net {
                 seeds.collect(),
             );
             config.listen = vec!["/ip4/127.0.0.1/tcp/0".parse().unwrap()];
-            config.tick = Duration::from_millis(100);
-            config.pow_workers = 1;
-            let pow = Arc::new(|| Box::new(FakePow) as Box<dyn ProofOfWork>);
-            nodes.push(start(config, pow, clock.clone()).unwrap());
+            nodes.push(start_node(config, &clock));
             folders.extend(folder);
         }
         let net = Net {
@@ -332,10 +346,40 @@ impl Net {
                     .unwrap(),
             ),
             served: Mutex::new(None),
-            _data: folders,
+            data: folders,
         };
         net.wait_connected(&[0, 1, 2]);
         net
+    }
+
+    /// A copy of what a node has on its disk now.
+    pub fn copy_of(&self, node: usize, name: &str) -> Folder {
+        let (from, copy) = (self.data[node].0.clone(), Folder::new(name));
+        let to = copy.0.clone();
+        // The node writes nothing while it does this.
+        self.call(node, move |node| {
+            node.chain().storage().write_out().unwrap();
+            copy_files(&from, &to);
+        });
+        copy
+    }
+
+    /// Cuts the power of a node whose disk has only what is in `left`, and
+    /// starts it again. Its RPC is not served any more.
+    pub fn lose_power(&mut self, node: usize, left: &Folder) {
+        self.stop_serving();
+        let before = self.nodes.remove(node);
+        let mut config = Config::testnet(
+            Some(self.data[node].0.clone()),
+            self.nodes
+                .iter()
+                .map(|other| other.listen_address().clone())
+                .collect(),
+        );
+        config.listen = vec![before.listen_address().clone()];
+        before.shutdown().unwrap();
+        copy_files(&left.0, &self.data[node].0);
+        self.nodes.insert(node, start_node(config, &self.clock));
     }
 
     pub fn call<R: Send + 'static>(

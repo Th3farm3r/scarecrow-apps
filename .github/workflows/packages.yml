@@ -114,8 +114,8 @@ jobs:
                   print(f"{folder[:2]} {(time.perf_counter() - start) * 5:.2f} ms a flush")
               os.remove(path)
           END
-      # The system's disk flushes slowly, and the tests make chains of thousands
-      # of blocks. They keep them on the disk that the work is on.
+      # The tests keep their chains on the disk that flushes faster. That alone
+      # does not make them quick enough: see Q63 in DECISIONS.md.
       - name: Tests
         env:
           TEMP: ${{ runner.temp }}

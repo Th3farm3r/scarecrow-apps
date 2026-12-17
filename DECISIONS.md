@@ -514,8 +514,10 @@ of their own on the same machine.
 
 ### Q63. The wallet's tests on Windows (A6, 2026-12-17)
 
-The node flushes the disk after every share, so that a crash loses nothing. On
-GitHub's Windows machines the system's disk is so slow at it that a chain of
-6,450 blocks took 24 minutes, and the tests ran out of time. Default: they keep
-their chains on the disk the work is on, and the run measures both disks. What
-a slow disk means for a new node's first sync is asked of the designer.
+Open. On GitHub's Windows machines the 5 tests with a whole network fail, since
+they run out of time. The first guess was the disk, which the node flushes after
+every share: a flush takes 5.4 ms on the system's disk and 0.07 ms on the other.
+The tests keep their chains on the faster one now, and still fail. Making the
+chains of 6,450 blocks took 17 minutes, and a wallet's node took in only 6 to 10
+blocks a second. The cause is not found. It may also slow a real first sync on
+Windows, so it is to be measured there before the release.

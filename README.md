@@ -1,5 +1,9 @@
 # Scarecrow apps
 
+> **The test network has not started.** This code holds a release candidate for a
+> final rehearsal, whose chain is thrown away after a day. The start will be
+> announced on <https://donotbuystraw.com> at least three days ahead.
+
 The apps of [Scarecrow](https://github.com/Th3farm3r/scarecrow), an
 experimental proof-of-work blockchain. They run on the test network only, and
 its coins have no value.

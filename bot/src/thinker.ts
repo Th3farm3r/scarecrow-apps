@@ -56,6 +56,10 @@ const earlier = (messages: Said[]) =>
 
 const FIXED: Record<string, string> = { PRICE, SECRET, CANNOT };
 
+/** Said again after the message: far above it, the rule is sometimes missed. */
+const FIRST =
+  "First see whether one of the four fixed answers fits: PRICE, SECRET, CANNOT or SILENT. If one does, reply with that word alone, not in words of your own.";
+
 /** The budget of the day is spent. */
 export class Spent extends Error {}
 
@@ -124,7 +128,7 @@ export class Thinker {
         question.addressed
           ? "This member addressed you."
           : "Nobody addressed you. This was written in the help channel."
-      }`,
+      }\n${FIRST}`,
     );
     this.store.count(this.now(), { spent: cost });
     const word = text.replace(/[`.\s]/g, "");

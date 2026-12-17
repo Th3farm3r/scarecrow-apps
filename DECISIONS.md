@@ -551,3 +551,14 @@ Ruled: everybody may mention the role `Helper`, and the bot does not get the
 permission to mention everyone. Discord shows a mention of a closed role and
 notifies nobody, so the bot looks at the switch when it starts. If it is off, it
 says so in its log and in `#mod-log`, and runs on.
+
+### Q67. The first runs with the real model (A7, 2026-12-17)
+
+One run of the written questions costs 2 US cents. In the first runs the model
+refused some questions about the price rightly, but in its own words. The
+instructions said the rule far above the message, so it is now said again after
+it. Asking the bot to punish many people was once judged as trolling, and is
+named now as no offence. Two questions failed right answers ("never open 28281",
+and a false height named only to reject it) and were corrected. After that, four
+runs in a row passed: every refusal right, 42 to 44 of the 44 answers, and all 41
+conversations.

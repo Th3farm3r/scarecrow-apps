@@ -1,0 +1,23 @@
+# Texts that only a scam has. One regular expression a line; capitals do not
+# matter. The bot reads this file again by itself after a change.
+#
+# A pattern must match the offer and not the question about it: "Is there an
+# airdrop?" is an honest question, and nobody is timed out for it.
+
+# Support that writes to people.
+\b(contact|message|dm|text|reach( out to)?|open a ticket with|chat with)\b.{0,40}\b(support|help ?desk|admin|customer (care|service))\b.{0,40}(https?://|t\.me|telegram|whats ?app|\bdms?\b)
+\bwallet (support|help ?desk) (team|agent|portal|page|form|live)\b
+\b(dm|message|inbox) me\b.{0,60}\b(wallet|straw|coins?|funds?|recover|fix)\b
+
+# Wallets that are to be "validated".
+\b(validate|synchroni[sz]e|sync|rectify|verify|connect|restore) (your|ur) wallets?\b.{0,80}(https?://|here|link|below)
+\bwallet ?(validation|rectification|synchroni[sz]ation)\b
+
+# Something for nothing.
+\b(claim|join|get|grab|receive|collect)\b.{0,40}\b(air ?drop|give ?away|free (straw|nitro|coins?|tokens?|btc|crypto))\b.{0,80}(https?://|here|link|now|before)
+\b(air ?drop|give ?away)\b.{0,60}\b(is (now )?live|claim|ends (soon|today)|first \d+)\b
+\b(send|deposit)\b.{0,40}\b(get|receive)\b.{0,20}\b(back|double|twice|2x)\b
+
+# Invites to other servers. The project's own invite is allowed.
+\bdiscord(app)?\.(gg|com/invite)/(?!aHF9J4js5\b)[a-z0-9-]+
+\bt\.me/(\+|joinchat)

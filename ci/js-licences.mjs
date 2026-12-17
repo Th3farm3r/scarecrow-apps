@@ -9,6 +9,9 @@ const ALLOWED = [
   "BSD-3-Clause",
   "MIT OR Apache-2.0",
   "Apache-2.0 OR MIT",
+  // tslib and fast-sha256, which the bot's libraries use. Both ask for nothing.
+  "0BSD",
+  "Unlicense",
   // lightningcss: Vite minifies styles with it. It is not in what is built.
   "MPL-2.0",
   // caniuse-lite: data on browsers, used when Next.js builds.

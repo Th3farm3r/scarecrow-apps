@@ -1,0 +1,13 @@
+[Unit]
+Description=The Scarecrow bot's connections leave from the project's address
+Documentation=https://github.com/Th3farm3r/scarecrow-apps
+After=network-online.target nftables.service ufw.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/scarecrow-bot/source.nft
+
+[Install]
+WantedBy=multi-user.target

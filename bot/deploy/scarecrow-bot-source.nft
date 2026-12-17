@@ -1,0 +1,19 @@
+#!/usr/sbin/nft -f
+# Whatever the bot's user opens leaves from the project's own address, and
+# never over IPv6. What stays on this machine is left alone.
+#
+# It is a table of its own, so loading it changes nothing else.
+
+table inet scarecrow_bot_source
+delete table inet scarecrow_bot_source
+
+table inet scarecrow_bot_source {
+    chain output {
+        type filter hook output priority filter; policy accept;
+        oifname != "lo" meta skuid "scarecrow-bot" meta nfproto ipv6 counter reject
+    }
+    chain postrouting {
+        type nat hook postrouting priority srcnat - 10; policy accept;
+        oifname != "lo" meta skuid "scarecrow-bot" ip saddr != 51.222.73.158 counter snat ip to 51.222.73.158
+    }
+}

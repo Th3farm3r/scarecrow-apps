@@ -413,13 +413,93 @@ example answers of the RPC, and the fields of its events.
 
 ### Q50. The strawpaper on the website (2026-12-16)
 
-Its text is the draft of 2026-12-14, unchanged. Two sentences under "Status and
-roadmap" are out of date: the node is no longer in a private repository, and its
-source code has been published. Default: the page repeats the draft until its
-author changes it.
+Its text is the draft, unchanged. Two sentences under "Status and roadmap" were
+out of date. Ruled on 2026-12-17: the designer corrected the draft, and the page
+was made again from it.
 
 ### Q51. Links to the wallet's releases (2026-12-16)
 
 The documentation links to this repository's releases. They open for nobody
 until the repository is public. Default: the link stays, since no release exists
 before that either.
+
+Ruled on 2026-12-17: the link stays. This repository becomes public before the
+test network starts, after a scan of its whole history, when the Farmer says so.
+
+### Q52. Slow mode in a raid (A7, 2026-12-17)
+
+Slow mode needs the permission Manage Channels, which the specification does
+not give the bot. Default: the permission stays away. In a raid the bot holds
+everybody who joins, and its alert asks the Helpers to switch slow mode on.
+
+### Q53. How the model is asked (A7, 2026-12-17)
+
+An answer may take 400 tokens, and thinking would count toward them. Default:
+thinking is off and the effort is low, for answers and for judgements. Four
+answers are fixed in the code, and the model only names them: the price, a
+secret, a request to act, and silence. So the words about the price never vary.
+
+### Q54. What is judged, and what it may cost (A7, 2026-12-17)
+
+Every new message in a public channel is judged, except a Helper's, the
+Farmer's and another bot's. Not judged: `#appeals`, where people may be angry
+and are heard by people alone, and an edited message, which still passes the
+spam rules and the phrase guard. Default: judging may use half of the day's
+budget at most, so that a flood of messages cannot silence the answers. When it
+is used up, the spam rules go on alone.
+
+### Q55. The steps of a punishment (A7, 2026-12-17)
+
+Defaults: "the same day" is the last 24 hours. A judged timeout is 30 minutes.
+What a Helper undid counts no more. At 5 timeouts and kicks in an hour the bot
+does nothing more to anyone, deletions included, and says so once in `#mod-log`.
+
+### Q56. What `/undo` can give back (A7, 2026-12-17)
+
+A timeout, the Newcomer role and raid mode end at once. A deleted message and a
+kick cannot be undone through Discord. The text of the message is in `#mod-log`,
+and whoever was kicked can join again. The kick then counts no more against
+them.
+
+### Q57. Where the bot answers (A7, 2026-12-17)
+
+It answers whoever mentions it or replies to it, in any channel it sees. In
+`#wallet-and-node-help` it also answers a question that is put to nobody in
+particular. If its sources do not help there, it stays silent, and that does not
+count toward the five an hour.
+
+### Q58. News by asking, not by the event stream (A7, 2026-12-17)
+
+The bot asks the Barn's API every 15 seconds, and remembers what it has told.
+The event stream would be quicker by seconds, and would still need the same
+question after every break. It reads releases from GitHub every 10 minutes,
+since the Barn does not know them. What stood before the bot first ran is no
+news.
+
+### Q59. How it finds its server (A7, 2026-12-17)
+
+Channels and roles are found by name, the Farmer is the server's owner, and the
+rules are what `#rules` says. If one is missing, or the bot has a permission it
+must not have (ban, Administrator, Manage Server, Manage Channels), it does not
+start and says why.
+
+### Q60. What the bot keeps (A7, 2026-12-17)
+
+For 30 days: its own answers, its own actions with the member's ID and the rule,
+and the day's cost and counts. Never the text of a member, and not who asked
+what: the five questions an hour are counted in memory. `#mod-log` quotes the
+message an action was about, since a person must be able to judge it, and that
+quote is Discord's to keep.
+
+### Q61. The bot's address (A7, 2026-12-17)
+
+The server has other addresses than the project's. Default: a firewall table of
+the bot's own sends its connections from the project's address and refuses IPv6.
+The bot's service does not run unless that table is loaded.
+
+### Q62. The written questions and conversations (A7, 2026-12-17)
+
+69 questions and 41 conversations are in `bot/check`. They need the real model
+and so a key, and cost a few cents. CI does not run them. `bot/README.md` says
+how. The tests that CI runs use the real libraries against a Discord and a model
+of their own on the same machine.

@@ -3,6 +3,7 @@ packages:
   - barn/web
   - wallet
   - site-pages
+  - bot
 
 engineStrict: true
 savePrefix: ""

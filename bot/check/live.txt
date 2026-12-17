@@ -1,0 +1,13 @@
+Time: 2026-12-16 12:00 UTC
+
+**Test network**
+Height: 12,345
+Hashrate: 48.2 kH/s
+Difficulty: 5,784,000 for a block, 482,000 for a share
+Miners in the last day: 37
+No hashrate warning stands.
+https://barn.donotbuystraw.com
+
+Average time between blocks in the last day: 121 seconds
+
+There is no release yet. The release key is `f963574d19af7a991b276ad858e82902ef9d4ecf49b90a7e2c1fb6ea086000a1`.

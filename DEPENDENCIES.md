@@ -39,6 +39,9 @@ when it is installed (`pnpm-workspace.yaml`).
 | sha2                                    | 0.11.3                      | MIT or Apache-2.0  | the wallet  | The checksums on the About screen                                                                                                         |
 | ureq, with rustls                       | 3.6.0                       | MIT or Apache-2.0  | the wallet  | Asks GitHub for the newest release when the button is pressed, and nothing else                                                           |
 | marked                                  | 18.4.1                      | MIT                | the website | Turns the documentation's Markdown into pages when they are made. No dependencies, and nothing of it is in the pages.                     |
+| discord.js                              | 14.28.1                     | Apache-2.0         | the bot     | The usual Discord library for Node.js: the gateway, its limits and its reconnects                                                         |
+| `@anthropic-ai/sdk`                     | 1.19.0                      | MIT                | the bot     | The model provider's own library                                                                                                          |
+| `@scure/bip39`                          | 2.5.0                       | MIT                | the bot     | The list of the 2,048 words, so that the bot notices a recovery phrase in a message.                                                      |
 
 `sharp`, an optional part of Next.js that resizes images, is left out: the Barn
 needs no resizing, and its library is under the LGPL.
@@ -86,3 +89,6 @@ Bundled in `ui/fonts`, each under the SIL Open Font License 1.1.
 The local network in `testing/` runs real nodes for the tests: `sc-net`, `sc-node`, `sc-chain`,
 `sc-sharechain` and `sc-pow` from the node's repository, at the same commit. They bring in libp2p,
 and with it `paste`, which is no longer maintained (RUSTSEC-2024-0436).
+
+The bot's tests run a small Discord of their own, with `ws` 8.23.2 as its gateway. The bot's
+database is the SQLite built into Node.js.

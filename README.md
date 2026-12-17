@@ -10,6 +10,7 @@ its coins have no value.
 | `barn/indexer/` | The service that follows a node and fills the Barn's database              |
 | `barn/web/`     | The Barn, the public block explorer                                        |
 | `wallet/`       | The Scarecrow wallet: a wallet, a full node and a miner in one desktop app |
+| `bot/`          | The Discord bot                                                            |
 | `testing/`      | A local network of nodes, for the tests of both                            |
 | `site/`         | The project website, as it is put online                                   |
 | `site-pages/`   | The text of its documentation and strawpaper, and what makes pages of it   |
@@ -18,7 +19,8 @@ its coins have no value.
 
 The Barn works on a local network: its indexer (milestone A2) and its site
 (milestone A3). So does the wallet (milestones A4 and A5). Its packages can be
-built (milestone A6), and none is published yet.
+built (milestone A6), and none is published yet. The Discord bot (milestone A7)
+is written and tested here, and not online.
 
 ## The website's pages
 

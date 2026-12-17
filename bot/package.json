@@ -1,0 +1,31 @@
+{
+  "name": "@scarecrow/bot",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    "src",
+    "prompts",
+    "deploy",
+    "scam-patterns.txt",
+    "config.example.json"
+  ],
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p .",
+    "test": "node --test --test-timeout=300000 test/*.test.ts",
+    "check": "node check/main.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.19.0",
+    "@scure/bip39": "2.5.0",
+    "discord.js": "14.28.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/ws": "8.18.1",
+    "typescript": "6.0.3",
+    "ws": "8.23.2"
+  }
+}

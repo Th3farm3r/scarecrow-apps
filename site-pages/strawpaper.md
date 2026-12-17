@@ -210,7 +210,7 @@ These are the ways Scarecrow can fail or be abused that are known today. The AI 
 
 Nothing is live. The test network's node is being built, and no AI runs anything yet. There are no dates, because dates would be guesses.
 
-**Built so far, in a private repository:** post-quantum accounts and transfers, RandomX mining, the share chain with payouts checked by consensus, the reward lock, storage that survives a crash, and networking that syncs and defends against floods of fake shares. Nodes on one machine mine, agree and recover from splits, across 397 automated tests.
+**Built so far:** post-quantum accounts and transfers, RandomX mining, the share chain with payouts checked by consensus, the reward lock, storage that survives a crash, and networking that syncs and defends against floods of fake shares. Two public seed servers ran a full 24-hour rehearsal of the test network, and the graphical wallet and the Barn are built. The node's code is public, with its full test suite.
 
 | Phase                | Adds                                                                                                                                                  | Status         |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -220,7 +220,7 @@ Nothing is live. The test network's node is being built, and no AI runs anything
 | 4. Self-written code | The AI ships its own changes to the runtime                                                                                                           | Not started    |
 | Later                | The brain moves to an open model, then onto miners' machines                                                                                          | Not started    |
 
-The source code will be published under the MIT or Apache-2.0 licence before the public test network starts.
+The node's source code is public at github.com/Th3farm3r/scarecrow under the MIT or Apache-2.0 licence, at your choice. The apps' code is published the same way before the public test network starts.
 
 ## Terms
 

@@ -17,7 +17,7 @@ mkdir -p "$root/tools" "$root/out"
 
 # fetch <address> <SHA-256> <file>
 fetch() {
-    curl --fail --silent --show-error --location --retry 5 --output "$3" "$1"
+    curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$3" "$1"
     echo "$2  $3" | sha256sum --check --quiet
 }
 

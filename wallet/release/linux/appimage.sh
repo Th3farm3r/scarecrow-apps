@@ -15,7 +15,7 @@ trap 'rm -rf "$work"' EXIT
 cd "$work"
 
 fetch() {
-    curl --fail --silent --show-error --location --retry 5 --output "$3" "$1"
+    curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$3" "$1"
     echo "$2  $3" | sha256sum --check --quiet
 }
 fetch https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage \

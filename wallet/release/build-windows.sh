@@ -78,8 +78,12 @@ wallet/release/check-paths.sh "$built/scarecrow-wallet.exe" "$node_files/scarecr
 find wallet/release-files LICENSE-* "$built/scarecrow-wallet.exe" -type f -exec touch -d "@$SOURCE_DATE_EPOCH" {} +
 # Without the mark that Tauri would write into the program, its checksum stays
 # the one of what was built.
-(cd wallet && pnpm tauri bundle --bundles nsis --ci --no-binary-patching --target $target \
-    --config release/windows/bundle.json)
+installer() {
+    (cd wallet && pnpm tauri bundle --bundles nsis --ci --no-binary-patching --target $target \
+        --config release/windows/bundle.json)
+}
+# Tauri fetches NSIS here, and gives up at the first error of the server.
+installer || { sleep 60; installer; } || { sleep 300; installer; }
 version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
 name=scarecrow-wallet-$version-windows-x86_64-setup.exe
 cp "$built"/bundle/nsis/*-setup.exe "$out/$name"

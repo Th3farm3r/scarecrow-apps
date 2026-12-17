@@ -297,7 +297,7 @@ FunctionEnd
 ; 3. Scarecrow: where the wallet still is
 !define MUI_PAGE_CUSTOMFUNCTION_PRE un.SkipIfPassiveOrUpdating
 !define MUI_FINISHPAGE_TITLE "The program is removed. Your wallet is not."
-!define MUI_FINISHPAGE_TEXT "Your wallet is still on this computer, in$\r$\n$\r$\n$LOCALAPPDATA\${BUNDLEID}$\r$\n$\r$\nDelete that folder only if you have your 24 words."
+!define MUI_FINISHPAGE_TEXT "Your wallet is still on this computer, in$\r$\n$\r$\n$LOCALAPPDATA\$\r$\n${BUNDLEID}$\r$\n$\r$\nDelete that folder only if you have your 24 words."
 !insertmacro MUI_UNPAGE_FINISH
 
 ;Languages

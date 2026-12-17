@@ -13,7 +13,7 @@ use common::{
     OtherNode, addresses_of, free_port, network_mined_by, restart, secret, wait, wallet,
     wallet_with,
 };
-use local_network::{Folder, Net, PEOPLE, copy_files};
+use local_network::{Folder, Net, PEOPLE, copy_files, wait_until};
 use scarecrow_wallet::engine::{Engine, TroubleKind};
 use scarecrow_wallet::node::NodeClient;
 use scarecrow_wallet::records::{Entry, Kind, Records};
@@ -144,6 +144,12 @@ async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
         .restore(secret(PHRASE), secret("first"))
         .await
         .unwrap();
+    // Once the search for used addresses is over, nothing is read again.
+    // Addresses 0 and 2 were used, so 3 is the one to give out.
+    wait(&engine, "the address to give out", |status| {
+        status.address == Some(engine_address(PHRASE, 3))
+    })
+    .await;
     let status = wait(&engine, "the wallet reads the chain", |status| {
         synced(status) && spendable(status) > 0
     })
@@ -180,11 +186,6 @@ async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
     assert_eq!(days.len(), 9);
     assert!(days.is_sorted_by(|newer, older| newer > older));
     assert_sums(&folder).await;
-    // Addresses 0 and 2 were used, so 3 is the one to give out.
-    wait(&engine, "the address to give out", |status| {
-        status.address == Some(engine_address(PHRASE, 3))
-    })
-    .await;
     assert_eq!(engine.addresses().unwrap().len(), 4);
 
     // A second wallet, made from nothing.
@@ -566,6 +567,7 @@ async fn the_miner_runs_only_when_it_should() {
     // Settings and labels are there after a restart of the wallet.
     engine.set_label(1, "  Mining  ").unwrap();
     engine.end().await;
+    drop(engine);
     let engine = wallet(&folder, &net);
     assert!(!engine.settings().pause_on_battery);
     assert_eq!(engine.status().borrow().wallet, WalletState::Locked);
@@ -573,8 +575,17 @@ async fn the_miner_runs_only_when_it_should() {
 
     // Lost records are made again, as far as the chain knows them.
     engine.end().await;
+    drop(engine);
     for file in ["records.db", "records.db-wal", "records.db-shm"] {
-        let _ = std::fs::remove_file(folder.file(file));
+        let file = folder.file(file);
+        // Windows deletes no file that is open, and a wallet that ends closes
+        // it a moment later.
+        tokio::task::block_in_place(|| {
+            wait_until(10, "the records are deleted", || {
+                let _ = std::fs::remove_file(&file);
+                !file.exists()
+            });
+        });
     }
     let engine = wallet(&folder, &net);
     assert_eq!(engine.status().borrow().address, None);

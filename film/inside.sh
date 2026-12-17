@@ -11,13 +11,21 @@ peer ip link set lo up; peer ip addr add 51.222.73.158/32 dev far; peer ip link 
 node() { peer runuser -u somebody -- nice -n 19 /deb/usr/bin/scarecrowd --data-dir /tmp/peer --listen 51.222.73.158:28280 --rpc-bind 127.0.0.1:1111 "$@" 2>>/tmp/peer.log; }
 ask() { peer curl -s -H "Authorization: Bearer $(cat /tmp/peer/rpc-cookie)" -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"get_info"}' http://127.0.0.1:1111; }
 say "the peer mines"
+# A chain made by chain.sh, or some blocks first, so that the wallet has a
+# chain to read.
+if [ -f /chain.tar.gz ]; then
+    tar -C /tmp -xzf /chain.tar.gz && mv /tmp/chain /tmp/peer && chown -R somebody /tmp/peer
+else
 # Some blocks first, so that the wallet has a chain to read.
 node --mine --address "$PEER_ADDRESS" --threads 2 & mining=$!
 until ask 2>/dev/null | grep -qE '"best_block":\{"height":([4-9]|[1-9][0-9])'; do sleep 2; kill -0 $mining; done
 peer pkill -TERM scarecrowd || true; wait $mining || true
+fi
 node & sleep 3; say "the peer has $(ask | grep -o '"best_block":{"height":[0-9]*')"
 install -d -o somebody /out
 Xvfb :9 -screen 0 1920x1080x24 -nolisten tcp >/dev/null 2>&1 & sleep 2
+# Outside the window, too, the pointer is the ordinary arrow.
+DISPLAY=:9 xsetroot -xcf /usr/share/icons/Adwaita/cursors/left_ptr 48
 say "filming"
 runuser -u somebody -- env FILM_REAL=1 DISPLAY=:9 TZ=UTC CARGO_TARGET_DIR=run HOME="$(getent passwd somebody | cut -d: -f6)" WEBKIT_DRIVER="$(command -v WebKitWebDriver)" node "/apps/film/$1" /out
 kill $(jobs -p) 2>/dev/null || true

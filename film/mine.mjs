@@ -52,14 +52,22 @@ try {
   await film.pause(2);
   await film.press("Mining");
   await wallet.sees("Switched off");
+  const xFrom = film.shown;
   await film.pause(2);
   film.say("Switch it on.");
   await film.press("Start mining");
   await wallet.sees("Switched on");
-  await film.pause(3);
+  // The part of the next block may show before the share that made it. That
+  // moment is left out.
+  const ahead = /Part of the next block\s+[1-9]|Part of the next block\s+0\.[0-9]*[1-9]/;
+  for (let shown = 0; shown < 3; shown += 0.2) {
+    if (ahead.test(await wallet.text())) break;
+    await film.pause(0.2);
+  }
   const waited = await film.cut(() =>
     wallet.sees(/Shares found since it started\s+[1-9]/, 1800),
   );
+  const xTo = film.shown + 2;
   film.say(
     `The first share took about ${Math.max(1, Math.round(waited))} seconds, on a small private network. On the test network it can take longer. The wait is cut.`,
   );
@@ -78,13 +86,17 @@ try {
   await film.pause(5);
   await film.press("Home");
   await wallet.sees("Spendable");
-  film.say("Every payout is locked for 7 days before you can spend it.");
+  film.say(
+    "Every payout is locked for 7 to 8 days before you can spend it. A whole day's payouts unlock together.",
+  );
   await film.pause(5);
   film.say(
     "Rewards are small in the first 30 days. They rise to the full 10 straw a block at block 21,600.",
   );
   await film.pause(6);
   await film.end(`${out}/mine`);
+  // For X: from the Mining page to the first share.
+  await film.excerpt(`${out}/mine`, `${out}/mine-x`, xFrom, xTo);
 } finally {
   await wallet.stop().catch(() => null);
   await net.stop();

@@ -39,6 +39,10 @@ export class Film {
     });
     this.answers = createInterface({ input: this.hand.stdout })[Symbol.asyncIterator]();
     await this.#tell(`size ${WIDTH} ${HEIGHT}`);
+    // The bare screen's pointer is X's cross. The wallet's sidebar sets the
+    // arrow, so the pointer starts there and moves a little.
+    await this.#tell("move 240 250");
+    await this.#tell("move 250 255");
     await sleep(1.5);
     const grab = `-y -loglevel error -f x11grab -framerate 30 -draw_mouse 1 -video_size ${WIDTH}x${HEIGHT}`;
     this.recorder = run("ffmpeg", [
@@ -46,9 +50,10 @@ export class Film {
       ...["-i", process.env.DISPLAY, ...X264, "-preset", "ultrafast", "-crf", "12"],
       this.raw,
     ]);
-    await sleep(1);
+    // The recording's first second is the moment it was started.
     this.began = Date.now() / 1000;
     this.from = 0;
+    await sleep(1);
   }
 
   get now() {
@@ -90,6 +95,25 @@ export class Film {
 
   async rest(x, y) {
     await this.#tell(`move ${x} ${y}`);
+  }
+
+  /** Where the film is now, in the finished film's seconds. */
+  get shown() {
+    const kept = this.kept.reduce((sum, [from, to]) => sum + (to - from), 0);
+    return kept + (this.now - this.from);
+  }
+
+  /** A part of the finished film, from and to its seconds, for X. */
+  async excerpt(film, name, from, to) {
+    const last = run("ffmpeg", [
+      ...["-y", "-loglevel", "error", "-ss", from.toFixed(2), "-to", to.toFixed(2)],
+      ...["-i", `${film}.mp4`, ...X264],
+      ..."-preset slow -crf 20 -movflags +faststart -map_metadata -1 -fflags +bitexact -an".split(
+        " ",
+      ),
+      `${name}.mp4`,
+    ]);
+    await last.ended;
   }
 
   /** Leaves out what happens meanwhile. */

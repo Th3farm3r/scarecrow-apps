@@ -97,11 +97,36 @@ jobs:
           pnpm --filter @scarecrow/wallet build
       - name: Lints
         run: cargo clippy -p scarecrow-wallet -p local-network --all-targets --locked -- -D warnings
+      - name: How long the disks take to flush, as the node does after each share
+        env:
+          WORK: ${{ runner.temp }}
+        run: |
+          python - "$TEMP" "$WORK" <<'END'
+          import os, sys, time
+          for folder in sys.argv[1:]:
+              path = os.path.join(folder, "flush.bin")
+              with open(path, "wb") as file:
+                  start = time.perf_counter()
+                  for _ in range(200):
+                      file.write(bytes(4096))
+                      file.flush()
+                      os.fsync(file.fileno())
+                  print(f"{folder[:2]} {(time.perf_counter() - start) * 5:.2f} ms a flush")
+              os.remove(path)
+          END
+      # The system's disk flushes slowly, and the tests make chains of thousands
+      # of blocks. They keep them on the disk that the work is on.
       - name: Tests
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: |
           cargo build --locked -p local-network
           cargo test --locked -p scarecrow-wallet --no-fail-fast
       - name: The real node under the wallet
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: |
           wallet/build-node.sh
           cargo test --locked -p scarecrow-wallet --test real_node -- --ignored

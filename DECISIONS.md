@@ -423,8 +423,8 @@ The documentation links to this repository's releases. They open for nobody
 until the repository is public. Default: the link stays, since no release exists
 before that either.
 
-Ruled on 2026-12-17: the link stays. This repository becomes public before the
-test network starts, after a scan of its whole history, when the Farmer says so.
+Ruled on 2026-12-17: the link stays. This repository became public on
+2026-12-17, after a scan of its whole history, its build logs and the packages.
 
 ### Q52. Slow mode in a raid (A7, 2026-12-17)
 
@@ -503,3 +503,11 @@ The bot's service does not run unless that table is loaded.
 and so a key, and cost a few cents. CI does not run them. `bot/README.md` says
 how. The tests that CI runs use the real libraries against a Discord and a model
 of their own on the same machine.
+
+### Q63. The wallet's tests on Windows (A6, 2026-12-17)
+
+The node flushes the disk after every share, so that a crash loses nothing. On
+GitHub's Windows machines the system's disk is so slow at it that a chain of
+6,450 blocks took 24 minutes, and the tests ran out of time. Default: they keep
+their chains on the disk the work is on, and the run measures both disks. What
+a slow disk means for a new node's first sync is asked of the designer.

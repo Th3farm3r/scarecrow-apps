@@ -156,7 +156,10 @@ wallet/release/build.sh
 makes an AppImage and a .deb in `target/wallet-release`, in a container: it takes
 podman or docker on an x86-64 machine. Anyone gets the same bytes from the same
 commit. The node inside is the program of the node's own release, byte for byte.
-`wallet/release/build-windows.sh` makes the installer for Windows, on Windows.
+`wallet/release/build-windows.sh` makes the installer for Windows, on Windows, in
+`C:\wallet-build`, and the node for it in `C:\scarecrow-build`. No other folder on
+`C:` may begin with "scarec": Windows numbers such folders in their short names,
+which end up in the programs and change their bytes.
 `wallet/release/linux/try-package.sh` and `wallet/release/windows/try-installer.ps1`
 install a package on a clean system and start it. GitHub Actions runs all of
 them when the workflow "Packages" is started by hand.

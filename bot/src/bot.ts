@@ -231,6 +231,8 @@ export class Bot {
     });
     this.client.on(Events.Error, (error) => console.error(`Discord: ${error}`));
 
+    // Whoever's time ran out while the bot was away waits no longer.
+    await this.moderation.tick();
     await this.lookForReleases();
     if (this.parts.timers !== false) {
       const every = (seconds: number, work: () => Promise<unknown>) =>

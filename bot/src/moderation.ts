@@ -1,6 +1,12 @@
 // Carries out what the rules and the judgement decide, writes every action in
 // the log, and undoes it when a Helper says so. It has no way to ban anyone.
-import type { Guild, GuildMember, Role, TextChannel } from "discord.js";
+import {
+  DiscordAPIError,
+  type Guild,
+  type GuildMember,
+  type Role,
+  type TextChannel,
+} from "discord.js";
 import type { Config } from "./config.ts";
 import {
   CEILING,
@@ -192,11 +198,24 @@ export class Moderation {
       this.store.dropFact("raid");
       await this.log("Raid mode is over: 15 minutes without a burst.");
     }
-    for (const { member } of this.store.due(this.now())) await this.release(member);
+    // One that Discord refuses is tried again, and holds up nobody else.
+    for (const { member } of this.store.due(this.now())) {
+      await this.release(member).catch((error) =>
+        console.error(`still a newcomer, I try again: ${error}`),
+      );
+    }
+  }
+
+  /** Null only for somebody who has left, and not when Discord gives an error. */
+  private find(id: string): Promise<GuildMember | null> {
+    return this.place.guild.members.fetch(id).catch((error) => {
+      if (error instanceof DiscordAPIError && error.status === 404) return null;
+      throw error;
+    });
   }
 
   private async release(id: string) {
-    const member = await this.place.guild.members.fetch(id).catch(() => null);
+    const member = await this.find(id);
     // Whoever has left needs no release.
     if (member) await member.roles.remove(this.place.newcomer);
     this.store.released(id);
@@ -330,8 +349,7 @@ export class Moderation {
     const { kind, member: who } = action;
     let result = "It no longer counts against anyone.";
     if (!action.trial) {
-      const member =
-        who === null ? null : await this.place.guild.members.fetch(who).catch(() => null);
+      const member = who === null ? null : await this.find(who);
       if (kind === "timeout") {
         await member?.timeout(null, "undone by a Helper");
         result = "The timeout is over.";

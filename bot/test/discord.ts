@@ -77,6 +77,8 @@ export class Discord {
   commands: { name: string }[] = [];
   /** The next timeouts and kicks fail, as when a role is too high. */
   refuses = false;
+  /** Members whose roles Discord will not change. */
+  readonly stuck = new Set<string>();
   private socket: WebSocket | undefined;
   private sequence = 0;
   private close: () => Promise<void> = async () => {};
@@ -471,6 +473,7 @@ export class Discord {
     if (match) {
       const member = this.members.get(match[1] as string);
       if (!member) return gone;
+      if (this.stuck.has(match[1] as string)) return [403, { code: 50_013 }];
       const role = match[2] as string;
       member.roles = member.roles.filter((one) => one !== role);
       if (method === "PUT") member.roles.push(role);

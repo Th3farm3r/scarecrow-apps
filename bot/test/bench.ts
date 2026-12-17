@@ -185,6 +185,10 @@ export async function startBench(options: Options = {}) {
       return store;
     },
     now,
+    /** Lets time pass while the bot is away. */
+    skip(time: number) {
+      clock.time += time;
+    },
     /** Lets time pass, and does what the bot does every few seconds. */
     async pass(time: number) {
       clock.time += time;

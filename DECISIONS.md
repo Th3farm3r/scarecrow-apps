@@ -590,4 +590,13 @@ libraries of the node write it into their messages. The wallet was built in
 `C:\scarecrow-wallet-build` and the node, after it, in `C:\scarecrow-build`: the
 second became `SCAREC~2`, where the node's own build has `SCAREC~1`. The wallet's
 folder is now `C:\wallet-build`. Whoever builds the node on a machine of their
-own must not have another folder on `C:` whose name begins with "scarec".
+own must not have another folder on `C:` whose name begins with "scarec". The
+first version of the node after the test network start maps the short name away.
+
+### Q71. Newcomers when the bot was away (A7, 2026-12-17)
+
+Ruled: a restart releases every newcomer whose time ran out meanwhile. The bot
+does that as soon as it is ready. One whose role Discord refuses to change held
+up all those after them, and is now tried again alone. An error of Discord was
+taken for "has left", and the newcomer would have been forgotten with the role
+on; only a member who is really gone is forgotten now.

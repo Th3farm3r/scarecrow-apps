@@ -64,6 +64,29 @@ test(
 );
 
 test(
+  "a restart releases those whose time ran out meanwhile, whoever else is stuck",
+  withBench({}, async (bench) => {
+    const { discord } = bench;
+    const stuck = discord.join("Ann");
+    const gone = discord.join("Cleo");
+    const free = discord.join("Ben");
+    const all = [stuck, gone, free];
+    await until("they are held", () => all.every((id) => discord.isHeld(id)));
+    await bench.end();
+    discord.stuck.add(stuck);
+    discord.members.delete(gone);
+    bench.skip(10 * MINUTE);
+    await bench.start();
+    await until("Ben is free", () => !discord.isHeld(free));
+    assert.ok(discord.isHeld(stuck));
+    discord.stuck.clear();
+    await bench.pass(5000);
+    assert.ok(!discord.isHeld(stuck), "it was tried again");
+    assert.deepEqual(bench.store.due(bench.now()), []);
+  }),
+);
+
+test(
   "a raid of 20 joins: one alert, all are held, and it ends by itself",
   withBench({}, async (bench) => {
     const { discord } = bench;

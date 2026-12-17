@@ -157,7 +157,7 @@ Every block creates 10 straw, forever. There is no halving and no supply cap.
 Nobody gets straw at launch except by mining it, the founder included.
 
 - **No premine, no sale, no allocation.** The genesis block funds no account.
-- **Proof of no early mining.** The first block of each network names a recent Bitcoin block, which shows that nothing was mined before the announced start.
+- **Proof of no early mining.** The first block of each network names a recent Bitcoin block, which shows that nothing was mined before that Bitcoin block existed. For the test network it is taken about a day before the announced start, because the wallet has to be built with it.
 - **A slow start.** Rewards rise from zero to the full 10 straw over the first 30 days, so mining at the low early difficulty is worth little.
 - **Announced in advance.** The start time is published before launch.
 - **Builds anyone can check.** The software ships without a code signature from Microsoft or Apple, because getting one would require the founder's legal name. Each release can be rebuilt from its source to the same bytes, and its checksums are signed with the project's release key. Windows and macOS will warn that the app is unrecognized.
@@ -220,7 +220,7 @@ Nothing is live. The test network's node is being built, and no AI runs anything
 | 4. Self-written code | The AI ships its own changes to the runtime                                                                                                           | Not started    |
 | Later                | The brain moves to an open model, then onto miners' machines                                                                                          | Not started    |
 
-The node's source code is public at github.com/Th3farm3r/scarecrow under the MIT or Apache-2.0 licence, at your choice. The apps' code is published the same way before the public test network starts.
+The node's source code is public at github.com/Th3farm3r/scarecrow under the MIT or Apache-2.0 licence, at your choice. The apps' code is public too, at github.com/Th3farm3r/scarecrow-apps, under the same licences.
 
 ## Terms
 

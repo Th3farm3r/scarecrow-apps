@@ -111,7 +111,18 @@ sudo install scarecrow-&lt;version&gt;-linux-x86_64/scarecrowd scarecrow-&lt;ver
 <tr><td><code>-setup.exe</code></td><td>Start it. It needs no administrator.</td></tr>
 </tbody></table></div>
 <p><strong>Windows will warn you.</strong> It says &quot;Windows protected your PC&quot; and calls the publisher unknown. The warning means that nobody paid for a certificate in a legal name, and this project has an anonymous founder. It says nothing about the file. Check the file as above. If the checksum and the signature are right, choose &quot;More info&quot; and then &quot;Run anyway&quot;. If either is wrong, delete the file.</p>
+<p>It is made for Windows 11. Nobody has tried it on Windows 10.</p>
 <p>The wallet&#39;s window is drawn by Microsoft&#39;s WebView2, which Windows 11 has. Where it is missing, the installer fetches it from Microsoft.</p>
+<p>Every Windows release is built twice too, on the same version of GitHub&#39;s build machine, and its release notes name that version and its Visual Studio. A build on a later version may give other bytes.</p>
+<h2 id="remove-the-graphical-wallet">Remove the graphical wallet</h2>
+<p>Removing the program does not remove your wallet. Your keys stay on the computer, in this folder:</p>
+<div class="scroll" tabindex="0" role="group" aria-label="Table"><table>
+<thead><tr><th>System</th><th>Folder</th></tr>
+</thead>
+<tbody><tr><td>Linux</td><td><code>~/.local/share/com.donotbuystraw.wallet</code></td></tr>
+<tr><td>Windows</td><td><code>%LOCALAPPDATA%\com.donotbuystraw.wallet</code></td></tr>
+</tbody></table></div>
+<p><strong>Delete that folder only if you have your 24 words.</strong> Without the words and without the folder, your straw is gone.</p>
 <p class="next"><a href="/docs">Before: Start here</a>
 <a href="/docs/run-a-node">Next: Run a node</a></p>
 </main>

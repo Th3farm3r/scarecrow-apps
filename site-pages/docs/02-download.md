@@ -63,4 +63,19 @@ Every Linux release is also reproducible: building the tagged source with `relea
 
 **Windows will warn you.** It says "Windows protected your PC" and calls the publisher unknown. The warning means that nobody paid for a certificate in a legal name, and this project has an anonymous founder. It says nothing about the file. Check the file as above. If the checksum and the signature are right, choose "More info" and then "Run anyway". If either is wrong, delete the file.
 
+It is made for Windows 11. Nobody has tried it on Windows 10.
+
 The wallet's window is drawn by Microsoft's WebView2, which Windows 11 has. Where it is missing, the installer fetches it from Microsoft.
+
+Every Windows release is built twice too, on the same version of GitHub's build machine, and its release notes name that version and its Visual Studio. A build on a later version may give other bytes.
+
+## Remove the graphical wallet
+
+Removing the program does not remove your wallet. Your keys stay on the computer, in this folder:
+
+| System  | Folder                                       |
+| ------- | -------------------------------------------- |
+| Linux   | `~/.local/share/com.donotbuystraw.wallet`    |
+| Windows | `%LOCALAPPDATA%\com.donotbuystraw.wallet`    |
+
+**Delete that folder only if you have your 24 words.** Without the words and without the folder, your straw is gone.

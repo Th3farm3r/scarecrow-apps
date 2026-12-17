@@ -164,7 +164,7 @@ that is signed, with the key of the node's releases.
 | ------- | ------------------------------------------------------------- |
 | Linux   | The .deb: Debian 12, Ubuntu 22.04, and newer                  |
 | Linux   | The AppImage: the same, Fedora 43, and others with glibc 2.35 |
-| Windows | The installer: Windows 10 and 11. It needs no administrator.  |
+| Windows | The installer: Windows 11. Windows 10 is untested.            |
 
 ## Rules
 

@@ -33,10 +33,10 @@ One person can mine with many addresses. So the largest bar shows the least that
 
 Above the bars is the place for warnings. They have three levels, **Notice**, **Warning** and **Alert**, and come from two causes:
 
-| What is measured                                                | Notice  | Warning | Alert |
-| --------------------------------------------------------------- | ------- | ------- | ----- |
-| The largest address's part of the work in the window            | 25%     | 40%     | 50%   |
-| The hashrate of the last hour, against the 24 hours before that | 3 times | 5 times |       |
+| What is measured                                                | Notice            | Warning           | Alert         |
+| --------------------------------------------------------------- | ----------------- | ----------------- | ------------- |
+| The largest address's part of the work in the window            | More than 25%     | More than 40%     | More than 50% |
+| The hashrate of the last hour, against the 24 hours before that | More than 3 times | More than 5 times |               |
 
 Somebody with more than half of the hashrate could undo recent blocks. A warning doesn't say that anyone is doing it. It says that it's possible, or that something has changed quickly.
 

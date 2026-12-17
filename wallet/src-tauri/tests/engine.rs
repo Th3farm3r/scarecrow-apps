@@ -69,16 +69,36 @@ async fn assert_sums(folder: &Folder) {
     assert_sums_of(folder, rpc, &folder.file("node")).await;
 }
 
-/// The same with the node that serves its RPC at `rpc`.
+/// The same with the node that serves its RPC at `rpc`. The two are compared
+/// at the same block: a node may have one more that the wallet has yet to read.
 async fn assert_sums_of(folder: &Folder, rpc: std::net::SocketAddr, data_dir: &Path) {
     let node = NodeClient::connect(rpc, data_dir).await.unwrap();
     let records = Records::open(&folder.file("records.db")).unwrap();
-    let sums: HashMap<String, i64> = records.sums().unwrap();
-    for own in records.addresses().unwrap() {
-        let account = node.account(&own.address).await.unwrap();
-        let held = account.balance + account.locked.iter().map(|it| it.amount).sum::<u64>();
-        let sum = sums.get(&own.address).copied().unwrap_or(0);
-        assert_eq!(u64::try_from(sum).unwrap(), held, "address {}", own.number);
+    let start = std::time::Instant::now();
+    loop {
+        let best = node.info().await.unwrap().best_block.id;
+        let read_to = || records.last_block().unwrap().map(|(_, id, _)| id);
+        let same_before = read_to().as_ref() == Some(&best);
+        let sums: HashMap<String, i64> = records.sums().unwrap();
+        let mut compared = Vec::new();
+        for own in records.addresses().unwrap() {
+            let account = node.account(&own.address).await.unwrap();
+            let held = account.balance + account.locked.iter().map(|it| it.amount).sum::<u64>();
+            let sum = sums.get(&own.address).copied().unwrap_or(0);
+            compared.push((own.number, u64::try_from(sum).unwrap(), held));
+        }
+        let same_after = node.info().await.unwrap().best_block.id == best;
+        if same_before && same_after && read_to().as_ref() == Some(&best) {
+            for (number, sum, held) in compared {
+                assert_eq!(sum, held, "address {number}");
+            }
+            return;
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(60),
+            "the wallet does not reach the node's best block"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
     }
 }
 

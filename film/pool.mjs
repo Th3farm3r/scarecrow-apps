@@ -19,6 +19,14 @@ const page = await Chrome.open(process.env.CHROME, `${BARN}field`);
 try {
   await page.sees("The payout window");
   await page.until(`document.body.innerText.includes("Miners in the window")`, 300);
+  // An ID shows its whole self beside it the moment the pointer passes over
+  // it, as the pointer crosses a page on its way to rest. The film hides
+  // that, and nothing else changes.
+  await page.run(
+    `const sheet = new CSSStyleSheet();
+     sheet.replaceSync(".id-full { display: none !important; }");
+     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];`,
+  );
   step("filming");
   const film = new Film(page, `${out}/pool-raw.mkv`);
   await film.start();

@@ -13,6 +13,8 @@ const sleep = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000
 
 /** The picture is twice as fine as the window, so that text reads on a phone. */
 export const SCALE = 2;
+/** Seconds within which a page surely paints what its layout became. */
+const PAINTED = 0.3;
 const WIDTH = 1920;
 const HEIGHT = 1080;
 const X264 = "-c:v libx264 -pix_fmt yuv420p".split(" ");
@@ -194,35 +196,135 @@ export class Film {
     const last = this.covers.at(-1);
     const open = last && last.to === Number.POSITIVE_INFINITY;
     if (open && last.at.join() === at.join()) return;
+    if (open) {
+      // The page paints a frame or more after its layout moves, and the panel
+      // moves at once: so first it covers both places, until the page has
+      // surely painted, and only then the new one.
+      const left = Math.min(last.at[0], at[0]);
+      const top = Math.min(last.at[1], at[1]);
+      const both = [
+        left,
+        top,
+        Math.max(last.at[0] + last.at[2], at[0] + at[2]) - left,
+        Math.max(last.at[1] + last.at[3], at[1] + at[3]) - top,
+      ];
+      await this.#show(both);
+      await sleep(PAINTED);
+    }
+    await this.#show(at);
+  }
+
+  async #show(at) {
     await this.#tell(`cover ${at.join(" ")}`);
-    if (open) last.to = this.now;
+    const last = this.covers.at(-1);
+    if (last && last.to === Number.POSITIVE_INFINITY) {
+      last.to = this.now;
+      await this.#repaint();
+    }
     this.covers.push({ at, from: this.now, to: Number.POSITIVE_INFINITY });
+  }
+
+  /** Where a panel was, X leaves the window's background until the page
+   * paints again, which an idle page may not do for seconds. A change of
+   * opacity too small to alter a pixel makes it paint everything. */
+  async #repaint() {
+    await this.window.run(
+      `document.body.style.opacity = "0.999";
+       requestAnimationFrame(() => requestAnimationFrame(() => { document.body.style.opacity = ""; }));`,
+    );
   }
 
   async uncover() {
     this.covering = undefined;
     const last = this.covers.at(-1);
     if (last && last.to === Number.POSITIVE_INFINITY) {
+      // What it covered may still be painted, though the page moved on.
+      await sleep(PAINTED);
       last.to = this.now;
       await this.#tell("uncover");
+      await this.#repaint();
     }
   }
 
-  /** The panels' words, drawn onto them in the finished film. */
-  #coverWords() {
+  /** The panels' words, drawn onto them in the finished film: in each frame of
+   * the recording, onto the panel that the frame shows. The clock that times
+   * the panels runs a little ahead of the recording, so the frames decide. */
+  async #coverWords() {
     if (this.covers.length === 0) return [];
+    const shown = await this.#panelsShown();
     const font = execFileSync("fc-match", ["-f", "%{file}", "Liberation Sans"], { encoding: "utf8" });
-    return this.covers.map(({ at: [left, top, width, height], from, to }) =>
-      [
-        `drawtext=fontfile=${font}`,
-        `text='${COVERED}'`,
-        "fontcolor=white",
-        "fontsize=40",
-        `x=${left}+(${width}-text_w)/2`,
-        `y=${top}+(${height}-text_h)/2`,
-        `enable='between(t,${from.toFixed(2)},${Math.min(to, 1e6).toFixed(2)})'`,
-      ].join(":"),
+    return this.covers.flatMap(({ at: [left, top, width, height] }, index) => {
+      const frames = shown.get(index);
+      if (!frames) return [];
+      return [
+        [
+          `drawtext=fontfile=${font}`,
+          `text='${COVERED}'`,
+          "fontcolor=white",
+          "fontsize=40",
+          `x=${left}+(${width}-text_w)/2`,
+          `y=${top}+(${height}-text_h)/2`,
+          `enable='${frames.map(([from, to]) => `between(n,${from},${to})`).join("+")}'`,
+        ].join(":"),
+      ];
+    });
+  }
+
+  /** For each panel, the runs of frames of the recording that show it: where a
+   * frame shows several, as while one moves, the largest. */
+  async #panelsShown() {
+    const [width, height] = [WIDTH / 4, HEIGHT / 4];
+    const decoder = spawn(
+      "ffmpeg",
+      ["-loglevel", "error", "-i", this.raw, "-fps_mode", "passthrough",
+       "-vf", `scale=${width}:${height}:flags=neighbor`, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+      { stdio: ["ignore", "pipe", "inherit"] },
     );
+    // Points inside each panel, away from its edges.
+    const points = this.covers.map(({ at: [left, top, w, h] }) => {
+      const all = [];
+      for (let i = 1; i <= 5; i++) {
+        for (let j = 1; j <= 3; j++) {
+          all.push([
+            Math.round((left + (w * i) / 6) / 4),
+            Math.round((top + (h * j) / 4) / 4),
+          ]);
+        }
+      }
+      return all.filter(([x, y]) => x >= 0 && y >= 0 && x < width && y < height);
+    });
+    const size = width * height * 3;
+    const shown = new Map();
+    let frame = 0;
+    let rest = Buffer.alloc(0);
+    for await (const chunk of decoder.stdout) {
+      rest = Buffer.concat([rest, chunk]);
+      for (; rest.length >= size; rest = rest.subarray(size), frame++) {
+        let best = -1;
+        let area = 0;
+        points.forEach((all, index) => {
+          const hits = all.filter(([x, y]) => {
+            const at = (y * width + x) * 3;
+            return (
+              Math.abs(rest[at] - 0x3b) + Math.abs(rest[at + 1] - 0x40) + Math.abs(rest[at + 2] - 0x46) <
+              12
+            );
+          }).length;
+          const [, , w, h] = this.covers[index].at;
+          if (all.length > 0 && hits >= all.length * 0.8 && w * h > area) {
+            best = index;
+            area = w * h;
+          }
+        });
+        if (best < 0) continue;
+        const runs = shown.get(best) ?? [];
+        const last = runs.at(-1);
+        if (last && last[1] === frame - 1) last[1] = frame;
+        else runs.push([frame, frame]);
+        shown.set(best, runs);
+      }
+    }
+    return shown;
   }
 
   /** Leaves out what happens meanwhile. */
@@ -244,7 +346,7 @@ export class Film {
       ([from, to]) => `between(t,${from.toFixed(2)},${to.toFixed(2)})`,
     );
     const filter = [
-      ...this.#coverWords(),
+      ...(await this.#coverWords()),
       `select='${parts.join("+")}',setpts=N/30/TB${height ? `,scale=-2:${height}` : ""}`,
     ].join(",");
     const last = run("ffmpeg", [

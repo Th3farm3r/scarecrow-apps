@@ -36,3 +36,32 @@ export async function addressOf(wallet) {
 export const field = (label) =>
   `const named = [...document.querySelectorAll("label")].find((one) => one.textContent === ${JSON.stringify(label)});
    return named && document.getElementById(named.htmlFor);`;
+
+/** Tells the page never to draw the list of words, or what is typed into a
+ * field that isn't a passphrase, and checks that it obeys. The wallet's
+ * content policy refuses a <style> element; a sheet made by script is
+ * allowed. */
+export async function hideWords(wallet) {
+  await wallet.run(
+    `const sheet = new CSSStyleSheet();
+     sheet.replaceSync(arguments[0]);
+     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];`,
+    `section.words ol { visibility: hidden !important; }
+     .field input:not([type="password"]), .field textarea {
+       color: transparent !important;
+       caret-color: transparent !important;
+     }`,
+  );
+  const hidden = await wallet.run(
+    `const probe = document.createElement("section");
+     probe.className = "words";
+     probe.innerHTML = '<ol><li>probe</li></ol><div class="field"><input><textarea></textarea></div>';
+     document.body.append(probe);
+     const clear = (one) => getComputedStyle(probe.querySelector(one)).color === "rgba(0, 0, 0, 0)";
+     const ok = getComputedStyle(probe.querySelector("ol")).visibility === "hidden"
+       && clear("input") && clear("textarea");
+     probe.remove();
+     return ok;`,
+  );
+  if (!hidden) throw new Error("the page would draw the words");
+}

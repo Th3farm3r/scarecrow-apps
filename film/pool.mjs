@@ -36,7 +36,9 @@ try {
   film.say("Blocks lists the newest blocks, and who found them.");
   await film.press("Blocks");
   await page.until(`(function () { ${top} })() !== null`);
-  await film.pause(3);
+  await film.pause(1.5);
+  const xFrom = film.shown;
+  await film.pause(1.5);
   const before = await page.run(topHeight);
   const waited = await film.cut(() =>
     page.until(`(function () { ${topHeight} })() !== ${JSON.stringify(before)}`, 1800),
@@ -46,11 +48,11 @@ try {
   film.say(`A new block. It took about ${wait} here, and the wait is cut. One miner found it.`);
   await film.pause(4);
   await film.pressFound(top);
-  await page.sees("What it paid");
-  // Over plain numbers, where no link shows its whole address.
+  // Away at once, before the block's page opens under the pointer, and over
+  // plain numbers, where no link shows its whole address.
   await film.rest(1700, 900);
+  await page.sees("What it paid");
   await film.readOn(heading("What it paid"));
-  const xFrom = film.shown;
   film.say(
     "It pays everyone in the payout window, by their part of the work, not just its finder. Nobody runs the pool, takes a fee or holds the coins in between.",
   );
@@ -59,7 +61,7 @@ try {
   film.say("So a small miner is paid in almost every block, and not once in months.");
   await film.pause(5);
   await film.end(`${out}/pool`);
-  // For X: the split.
+  // For X: a new block, found by one miner, pays all three.
   await film.excerpt(`${out}/pool`, `${out}/pool-x`, xFrom, xTo);
   step(`the cut for X: ${xFrom.toFixed(1)} to ${xTo.toFixed(1)} s, the wait ${Math.round(waited)} s`);
 } finally {

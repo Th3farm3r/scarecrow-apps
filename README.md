@@ -167,11 +167,11 @@ them when the workflow "Packages" is started by hand.
 `wallet/release/list.sh` joins the checksums of both builds into the one list
 that is signed, with the key of the node's releases.
 
-| Runs on | Package                                                       |
-| ------- | ------------------------------------------------------------- |
-| Linux   | The .deb: Debian 12, Ubuntu 22.04, and newer                  |
-| Linux   | The AppImage: the same, Fedora 43, and others with glibc 2.35 |
-| Windows | The installer: Windows 11. Windows 10 is untested.            |
+| Runs on | Package                                                                                        |
+| ------- | ---------------------------------------------------------------------------------------------- |
+| Linux   | The .deb: Debian 12, Ubuntu 22.04, and newer                                                   |
+| Linux   | The AppImage: the same, Fedora 43, and others with glibc 2.35                                  |
+| Windows | The installer: Windows 11, tested for 24 hours in the final rehearsal. Windows 10 is untested. |
 
 ## Rules
 

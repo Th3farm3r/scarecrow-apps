@@ -2,5 +2,7 @@
 FROM docker.io/library/ubuntu:24.04
 RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
     xvfb x11-utils x11-xserver-utils curl ca-certificates procps python3 iproute2 ffmpeg fontconfig dbus adwaita-icon-theme \
-    libx11-6 libxtst6 webkit2gtk-driver libwebkit2gtk-4.1-0 libayatana-appindicator3-1 libgl1 libegl1 libgl1-mesa-dri
+    libx11-6 libxtst6 webkit2gtk-driver libwebkit2gtk-4.1-0 libayatana-appindicator3-1 libgl1 libegl1 libgl1-mesa-dri \
+    libnss3 libnspr4 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 \
+    libxdamage1 libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 libcairo2 libasound2t64 fonts-liberation
 RUN useradd --create-home somebody

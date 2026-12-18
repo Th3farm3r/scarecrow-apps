@@ -21,11 +21,29 @@ node --mine --address "$PEER_ADDRESS" --threads 2 & mining=$!
 until ask 2>/dev/null | grep -qE '"best_block":\{"height":([4-9]|[1-9][0-9])'; do sleep 2; kill -0 $mining; done
 peer pkill -TERM scarecrowd || true; wait $mining || true
 fi
-node & sleep 3; say "the peer has $(ask | grep -o '"best_block":{"height":[0-9]*')"
+if [ -f /barn.tar.gz ]; then
+    # The second node mines during the film, and the Barn reads it.
+    node --mine --address "$PEER_ADDRESS" --threads 2 --rpc-public 127.0.0.1:1112 & sleep 3
+    install -d -o somebody /tmp/barn
+    tar -C /tmp/barn --strip-components=1 -xzf /barn.tar.gz && chown -R somebody /tmp/barn
+    peer runuser -u somebody -- env NO_COLOR=1 /tmp/barn/barn-indexer --node 127.0.0.1:1112 --database /tmp/barn/barn.db 2>>/tmp/barn.log &
+    sleep 5
+    peer runuser -u somebody -- env NO_COLOR=1 NODE_ENV=production HOSTNAME=127.0.0.1 PORT=28300 BARN_DATABASE=/tmp/barn/barn.db \
+        BARN_NODE=http://127.0.0.1:1112 BARN_URL=http://127.0.0.1:28300 /tmp/barn/node /tmp/barn/web/barn/web/server.js >>/tmp/barn.log 2>&1 &
+    sleep 5
+else
+    node & sleep 3
+fi
+say "the peer has $(ask | grep -o '"best_block":{"height":[0-9]*')"
 install -d -o somebody /out
 Xvfb :9 -screen 0 1920x1080x24 -nolisten tcp >/dev/null 2>&1 & sleep 2
 # Outside the window, too, the pointer is the ordinary arrow.
 DISPLAY=:9 xsetroot -xcf /usr/share/icons/Adwaita/cursors/left_ptr 48
 say "filming"
+if [ -f /barn.tar.gz ]; then
+    # In the second node's network space, where the Barn is.
+    peer runuser -u somebody -- env DISPLAY=:9 TZ=UTC HOME="$(getent passwd somebody | cut -d: -f6)" CHROME=/chrome/chrome node "/apps/film/$1" /out
+else
 runuser -u somebody -- env FILM_REAL=1 DISPLAY=:9 TZ=UTC CARGO_TARGET_DIR=run HOME="$(getent passwd somebody | cut -d: -f6)" WEBKIT_DRIVER="$(command -v WebKitWebDriver)" node "/apps/film/$1" /out
+fi
 kill $(jobs -p) 2>/dev/null || true

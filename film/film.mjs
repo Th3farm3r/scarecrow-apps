@@ -74,17 +74,49 @@ export class Film {
 
   /** Goes to what a person would look for: a button or link by its words. */
   async to(words) {
-    const place = await this.window.run(
+    await this.toFound(
       `const all = [...document.querySelectorAll("a, button, input, [role=switch]")];
-       const one = all.find((each) => (each.innerText || each.getAttribute("aria-label") || "").trim().startsWith(arguments[0]));
-       if (!one) return null;
-       one.scrollIntoView({ block: "nearest", behavior: "smooth" });
-       const { x, y, width, height } = one.getBoundingClientRect();
-       return [x + width * 0.6, y + height * 0.6];`,
+       return all.find((each) => (each.innerText || each.getAttribute("aria-label") || "").trim().startsWith(arguments[0]));`,
       words,
     );
-    if (!place) throw new Error(`nothing is called ${words}`);
+  }
+
+  /** Goes to the element that `find`, run in the page, returns. */
+  async toFound(find, ...args) {
+    const found = await this.window.run(
+      `const one = (function () { ${find} }).apply(null, arguments);
+       if (one) one.scrollIntoView({ block: "nearest", behavior: "smooth" });
+       return Boolean(one);`,
+      ...args,
+    );
+    if (!found) throw new Error(`nothing found by ${find}`);
+    // Measured once the page has stopped moving.
+    await sleep(0.8);
+    const place = await this.window.run(
+      `const one = (function () { ${find} }).apply(null, arguments);
+       const { x, y, width, height } = one.getBoundingClientRect();
+       return [x + width * 0.6, y + height * 0.6];`,
+      ...args,
+    );
     await this.#tell(`move ${place.map((one) => Math.round(one * SCALE)).join(" ")}`);
+  }
+
+  /** Presses the element that `find` returns. */
+  async pressFound(find, ...args) {
+    await this.toFound(find, ...args);
+    await sleep(0.25);
+    await this.#tell("click");
+  }
+
+  /** Scrolls the page smoothly until the element that `find` returns is at
+   * its top, as a person reading on would. */
+  async readOn(find, ...args) {
+    await this.window.run(
+      `const one = (function () { ${find} }).apply(null, arguments);
+       if (one) one.scrollIntoView({ block: "start", behavior: "smooth" });`,
+      ...args,
+    );
+    await sleep(1.2);
   }
 
   async press(words) {

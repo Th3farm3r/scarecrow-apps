@@ -69,13 +69,19 @@ try {
   await page.sees("The payout window");
   await film.pause(3);
   film.say(
-    "One person can mine with many addresses. So the largest bar shows the least that one miner may hold, and not the most.",
+    "One person can mine with many addresses. So the largest address shows the least that one miner may hold, not the most.",
   );
   await film.readOn(heading("The payout window"));
   await film.pause(6);
-  if (
-    !(await page.run(`return document.body.innerText.includes("No warning stands.");`))
-  ) {
+  const says = (text) =>
+    page.run(`return document.body.innerText.includes(${JSON.stringify(text)});`);
+  if (await says("Not measured yet.")) {
+    film.say(
+      "Until the payout window is full, about 6 hours after the network starts, no miner's part can be measured.",
+    );
+    await film.readOn(heading("Hashrate warnings"));
+    await film.pause(6);
+  } else if (!(await says("No warning stands."))) {
     film.say("On a young network with few miners, warnings are normal.");
     await film.readOn(heading("Hashrate warnings"));
     await film.pause(5);

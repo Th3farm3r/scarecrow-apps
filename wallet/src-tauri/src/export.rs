@@ -11,7 +11,7 @@ use crate::records::{Contact, Entry, Kind};
 const HEADER: &str = "date,kind,amount,fee,address,contact,height,transaction,payouts,note";
 
 /// Straw from wisps, with every place: `-5.00460000`.
-fn straw(wisps: u64, negative: bool) -> String {
+pub fn straw(wisps: u64, negative: bool) -> String {
     let sign = if negative && wisps > 0 { "-" } else { "" };
     format!("{sign}{}.{:08}", wisps / 100_000_000, wisps % 100_000_000)
 }

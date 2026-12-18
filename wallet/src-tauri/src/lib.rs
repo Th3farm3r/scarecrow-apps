@@ -5,6 +5,7 @@
 pub mod about;
 pub mod backup;
 pub mod commands;
+pub mod console;
 pub mod engine;
 pub mod export;
 pub mod instance;

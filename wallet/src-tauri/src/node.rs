@@ -13,7 +13,7 @@ use jsonrpsee_core::rpc_params;
 use jsonrpsee_ws_client::{PingConfig, WsClient, WsClientBuilder};
 use sc_primitives::Transaction;
 use serde::de::{DeserializeOwned, Error as _};
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 
 /// The file in the node's data folder that holds its token.
 pub const TOKEN_FILE: &str = "rpc-cookie";
@@ -256,6 +256,26 @@ impl NodeClient {
         Ok(self.client.request(method, params).await?)
     }
 
+    /// One of the node's read-only answers as it comes, for the console.
+    /// The method is a literal of the console's own, never a typed name.
+    pub async fn ask_as_is(
+        &self,
+        method: &'static str,
+        params: ArrayParams,
+    ) -> Result<serde_json::Value, NodeError> {
+        const READ_ONLY: &[&str] = &[
+            "get_info",
+            "get_block",
+            "get_share",
+            "get_transaction",
+            "get_account",
+            "get_share_window",
+            "get_pool",
+        ];
+        assert!(READ_ONLY.contains(&method), "the console reads only");
+        self.call(method, params).await
+    }
+
     pub async fn info(&self) -> Result<Info, NodeError> {
         self.call("get_info", rpc_params![]).await
     }
@@ -307,4 +327,98 @@ impl NodeClient {
     pub async fn stop_mining(&self) -> Result<Mining, NodeError> {
         self.call("stop_mining", rpc_params![]).await
     }
+
+    pub async fn peers(&self) -> Result<Vec<PeerInfo>, NodeError> {
+        self.call("get_peers", rpc_params![]).await
+    }
+
+    pub async fn bans(&self) -> Result<Vec<BanInfo>, NodeError> {
+        self.call("get_bans", rpc_params![]).await
+    }
+
+    /// Refuses a peer, and the address it came from, for a day.
+    pub async fn ban_peer(&self, id: &str) -> Result<serde_json::Value, NodeError> {
+        self.call("ban_peer", rpc_params![id]).await
+    }
+
+    /// Lifts a ban, named as `get_bans` names it.
+    pub async fn lift_ban(&self, target: &str) -> Result<serde_json::Value, NodeError> {
+        self.call("lift_ban", rpc_params![target]).await
+    }
+
+    pub async fn disconnect_peer(&self, id: &str) -> Result<serde_json::Value, NodeError> {
+        self.call("disconnect_peer", rpc_params![id]).await
+    }
+
+    pub async fn traffic(&self) -> Result<TrafficInfo, NodeError> {
+        self.call("get_traffic", rpc_params![]).await
+    }
+
+    /// Bytes a second for answers to nodes that catch up; 0 for no limit.
+    pub async fn set_upload_limit(&self, limit: u64) -> Result<Option<u64>, NodeError> {
+        self.call("set_upload_limit", rpc_params![limit]).await
+    }
+}
+
+/// A connected peer, from `get_peers`.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct PeerInfo {
+    pub id: String,
+    pub address: String,
+    pub outbound: bool,
+    pub seed: bool,
+    pub agent: Option<String>,
+    pub block_height: Option<u64>,
+    pub answer_ms: Option<u64>,
+    pub received_per_second: u64,
+    pub sent_per_second: u64,
+    /// Unix seconds.
+    pub connected_since: u64,
+    pub offences: u32,
+}
+
+/// A ban in force, from `get_bans`.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct BanInfo {
+    /// What `lift_ban` takes.
+    pub target: String,
+    /// `address`, `network` or `peer`.
+    pub kind: String,
+    pub by_hand: bool,
+    /// Unix seconds.
+    pub until: u64,
+}
+
+/// Bytes each way.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+pub struct Both {
+    pub received: u64,
+    pub sent: u64,
+}
+
+/// What passed over some time, on the wire and by kind.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+pub struct TrafficBytes {
+    pub wire: Both,
+    pub shares: Both,
+    pub blocks: Both,
+    pub transfers: Both,
+    pub catch_up: Both,
+}
+
+/// A quarter hour of traffic.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct TrafficSlice {
+    /// Unix seconds.
+    pub begins: u64,
+    #[serde(flatten)]
+    pub bytes: TrafficBytes,
+}
+
+/// The answer to `get_traffic`.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct TrafficInfo {
+    pub per_second: Both,
+    pub slices: Vec<TrafficSlice>,
+    pub upload_limit: Option<u64>,
 }

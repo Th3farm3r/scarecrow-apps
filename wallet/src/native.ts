@@ -166,20 +166,40 @@ export type Peer = {
   address: string;
   outbound: boolean;
   seed: boolean;
-  agent: string;
-  behind: number;
-  reply_ms: number;
+  agent: string | null;
+  /** Blocks behind or ahead of this node's best, once it has said. */
+  behind: number | null;
+  ahead: number | null;
+  answer_ms: number | null;
   /** Bytes a second. */
-  down: number;
-  up: number;
-  connected: number;
+  received_per_second: number;
+  sent_per_second: number;
+  /** Seconds. */
+  connected_for: number;
   offences: number;
 };
-export type Ban = { address: string; by_hand: boolean; ends_in: number };
+/** A refusal: `target` is an address, a network (`…/64`) or a peer ID. */
+export type Ban = {
+  target: string;
+  kind: "address" | "network" | "peer";
+  by_hand: boolean;
+  ends_in: number;
+};
+export type Both = { received: number; sent: number };
+export type TrafficBytes = {
+  wire: Both;
+  shares: Both;
+  blocks: Both;
+  transfers: Both;
+  catch_up: Both;
+};
 export type Traffic = {
-  rates: { down: number; up: number }[];
-  today: { down: number; up: number };
-  kinds: { name: string; bytes: number }[];
+  now: Both;
+  /** The last hour, a point every 10 seconds, in bytes a second. */
+  hour: ({ time: number } & Both)[];
+  /** Since this computer's midnight, or since the node started if later. */
+  today: TrafficBytes;
+  upload_limit: number | null;
 };
 export type Contact = { name: string; address: string };
 
@@ -239,13 +259,13 @@ export const native = {
   changeSettings: (settings: Settings) => invoke<void>("change_settings", { settings }),
   restartNode: () => invoke<void>("restart_node"),
   nodeLog: () => invoke<string[]>("node_log"),
-  /** One of the console's commands. The native side refuses every other line. */
   peers: () => invoke<Peer[]>("peers"),
-  disconnect: (id: string) => invoke<void>("disconnect", { id }),
-  ban: (id: string) => invoke<void>("ban", { id }),
+  disconnectPeer: (id: string) => invoke<void>("disconnect_peer", { id }),
+  banPeer: (id: string) => invoke<void>("ban_peer", { id }),
   bans: () => invoke<Ban[]>("bans"),
-  unban: (address: string) => invoke<void>("unban", { address }),
-  traffic: () => invoke<Traffic>("traffic"),
+  liftBan: (target: string) => invoke<void>("lift_ban", { target }),
+  traffic: () => invoke<Traffic>("traffic", { offset: utcOffset() }),
+  setUploadLimit: (limit: number | null) => invoke<void>("set_upload_limit", { limit }),
   contacts: () => invoke<Contact[]>("contacts"),
   keepContact: (contact: Contact) => invoke<void>("keep_contact", { contact }),
   forgetContact: (address: string) => invoke<void>("forget_contact", { address }),
@@ -258,7 +278,7 @@ export const native = {
   paperPlaces: () => invoke<number[]>("paper_places"),
   checkPaper: (words: string[]) =>
     invoke<{ right: boolean; places: number[] }>("check_paper", { words }),
-  console: (line: string) => invoke<string>("console", { line }),
+  console: (line: string) => invoke<string>("console", { line, offset: utcOffset() }),
   about: () =>
     invoke<{ version: string; checksums: { file: string; sha256: string | null }[] }>(
       "about",

@@ -113,6 +113,7 @@ impl Engine {
         settings.backup_folder = None;
         settings.threads = None;
         settings.hold_backups = false;
+        settings.upload_limit = None;
         Ok(Contents {
             made: now(),
             addresses: addresses.max(1),
@@ -146,7 +147,10 @@ impl Engine {
     }
 
     /// Settings that a backup does not need to follow: no backup is made.
-    fn save_settings_quietly(&self, settings: crate::settings::Settings) -> Result<(), Trouble> {
+    pub(super) fn save_settings_quietly(
+        &self,
+        settings: crate::settings::Settings,
+    ) -> Result<(), Trouble> {
         settings
             .save(&self.folder.join("settings.json"))
             .map_err(|error| trouble(format!("The settings could not be kept: {error}.")))?;

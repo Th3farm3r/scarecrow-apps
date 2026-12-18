@@ -27,7 +27,10 @@ use crate::status::{Balance, NodeState, Pause, Status, Unlock, WalletState};
 use crate::vault::{NewPhrase, RESTORED_ADDRESSES, Vault, VaultError};
 
 mod backups;
+mod console;
+mod network;
 pub use backups::{BackupView, FileView, PAPER_AGAIN, PaperAnswer, folder_of};
+pub use network::{BanView, PeerView, TrafficView};
 
 /// How often the node is asked how it is.
 const LOOK_EVERY: Duration = Duration::from_secs(2);
@@ -181,6 +184,8 @@ pub struct Engine {
     /// The bundled node's program.
     program: PathBuf,
     rates: Mutex<Rates>,
+    /// The line's last hour, for the Traffic tab.
+    line: Mutex<network::Line>,
     status: watch::Sender<Status>,
     review: Mutex<Option<Review>>,
     used_at: Mutex<SystemTime>,
@@ -297,6 +302,7 @@ impl Engine {
             node: Mutex::default(),
             program: setup.program,
             rates: Mutex::default(),
+            line: Mutex::default(),
             status: watch::Sender::default(),
             review: Mutex::default(),
             used_at: Mutex::new(SystemTime::now()),
@@ -866,6 +872,7 @@ impl Engine {
                     let node = Arc::new(node);
                     *held(&self.node) = Some(node.clone());
                     self.read_now.notify_one();
+                    self.give_upload_limit(&node).await;
                     return Some(node);
                 }
                 Err(error) if held(&self.settings).own_node.is_some() => (
@@ -905,6 +912,7 @@ impl Engine {
             return Ok(());
         };
         let info = node.info().await?;
+        self.note_traffic(&node).await;
         let was_synced = self.status.borrow().node.state == NodeState::Synced;
         let state = if info.peers == 0 {
             NodeState::Alone

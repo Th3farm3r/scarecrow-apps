@@ -28,6 +28,7 @@ export function Commands() {
   const [past, setPast] = useState<string[]>([]);
   const [back, setBack] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const counted = useRef(0);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     input.current?.focus();
@@ -43,19 +44,18 @@ export function Commands() {
     if (!asked) return;
     setText("");
     setBack(0);
-    setPast((past) => [asked, ...past.filter((one) => one !== asked)].slice(0, 50));
+    // Twelve words or more may be a recovery phrase: it is neither shown nor
+    // kept, and the native side refuses it.
+    const words = asked.split(/\s+/).length >= 12 && /^[a-z\s]+$/.test(asked);
+    if (!words)
+      setPast((past) => [asked, ...past.filter((one) => one !== asked)].slice(0, 50));
     if (asked === "clear") return setLines([]);
-    const add = (line: Omit<Line, "key">) =>
-      setLines((lines) => [...lines, { ...line, key: lines.length }].slice(-200));
-    add({ asked });
-    if (asked === "help") {
-      add({
-        answer: COMMANDS.map(
-          ([name, takes, does]) => `${`${name} ${takes}`.padEnd(24)}${does}`,
-        ).join("\n"),
-      });
-      return;
-    }
+    const add = (line: Omit<Line, "key">) => {
+      counted.current += 1;
+      const key = counted.current;
+      setLines((lines) => [...lines, { ...line, key }].slice(-200));
+    };
+    add({ asked: words ? "(many words, not repeated here)" : asked });
     try {
       add({ answer: await native.console(asked) });
     } catch (error) {

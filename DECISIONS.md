@@ -717,3 +717,29 @@ The designer's ruling (the wallet before the start, step 3 of 6). Defaults:
   wallet counts as a check. A wallet from before this starts counting at its
   first start. After 182 days Home shows one quiet line.
 
+### Q77. The wallet's Node screen: peers, traffic and the console (2026-12-18)
+
+The designer's ruling (the wallet before the start, step 4 of 6). Defaults:
+
+- **The console** is parsed on the native side. Each of its 12 commands is
+  known by name, with a count and a form for what follows. Every other line
+  is refused, and words such as send, sign, words, passphrase, keys, unlock
+  and stop get their own plain reason. `mining` takes only `on` or `off` and
+  pays the wallet's own address. Twelve or more lowercase words are refused
+  as a pasted phrase. They are not repeated on the screen or kept in its
+  history. The node's own answers come through a client that accepts only its
+  seven read-only methods, and lists are cut to 50 entries and answers to
+  20,000 characters.
+- **Peers** are the node's own list each 3 seconds. Disconnecting or
+  refusing works only on a peer that is connected now, and letting one back
+  in only on a refusal in force. A refusal by hand covers the peer's ID and
+  its address, so two lines show, and each is lifted by itself, as the node
+  does it (the node's Q141).
+- **Traffic, the last hour** is the node's bytes a second, read by the wallet
+  every 10 seconds and kept in memory: the line starts empty when the wallet
+  starts. **Today** is the node's quarter hours since this computer's
+  midnight, or since the node started if that is later. The kinds are the
+  node's four, both ways together, and the rest of the wire.
+- **The upload limit** is a setting of this computer, not in the backup. The
+  node forgets it at a restart, so the wallet gives it at each connection.
+

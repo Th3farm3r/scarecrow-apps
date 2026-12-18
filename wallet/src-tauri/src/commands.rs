@@ -375,3 +375,48 @@ pub async fn check_paper(app: App<'_>, words: Vec<Secret>) -> Result<PaperAnswer
     let words = words.into_iter().map(Zeroizing::from).collect();
     app.inner().clone().check_paper(words).await
 }
+
+// ---- The console ----
+
+/// One typed line. The native side knows each command and refuses the rest.
+#[tauri::command]
+pub async fn console(app: App<'_>, line: String, offset: i64) -> Result<String, Trouble> {
+    app.inner().clone().console(&line, offset).await
+}
+
+// ---- Peers and traffic ----
+
+#[tauri::command]
+pub async fn peers(app: App<'_>) -> Result<Vec<crate::engine::PeerView>, Trouble> {
+    app.peers().await
+}
+
+#[tauri::command]
+pub async fn bans(app: App<'_>) -> Result<Vec<crate::engine::BanView>, Trouble> {
+    app.bans().await
+}
+
+#[tauri::command]
+pub async fn disconnect_peer(app: App<'_>, id: String) -> Result<(), Trouble> {
+    app.disconnect_peer(&id).await
+}
+
+#[tauri::command]
+pub async fn ban_peer(app: App<'_>, id: String) -> Result<(), Trouble> {
+    app.ban_peer(&id).await
+}
+
+#[tauri::command]
+pub async fn lift_ban(app: App<'_>, target: String) -> Result<(), Trouble> {
+    app.lift_ban(&target).await
+}
+
+#[tauri::command]
+pub async fn traffic(app: App<'_>, offset: i64) -> Result<crate::engine::TrafficView, Trouble> {
+    app.traffic(offset).await
+}
+
+#[tauri::command]
+pub async fn set_upload_limit(app: App<'_>, limit: Option<u64>) -> Result<(), Trouble> {
+    app.set_upload_limit(limit).await
+}

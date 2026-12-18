@@ -55,6 +55,10 @@ pub struct Settings {
     /// folder: no backup is made by itself until one is brought back or the
     /// person backs up by hand, so the older ones are not pushed out.
     pub hold_backups: bool,
+    /// Bytes a second for the node's answers to nodes that catch up, or
+    /// none. The node forgets it at a restart, so the wallet sets it at
+    /// each connection.
+    pub upload_limit: Option<u64>,
 }
 
 impl Default for Settings {
@@ -71,6 +75,7 @@ impl Default for Settings {
             backup_folder: None,
             paper_checked: None,
             hold_backups: false,
+            upload_limit: None,
         }
     }
 }

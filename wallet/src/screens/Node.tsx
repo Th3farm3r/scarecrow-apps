@@ -6,11 +6,15 @@ import { Facts, Panel, Title, Trouble, useTask } from "../parts";
 import { useWallet } from "../state";
 import { Tabs } from "../tabs";
 import { ageOf, count, size, stateOf } from "../words";
-import { Log } from "./Console";
+import { Commands, Log } from "./Console";
 import { NodeNotice } from "./Home";
+import { Peers, Traffic } from "./Peers";
 
 const TABS = [
   ["overview", "Overview"],
+  ["peers", "Peers"],
+  ["traffic", "Traffic"],
+  ["console", "Console"],
   ["log", "Log"],
 ] as const;
 
@@ -28,6 +32,9 @@ export function NodeScreen() {
       </div>
       <NodeNotice status={status} />
       {tab === "overview" && <Overview />}
+      {tab === "peers" && <Peers />}
+      {tab === "traffic" && <Traffic />}
+      {tab === "console" && <Commands />}
       {tab === "log" && <Log />}
     </>
   );

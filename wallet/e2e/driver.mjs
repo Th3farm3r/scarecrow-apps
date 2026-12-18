@@ -34,6 +34,7 @@ const KEYS = {
   Control: "",
   // WebDriver's codes, written out: these two are seldom pressed.
   Backspace: "\uE003",
+  ArrowUp: "\uE013",
   F1: "\uE031",
 };
 

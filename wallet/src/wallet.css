@@ -1463,9 +1463,10 @@ input.find {
   font: 15px var(--font-mono);
 }
 
+/* The field that has the focus shows it itself, under the line. */
 .console form input:focus-visible {
   outline: none;
-  box-shadow: none;
+  box-shadow: inset 0 -2px var(--straw);
 }
 
 .console form:focus-within {

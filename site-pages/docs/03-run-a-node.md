@@ -10,6 +10,16 @@ The node connects to the two public seeds on its own. Leave it running. You can 
 
 It keeps everything in `.scarecrow/testnet` in your home folder. `--data-dir` names another folder.
 
+## In the wallet
+
+The wallet with a window runs this node for you, and its Node screen shows what the node does, in five tabs:
+
+- **Overview:** its height, its peers, the disk it uses, and a button that restarts it.
+- **Peers:** each node it talks to, which side called, how fast it answers, what passes each way, and how far its chain is. You can disconnect one, or refuse it for a day. The node itself refuses a peer for a day when it sends work that isn't real.
+- **Traffic:** what the line carries now, in the last hour and since midnight, and what it was for. An upload limit slows only the help you give to nodes that are catching up. Your own shares and blocks, and new ones passed on, are never held back.
+- **Console:** a few commands that read the chain, your balance and your history, and switch mining on and off. It knows each command by name and refuses everything else. It can't send straw, sign, show or take your words, take your passphrase, or change the address that mining pays to. Anyone who tells you to type something there to get straw is lying.
+- **Log:** the node's last lines.
+
 ## Ports
 
 | Port      | Used for                                   | Open it?                                                                                         |

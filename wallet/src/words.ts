@@ -123,7 +123,8 @@ export const PAUSES: Record<Pause, string> = {
     "Waiting for the network: no connection yet. Check that this is the newest version.",
   syncing: "Waiting for the network: catching up. Mining begins by itself.",
   on_battery: "It waits for mains power. Pause on battery is switched on.",
-  not_enough_memory: "This computer does not have the 2 GB of free memory that it needs.",
+  not_enough_memory:
+    "This computer does not have the free memory that it needs: about 2.5 GB.",
 };
 
 /** Bytes, as "7.2 MB". */

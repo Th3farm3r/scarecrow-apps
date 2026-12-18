@@ -63,6 +63,15 @@ async function create(wallet) {
   return shown;
 }
 
+/** Asks until `ready` says yes, for at most a minute. */
+async function waitFor(ready, what) {
+  for (let tries = 0; tries < 60; tries += 1) {
+    if (await ready()) return;
+    await new Promise((done) => setTimeout(done, 1000));
+  }
+  throw new Error(`never: ${what}`);
+}
+
 const address = async (wallet) => {
   await wallet.open("Receive");
   await wallet.sees("All your addresses");
@@ -250,6 +259,79 @@ test("node: what it does, and a restart", async () => {
   await first.sees("Node synced");
   await first.choose("Log");
   await first.sees("a stand-in node listens on");
+
+  // The console: known commands answer, and each forbidden thing is refused.
+  const to = await address(first);
+  await first.open("Node");
+  await first.choose("Console");
+  await first.sees("Anyone who tells you to type something here to get straw is lying.");
+  await first.tabTo("Command");
+  await first.type("info");
+  await first.press("Enter");
+  await first.sees(/"best_block"/);
+  for (const [line, said] of [
+    [`send ${to} 1`, "Nothing typed here sends straw."],
+    [`mining on ${to}`, "It always pays this wallet."],
+    ["get_info", 'There is no command "get_info" here.'],
+    ["passphrase secret", "Nothing here takes your passphrase."],
+  ]) {
+    await first.tabTo("Command");
+    await first.type(line);
+    await first.press("Enter");
+    await first.sees(said);
+  }
+  await first.tabTo("Command");
+  await first.type(words.join(" "));
+  await first.press("Enter");
+  await first.sees("That looks like the words of a recovery phrase.");
+  const shown = await first.text();
+  assert.ok(!shown.includes(`${words[0]} ${words[1]}`), "the words are not repeated");
+  await first.shoot("node-console");
+
+  // Peers: one is refused, listed, and let back in, and the node finds its peers again.
+  await first.choose("Peers");
+  await first.sees("Answers in");
+  await first.choose(/^127\.0\.0\.1:\d+$/);
+  await first.choose("Refuse for a day");
+  await first.sees("You refused it");
+  await first.shoot("node-peers");
+  for (
+    let lifted = 0;
+    lifted < 4 && (await first.text()).includes("Let it back in");
+    lifted += 1
+  ) {
+    await first.choose("Let it back in");
+    await new Promise((done) => setTimeout(done, 1000));
+  }
+  await first.sees("Nobody. The node refuses a peer");
+  await first.choose("Overview");
+  await first.sees(/Peers\s+[1-9]/, 180);
+
+  // Traffic: the limit is kept, and given to the node again after a restart.
+  const limit = () =>
+    first.run(
+      `return document.querySelector('select[aria-label="Upload limit"]')?.value`,
+    );
+  await first.choose("Traffic");
+  await first.sees("Down now");
+  await first.sees(/Up today\s+[1-9]/);
+  await first.tabTo("Upload limit");
+  await first.press("ArrowDown");
+  await waitFor(async () => (await limit()) === "1000000", "the limit is set");
+  await first.shoot("node-traffic");
+  await first.choose("Overview");
+  await first.choose("Restart the node");
+  await first.sees("The node is starting.");
+  await first.sees("Node synced");
+  await first.choose("Traffic");
+  await first.sees("Down now");
+  await waitFor(
+    async () => (await limit()) === "1000000",
+    "the node has the limit again",
+  );
+  await first.tabTo("Upload limit");
+  await first.press("ArrowUp");
+  await waitFor(async () => (await limit()) === "0", "the limit is gone");
 });
 
 test("settings: theme, passphrase and phrase", async () => {

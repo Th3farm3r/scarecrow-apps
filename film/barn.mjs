@@ -39,7 +39,7 @@ try {
     page.until(`(function () { ${newest} })() !== ${JSON.stringify(before)}`, 900),
   );
   film.say(
-    `A new share arrived in the strip. A share that is also a block is yellow. On this small private network it took about ${Math.max(1, Math.round(waited))} seconds, and the wait is cut.`,
+    `A new share arrived in the strip. A share that is also a block is yellow. On this small private network it took about ${Math.round(waited) <= 1 ? "a second" : `${Math.round(waited)} seconds`}, and the wait is cut.`,
   );
   await film.pause(5);
   const xTo = film.shown;

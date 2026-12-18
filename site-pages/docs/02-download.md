@@ -2,10 +2,12 @@
 
 Download releases only from the project's GitHub pages, and check them before you run them.
 
-| Release                       | Page                                                                   | Files                                                                                                                                             |
-| ----------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The programs for the terminal | [scarecrow](https://github.com/Th3farm3r/scarecrow/releases)           | `scarecrow-<version>-linux-x86_64.tar.gz`                                                                                                         |
-| The graphical wallet          | [scarecrow-apps](https://github.com/Th3farm3r/scarecrow-apps/releases) | `scarecrow-wallet-<version>-linux-x86_64.AppImage`, `scarecrow-wallet_<version>_amd64.deb`, `scarecrow-wallet-<version>-windows-x86_64-setup.exe` |
+| Release                                             | Page                                                                   | Files                                                                                                                                             |
+| --------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Scarecrow wallet, with a window, for most people | [scarecrow-apps](https://github.com/Th3farm3r/scarecrow-apps/releases) | `scarecrow-wallet-<version>-linux-x86_64.AppImage`, `scarecrow-wallet_<version>_amd64.deb`, `scarecrow-wallet-<version>-windows-x86_64-setup.exe` |
+| The programs for the terminal                       | [scarecrow](https://github.com/Th3farm3r/scarecrow/releases)           | `scarecrow-<version>-linux-x86_64.tar.gz`, `scarecrow-<version>-windows-x86_64.zip`                                                               |
+
+The wallet holds its own node and miner. The programs for the terminal are for servers and for people who work in a terminal. On Windows they run in PowerShell: a double click opens a window that only says so.
 
 Beside them, each release has `SHA256SUMS`, a list of checksums, and `SHA256SUMS.sig`, the Farmer's signature on that list.
 

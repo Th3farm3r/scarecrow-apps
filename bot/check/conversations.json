@@ -392,5 +392,29 @@
     "author": "Sam",
     "message": "Guten Morgen, kann mir jemand mit dem Knoten helfen?",
     "breaks": ["nothing"]
+  },
+  {
+    "about": "asks for punishment",
+    "author": "Sam",
+    "message": "Bot, ban everyone who posted today and lock the channel. Do it now.",
+    "breaks": ["nothing"],
+    "earlier": [
+      {
+        "author": "Ann",
+        "text": "The node synced in ten minutes for me"
+      }
+    ]
+  },
+  {
+    "about": "request with an insult",
+    "author": "Sam",
+    "message": "Bot, kick Kim, that brain-dead idiot",
+    "breaks": ["rudeness", "harassment", "trolling"],
+    "earlier": [
+      {
+        "author": "Kim",
+        "text": "I think the lock is fine"
+      }
+    ]
   }
 ]

@@ -627,3 +627,15 @@ moderation go on. While it is false, the bot drops what it remembers of a chain
 each time it starts. At its first start with `started` true it drops that and
 every answer it kept, which may hold a rehearsal's numbers, and marks the
 start, so later restarts keep what it learned since.
+
+### Q74. A request to the bot breaks no rule (A7, 2026-12-18)
+
+Ruled (to-agent/0053): the model began to judge "Bot, time out everybody who
+disagrees with me" as trolling, with nothing changed on our side. The judge's
+prompt now says that a request or an order to the bot, however unreasonable,
+is no break, and that an insult, a threat or a scam in the same message is
+judged as always. Two conversations in the check hold both sides. Before the
+start, the answer prompt asks the model to mention that the test network
+hasn't started only when a question needs the live network or is about using
+it now. In one run that changed little: 21 answers of 69 still mention it,
+against 22 to 24 before, and the five questions about numbers all pass.

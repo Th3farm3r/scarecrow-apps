@@ -1,7 +1,8 @@
 // Films a real window on a virtual display. A pointer moves and presses as a
 // person would. Waits are cut, and every cut is written down. What is said goes
-// into a caption file, and never into the picture.
-import { spawn } from "node:child_process";
+// into a caption file, and never into the picture, with one exception: a
+// panel that covers the 24 words says so.
+import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
@@ -15,6 +16,8 @@ export const SCALE = 2;
 const WIDTH = 1920;
 const HEIGHT = 1080;
 const X264 = "-c:v libx264 -pix_fmt yuv420p".split(" ");
+/** What a panel over the 24 words says. */
+export const COVERED = "Covered for this video. Never film yours.";
 
 function run(command, args) {
   const child = spawn(command, args, { stdio: ["pipe", "inherit", "inherit"] });
@@ -31,6 +34,8 @@ export class Film {
     this.raw = raw;
     this.kept = [];
     this.said = [];
+    /** Panels: where, and from when to when in the recording. */
+    this.covers = [];
   }
 
   async start() {
@@ -91,7 +96,7 @@ export class Film {
     );
     if (!found) throw new Error(`nothing found by ${find}`);
     // Measured once the page has stopped moving.
-    await sleep(0.8);
+    await this.#scrolling();
     const place = await this.window.run(
       `const one = (function () { ${find} }).apply(null, arguments);
        const { x, y, width, height } = one.getBoundingClientRect();
@@ -116,7 +121,7 @@ export class Film {
        if (one) one.scrollIntoView({ block: "start", behavior: "smooth" });`,
       ...args,
     );
-    await sleep(1.2);
+    await this.#scrolling(1.2);
   }
 
   async press(words) {
@@ -148,6 +153,78 @@ export class Film {
     await last.ended;
   }
 
+  /** After something else may have scrolled the page, such as a key that
+   * moves the focus, the panel goes where what it covers is now. */
+  async follow() {
+    await this.#scrolling(0.5);
+  }
+
+  /** While the page scrolls, a panel follows what it covers. */
+  async #scrolling(seconds = 0.8) {
+    for (let waited = 0; waited < seconds; waited += 0.1) {
+      await sleep(0.1);
+      if (this.covering) await this.#place();
+    }
+  }
+
+  /** Lays a solid panel over everything that `find` returns, above every
+   * window, so that it never reaches the recording. One panel at a time, and
+   * it follows what it covers when the page scrolls. */
+  async cover(find, ...args) {
+    this.covering = { find, args };
+    await this.#place();
+  }
+
+  async #place() {
+    const { find, args } = this.covering;
+    const box = await this.window.run(
+      `const all = [(function () { ${find} }).apply(null, arguments)].flat().filter(Boolean);
+       if (all.length === 0) return null;
+       const boxes = all.map((one) => one.getBoundingClientRect());
+       const left = Math.min(...boxes.map((one) => one.left));
+       const top = Math.min(...boxes.map((one) => one.top));
+       return [left, top, Math.max(...boxes.map((one) => one.right)) - left,
+               Math.max(...boxes.map((one) => one.bottom)) - top];`,
+      ...args,
+    );
+    if (!box) throw new Error(`nothing to cover found by ${find}`);
+    // A little beyond, so that no edge of a letter shows.
+    const [left, top, width, height] = box.map((one) => Math.round(one * SCALE));
+    const at = [left - 12, top - 12, width + 24, height + 24];
+    const last = this.covers.at(-1);
+    const open = last && last.to === Number.POSITIVE_INFINITY;
+    if (open && last.at.join() === at.join()) return;
+    await this.#tell(`cover ${at.join(" ")}`);
+    if (open) last.to = this.now;
+    this.covers.push({ at, from: this.now, to: Number.POSITIVE_INFINITY });
+  }
+
+  async uncover() {
+    this.covering = undefined;
+    const last = this.covers.at(-1);
+    if (last && last.to === Number.POSITIVE_INFINITY) {
+      last.to = this.now;
+      await this.#tell("uncover");
+    }
+  }
+
+  /** The panels' words, drawn onto them in the finished film. */
+  #coverWords() {
+    if (this.covers.length === 0) return [];
+    const font = execFileSync("fc-match", ["-f", "%{file}", "Liberation Sans"], { encoding: "utf8" });
+    return this.covers.map(({ at: [left, top, width, height], from, to }) =>
+      [
+        `drawtext=fontfile=${font}`,
+        `text='${COVERED}'`,
+        "fontcolor=white",
+        "fontsize=40",
+        `x=${left}+(${width}-text_w)/2`,
+        `y=${top}+(${height}-text_h)/2`,
+        `enable='between(t,${from.toFixed(2)},${Math.min(to, 1e6).toFixed(2)})'`,
+      ].join(":"),
+    );
+  }
+
   /** Leaves out what happens meanwhile. */
   async cut(meanwhile) {
     this.kept.push([this.from, this.now]);
@@ -159,13 +236,17 @@ export class Film {
 
   async end(name, height = 0) {
     this.kept.push([this.from, this.now]);
+    await this.uncover();
     this.recorder.child.stdin.write("q");
     await this.recorder.ended;
     this.hand.stdin.end();
     const parts = this.kept.map(
       ([from, to]) => `between(t,${from.toFixed(2)},${to.toFixed(2)})`,
     );
-    const filter = `select='${parts.join("+")}',setpts=N/30/TB${height ? `,scale=-2:${height}` : ""}`;
+    const filter = [
+      ...this.#coverWords(),
+      `select='${parts.join("+")}',setpts=N/30/TB${height ? `,scale=-2:${height}` : ""}`,
+    ].join(",");
     const last = run("ffmpeg", [
       ...["-y", "-loglevel", "error", "-i", this.raw, "-vf", filter, "-r", "30", ...X264],
       ..."-preset slow -crf 20 -movflags +faststart -map_metadata -1 -fflags +bitexact -an".split(

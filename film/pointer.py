@@ -3,6 +3,10 @@
     move <x> <y>     goes there at a person's speed
     click            presses and lets go
     size <w> <h>     makes the largest window that big, in the corner
+    cover <x> <y> <w> <h>
+                     puts a solid panel there, above every window, so that
+                     what is under it never reaches the recording
+    uncover          takes the panel away
 """
 
 import ctypes
@@ -17,6 +21,47 @@ x.XOpenDisplay.restype = ctypes.c_void_p
 x.XDefaultRootWindow.restype = Window
 display = ctypes.c_void_p(x.XOpenDisplay(None))
 at = [1500.0, 900.0]
+panel = []
+
+# The panel's grey, darker than the wallet's dark theme so that it reads as
+# laid over the window.
+PANEL = 0x3B4046
+CW_BACK_PIXEL = 1 << 1
+CW_OVERRIDE_REDIRECT = 1 << 9
+CW_CURSOR = 1 << 14
+# Over the panel the pointer stays the arrow, and not X's own cross.
+LEFT_PTR = 68
+
+
+class Attributes(ctypes.Structure):
+    """Xlib's XSetWindowAttributes."""
+
+    _fields_ = [
+        ("background_pixmap", ctypes.c_ulong),
+        ("background_pixel", ctypes.c_ulong),
+        ("border_pixmap", ctypes.c_ulong),
+        ("border_pixel", ctypes.c_ulong),
+        ("bit_gravity", ctypes.c_int),
+        ("win_gravity", ctypes.c_int),
+        ("backing_store", ctypes.c_int),
+        ("backing_planes", ctypes.c_ulong),
+        ("backing_pixel", ctypes.c_ulong),
+        ("save_under", ctypes.c_int),
+        ("event_mask", ctypes.c_long),
+        ("do_not_propagate_mask", ctypes.c_long),
+        ("override_redirect", ctypes.c_int),
+        ("colormap", ctypes.c_ulong),
+        ("cursor", ctypes.c_ulong),
+    ]
+
+
+x.XCreateFontCursor.restype = ctypes.c_ulong
+x.XCreateWindow.restype = Window
+x.XCreateWindow.argtypes = [
+    ctypes.c_void_p, Window, ctypes.c_int, ctypes.c_int, ctypes.c_uint, ctypes.c_uint,
+    ctypes.c_uint, ctypes.c_int, ctypes.c_uint, ctypes.c_void_p, ctypes.c_ulong,
+    ctypes.POINTER(Attributes),
+]
 
 
 def put(px, py):
@@ -67,8 +112,40 @@ def size(width, height):
     x.XFlush(display)
 
 
+def uncover():
+    while panel:
+        x.XDestroyWindow(display, panel.pop())
+    x.XSync(display, 0)
+
+
+def cover(left, top, width, height):
+    # The new panel is up before the old one goes, so nothing shows between.
+    old = list(panel)
+    panel.clear()
+    # No window manager moves or hides a window that asks to be left alone.
+    attributes = Attributes(
+        background_pixel=PANEL,
+        override_redirect=1,
+        cursor=x.XCreateFontCursor(display, LEFT_PTR),
+    )
+    one = x.XCreateWindow(
+        display, Window(x.XDefaultRootWindow(display)), left, top, width, height,
+        0, 0, 1, None, CW_BACK_PIXEL | CW_OVERRIDE_REDIRECT | CW_CURSOR,
+        ctypes.byref(attributes),
+    )
+    x.XMapRaised(display, Window(one))
+    # Only once the server has it is the panel above the window.
+    x.XSync(display, 0)
+    for gone in old:
+        x.XDestroyWindow(display, gone)
+    panel.append(Window(one))
+    x.XSync(display, 0)
+
+
 put(*at)
 for line in sys.stdin:
     word, *numbers = line.split()
-    {"move": move, "click": click, "size": size}[word](*map(int, numbers))
+    {"move": move, "click": click, "size": size, "cover": cover, "uncover": uncover}[word](
+        *map(int, numbers)
+    )
     print("done", flush=True)

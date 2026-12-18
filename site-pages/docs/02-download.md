@@ -1,5 +1,7 @@
 # Download and check a release
 
+The test network hasn't started yet, and there is nothing to download yet. The start will be announced on the home page at least three days ahead.
+
 Download releases only from the project's GitHub pages, and check them before you run them.
 
 | Release                                             | Page                                                                   | Files                                                                                                                                             |

@@ -42,6 +42,7 @@ const PAGES = ["/", "/blocks", "/treasury", "/field", "/search"];
 test("with an eighth each, nothing stands", async () => {
   assert.deepEqual(await standing(), []);
   assert.equal((await barn.json("/api/warnings")).level, null);
+  assert.deepEqual((await barn.json("/api/warnings")).not_measured, []);
   assert.match((await barn.page("/field")).html, /No warning stands/);
   assert.equal(await banner("/"), null);
 });

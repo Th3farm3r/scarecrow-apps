@@ -1,13 +1,16 @@
 // The hashrate warnings as the indexer raised and cleared them.
 
 import { look, type View } from "./database";
+import { NOT_MEASURED } from "./words";
 
 export const LEVELS = ["notice", "warning", "alert"] as const;
 export type Level = (typeof LEVELS)[number];
 
+export type Cause = "part" | "surge";
+
 export interface Warning {
   /** One miner's part of the payout window, or a surge of hashrate. */
-  cause: "part" | "surge";
+  cause: Cause;
   level: Level;
   started_at: number;
   /** Null while it stands. */
@@ -34,8 +37,15 @@ const WARNINGS = `SELECT cause, level, started_at, ended_at, peak / 1000000.0 AS
 const STRONGEST = `ORDER BY CASE level WHEN 'alert' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END,
   cause`;
 
-function standing(view: View): Standing[] {
-  const now = view.one<{
+/** A cause that cannot be measured yet, and why, in a sentence. */
+export interface NotMeasured {
+  cause: Cause;
+  says: string;
+}
+
+/** What was measured after the newest share. */
+function measured(view: View) {
+  return view.one<{
     part: number | null;
     surge: number | null;
     miner: string | null;
@@ -46,6 +56,23 @@ function standing(view: View): Standing[] {
            WHERE first.chain_height = measures.chain_height - 2159)) / 3600.0 AS hours
      FROM measures ORDER BY chain_height DESC LIMIT 1`,
   );
+}
+
+/**
+ * The causes the indexer cannot measure yet: a miner's part until the payout
+ * window is full, and a surge until there are 24 hours to compare the last
+ * hour with. Until then no warning of theirs can stand, and none is a sign of
+ * nothing.
+ */
+export function notMeasured(view: View): NotMeasured[] {
+  const now = measured(view);
+  return (["part", "surge"] as const)
+    .filter((cause) => now?.[cause] == null)
+    .map((cause) => ({ cause, says: NOT_MEASURED[cause] }));
+}
+
+function standing(view: View): Standing[] {
+  const now = measured(view);
   return view
     .all<Warning>(`${WARNINGS} WHERE ended_at IS NULL ${STRONGEST}`)
     .map((warning) => ({
@@ -68,6 +95,8 @@ export function warnings() {
       /** The current level, or null if nothing stands. */
       level: now[0]?.level ?? null,
       standing: now,
+      /** What cannot be measured yet, so that no warning says nothing. */
+      not_measured: notMeasured(view),
       history: view.all<Warning>(
         `${WARNINGS} ORDER BY started_at DESC, cause, level LIMIT 200`,
       ),

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { knowledge, readTopics } from "../src/knowledge.ts";
 import { holdsPhrase } from "../src/phrase.ts";
-import { PRICE, SPENT } from "../src/words.ts";
+import { PRICE, quietWords, SPENT } from "../src/words.ts";
 import {
   type Bench,
   MINUTE,
@@ -356,4 +356,19 @@ test("the sources hold the documentation, the strawpaper and the website's quest
   assert.match(all, /name="https:\/\/donotbuystraw\.com\/docs\/mine"/);
   assert.match(all, /Is there a Scarecrow token on another chain\?/);
   assert.doesNotMatch(all, /<dt>|<\/dd>/);
+});
+
+test("no warning standing is no sign of anything until the Barn can measure", () => {
+  const part = { cause: "part", says: "Not measured yet. The window fills later." };
+  const surge = { cause: "surge", says: "A surge is not measured yet." };
+  assert.deepEqual(quietWords([]), ["No hashrate warning stands."]);
+  assert.deepEqual(quietWords(), ["No hashrate warning stands."]);
+  assert.deepEqual(quietWords([part, surge]), [
+    "Hashrate warnings: Not measured yet. The window fills later.",
+    "A surge is not measured yet.",
+  ]);
+  assert.deepEqual(quietWords([surge]), [
+    "No hashrate warning stands.",
+    "A surge is not measured yet.",
+  ]);
 });

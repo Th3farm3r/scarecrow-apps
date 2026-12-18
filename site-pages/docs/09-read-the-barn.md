@@ -29,7 +29,7 @@ Put an address in the search field. You see its balance, what is locked and unti
 
 The field shows how mining is spread. Each address in the payout window has a bar with its part of the work.
 
-One person can mine with many addresses. So the largest bar shows the least that one miner may hold, and not the most.
+One person can mine with many addresses. So the largest address shows the least that one miner may hold, not the most.
 
 Above the bars is the place for warnings. They have three levels, **Notice**, **Warning** and **Alert**, and come from two causes:
 
@@ -39,6 +39,8 @@ Above the bars is the place for warnings. They have three levels, **Notice**, **
 | The hashrate of the last hour, against the 24 hours before that | More than 3 times | More than 5 times |               |
 
 Somebody with more than half of the hashrate could undo recent blocks. A warning doesn't say that anyone is doing it. It says that it's possible, or that something has changed quickly.
+
+Until the payout window is full, about 6 hours after the network starts, no miner's part can be measured, and no surge until there are 24 hours to compare the last hour with, so The field says "Not measured yet" instead of "No warning stands".
 
 On a young network with few miners, warnings are normal.
 

@@ -1,7 +1,7 @@
 // Sentences, as a person reads them.
 
 import { moment, percent, span } from "@scarecrow/ui/words";
-import type { Level, Standing, Warning } from "./warnings";
+import type { Cause, Level, Standing, Warning } from "./warnings";
 
 export {
   count,
@@ -17,6 +17,13 @@ export const LEVEL_NAMES: Record<Level, string> = {
   notice: "Notice",
   warning: "Warning",
   alert: "Alert",
+};
+
+/** Why a cause cannot be measured yet. */
+export const NOT_MEASURED: Record<Cause, string> = {
+  part: "Not measured yet. The payout window fills about 6 hours after the network starts.",
+  surge:
+    "A surge is not measured yet. It compares the last hour with the 24 hours before, so it is measured from about 25 hours after the network starts.",
 };
 
 /** What was measured, since when, and what it means. */

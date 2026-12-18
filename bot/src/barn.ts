@@ -14,6 +14,12 @@ export interface Standing extends Warning {
   value: number | null;
 }
 
+/** A cause the Barn cannot measure yet, and why. */
+export interface NotMeasured {
+  cause: "part" | "surge";
+  says: string;
+}
+
 export interface Reorganization {
   time: number;
   depth: number;
@@ -33,6 +39,7 @@ export interface Status {
   block_difficulty: string | null;
   share_difficulty: string | null;
   warning: Standing | null;
+  not_measured?: NotMeasured[];
 }
 
 export interface Block {
@@ -57,6 +64,7 @@ export interface Address {
 export interface Warnings {
   level: string | null;
   standing: Standing[];
+  not_measured?: NotMeasured[];
   history: Warning[];
   reorganizations: Reorganization[];
 }

@@ -7,7 +7,7 @@
 
 import { look, type View } from "./database";
 import { getAccount, getInfo, getShareWindow, getTransaction, Refused } from "./node";
-import { currentWarning, type Standing } from "./warnings";
+import { currentWarning, notMeasured, type Standing } from "./warnings";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -127,6 +127,7 @@ export async function status() {
         )?.sum ?? "0",
       treasury: treasuryAddress(view),
       warning: currentWarning(view),
+      not_measured: notMeasured(view),
       latest_blocks: latestBlocks(view, now.height + 1, 10),
       latest_shares: view.all<ShareSummary>(
         `${SHARES} ORDER BY shares.chain_height DESC LIMIT 40`,

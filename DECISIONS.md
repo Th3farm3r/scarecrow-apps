@@ -600,3 +600,16 @@ does that as soon as it is ready. One whose role Discord refuses to change held
 up all those after them, and is now tried again alone. An error of Discord was
 taken for "has left", and the newcomer would have been forgotten with the role
 on; only a member who is really gone is forgotten now.
+
+### Q72. What the Barn says before it can measure (2026-12-18)
+
+Ruled (to-agent/0048): a miner's part is measured only once the payout window
+holds 2,160 shares, about 6 hours after the start, and a surge only once there
+are 24 hours to compare the last hour with. Until then The field said "No
+warning stands.", in the very hours when most people look. Now `/api/warnings`
+and `/api/status` have `not_measured`, a cause and its sentence for each that
+can't be measured yet. The field shows those sentences, and says "No warning
+stands." only once a miner's part is measured. The bot's `/warnings`, `/status`
+and daily post use the same sentences. Default taken: the surge's sentence, and
+in the bot the words "Hashrate warnings:" before the part's, because a line of
+`/status` needs to say what is not measured.

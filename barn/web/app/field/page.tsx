@@ -29,7 +29,9 @@ const SHOWN = 25;
 
 export default async function Field() {
   const spread = await field();
-  const { standing, history, reorganizations } = warnings();
+  const { standing, history, reorganizations, not_measured } = warnings();
+  // Until a miner's part can be measured, no warning standing says nothing.
+  const unmeasured = new Set(not_measured.map(({ cause }) => cause));
   const miners = (spread.miners ?? []).map(({ address, part }) => ({
     key: address,
     cells: [
@@ -52,7 +54,7 @@ export default async function Field() {
         The field
       </Title>
       <Panel title="Hashrate warnings">
-        {strongest.length === 0 && <p>No warning stands.</p>}
+        {strongest.length === 0 && !unmeasured.has("part") && <p>No warning stands.</p>}
         {strongest.map((warning) => {
           const words = standingWords(warning);
           return (
@@ -69,6 +71,9 @@ export default async function Field() {
             </div>
           );
         })}
+        {not_measured.map(({ cause, says }) => (
+          <p key={cause}>{says}</p>
+        ))}
       </Panel>
       <Panel
         title="The payout window"

@@ -99,7 +99,7 @@ The same data is at `/api`, read-only:
 | `/api/address/<address>`  | Balance, locks, activity. `?page=`, and `?show=transfers`, `payouts` or `unlocks` |
 | `/api/field`              | Each miner's part of the payout window, and the largest over time                 |
 | `/api/treasury`           | Balance and daily income                                                          |
-| `/api/warnings`           | The hashrate warnings that stand, all so far, and the deep reorganizations        |
+| `/api/warnings`           | Warnings that stand, all so far, what isn't measured yet, deep reorganizations    |
 | `/api/search?q=`          | The path of the page that shows it                                                |
 | `/api/events`             | Server-sent events: `share`, `block`, `warning`, `reorganization`                 |
 

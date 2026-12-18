@@ -2,11 +2,13 @@
 //! for the tests of the Barn's site and for looking at it.
 //!
 //! ```text
-//! cargo run -p local-network -- <transfers|steady>
+//! cargo run -p local-network -- <transfers|steady|young>
 //! ```
 //!
 //! - `transfers`: three miners who have coins to send.
 //! - `steady`: eight miners with an eighth of the work each, for 25 hours.
+//! - `young`: the three miners of `transfers`, 30 shares after the genesis
+//!   block, so that nothing can be measured yet.
 //!
 //! It prints `node <ip:port>`, the read-only RPC of its first node, and
 //! `peer <address>`, where that node takes other nodes. Then it does what each
@@ -31,21 +33,26 @@ use sc_crypto::decode_address;
 use sc_primitives::Network;
 
 fn main() {
-    let steady = match std::env::args().nth(1).as_deref() {
-        Some("transfers") => false,
-        Some("steady") => true,
+    let kind = std::env::args().nth(1).unwrap_or_default();
+    let eight: Vec<Person> = (11..19).map(Person::new).collect();
+    let (net, miners) = match kind.as_str() {
+        "steady" => {
+            let history = Folder::new("history");
+            let now = steady_chain(&history, &eight, 9_100);
+            (Net::going_on_from("steady", &history, now), &eight[..])
+        }
+        "transfers" => (Net::prepared("transfers"), &PEOPLE[..3]),
+        "young" => {
+            let net = Net::at_genesis();
+            for share in 0..30 {
+                net.mine(0, &PEOPLE[share % 3], &[0, 1, 2]);
+            }
+            (net, &PEOPLE[..3])
+        }
         _ => {
-            eprintln!("usage: local_network <transfers|steady>");
+            eprintln!("usage: local_network <transfers|steady|young>");
             std::process::exit(2);
         }
-    };
-    let eight: Vec<Person> = (11..19).map(Person::new).collect();
-    let (net, miners) = if steady {
-        let history = Folder::new("history");
-        let now = steady_chain(&history, &eight, 9_100);
-        (Net::going_on_from("steady", &history, now), &eight[..])
-    } else {
-        (Net::prepared("transfers"), &PEOPLE[..3])
     };
     println!("node {}", net.serve(0));
     println!("peer {}", net.listen_address(0));

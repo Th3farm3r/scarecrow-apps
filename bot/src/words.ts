@@ -69,6 +69,21 @@ export function warningWords(warning: {
   return `Hashrate ${level}: ${about(cause, value)}, since ${when(started_at)}.${cause === "part" ? ` ${MEANS}` : ""}`;
 }
 
+/**
+ * What to say when no warning stands. Until the Barn can measure a cause, no
+ * warning of it can stand, and that is no sign that all is well.
+ */
+export function quietWords(
+  notMeasured: { cause: string; says: string }[] = [],
+): string[] {
+  const lines = notMeasured.map(({ cause, says }) =>
+    cause === "part" ? `Hashrate warnings: ${says}` : says,
+  );
+  return notMeasured.some(({ cause }) => cause === "part")
+    ? lines
+    : ["No hashrate warning stands.", ...lines];
+}
+
 export const clearedWords = (warning: { cause: string; level: string; peak: number }) =>
   `Hashrate ${warning.level} cleared. At its highest, ${about(warning.cause, warning.peak).replace(" has ", " had ").replace(" is ", " was ")}.`;
 

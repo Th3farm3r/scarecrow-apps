@@ -11,6 +11,7 @@ import {
   count,
   fit,
   hashrate,
+  quietWords,
   straw,
   warningWords,
   when,
@@ -143,9 +144,9 @@ export class Network {
           `Miners: ${count(status.miners_last_day)} addresses found shares`,
           `Hashrate: ${hashrate(status.hashrate)}`,
           `Straw so far: ${straw(status.issued)}`,
-          standing
-            ? warningWords({ ...standing, value: standing.value ?? standing.peak })
-            : "No hashrate warning stands.",
+          ...(standing
+            ? [warningWords({ ...standing, value: standing.value ?? standing.peak })]
+            : quietWords(status.not_measured)),
         ].join("\n"),
       );
     }

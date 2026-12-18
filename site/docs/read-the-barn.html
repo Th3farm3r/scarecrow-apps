@@ -92,7 +92,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <p>Put an address in the search field. You see its balance, what is locked and until when, and everything it received or sent. Balances are public, for your address and for everyone else&#39;s. The search field takes a block height and the ID of a block, share or transfer, too.</p>
 <h2 id="the-field">The field</h2>
 <p>The field shows how mining is spread. Each address in the payout window has a bar with its part of the work.</p>
-<p>One person can mine with many addresses. So the largest bar shows the least that one miner may hold, and not the most.</p>
+<p>One person can mine with many addresses. So the largest address shows the least that one miner may hold, not the most.</p>
 <p>Above the bars is the place for warnings. They have three levels, <strong>Notice</strong>, <strong>Warning</strong> and <strong>Alert</strong>, and come from two causes:</p>
 <div class="scroll" tabindex="0" role="group" aria-label="Table"><table>
 <thead><tr><th>What is measured</th><th>Notice</th><th>Warning</th><th>Alert</th></tr>
@@ -101,6 +101,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <tr><td>The hashrate of the last hour, against the 24 hours before that</td><td>More than 3 times</td><td>More than 5 times</td><td></td></tr>
 </tbody></table></div>
 <p>Somebody with more than half of the hashrate could undo recent blocks. A warning doesn&#39;t say that anyone is doing it. It says that it&#39;s possible, or that something has changed quickly.</p>
+<p>Until the payout window is full, about 6 hours after the network starts, no miner&#39;s part can be measured, and no surge until there are 24 hours to compare the last hour with, so The field says &quot;Not measured yet&quot; instead of &quot;No warning stands&quot;.</p>
 <p>On a young network with few miners, warnings are normal.</p>
 <h2 id="the-treasury">The treasury</h2>
 <p>Its page shows the balance of the account that will pay for the AI&#39;s thinking, and what came in each day.</p>

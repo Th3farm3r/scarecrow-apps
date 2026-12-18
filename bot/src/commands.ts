@@ -11,6 +11,7 @@ import {
   hashrate,
   NOT_FOUND,
   percent,
+  quietWords,
   RELEASE_KEY,
   shorten,
   straw,
@@ -123,9 +124,9 @@ export class Commands {
       `Hashrate: ${hashrate(now.hashrate)}`,
       `Difficulty: ${count(Number(now.block_difficulty ?? 0))} for a block, ${count(Number(now.share_difficulty ?? 0))} for a share`,
       `Miners in the last day: ${count(now.miners_last_day)}`,
-      warning
-        ? warningWords({ ...warning, value: warning.value ?? warning.peak })
-        : "No hashrate warning stands.",
+      ...(warning
+        ? [warningWords({ ...warning, value: warning.value ?? warning.peak })]
+        : quietWords(now.not_measured)),
       this.page,
     ].join("\n");
   }
@@ -165,12 +166,17 @@ export class Commands {
   }
 
   async warnings(): Promise<string> {
-    const { standing, history } = await this.barn.warnings();
+    const { standing, history, not_measured = [] } = await this.barn.warnings();
     const past = history.filter(({ ended_at }) => ended_at !== null).slice(0, 5);
     return [
       ...(standing.length > 0
-        ? standing.map((one) => warningWords({ ...one, value: one.value ?? one.peak }))
-        : ["No hashrate warning stands."]),
+        ? [
+            ...standing.map((one) =>
+              warningWords({ ...one, value: one.value ?? one.peak }),
+            ),
+            ...not_measured.map(({ says }) => says),
+          ]
+        : quietWords(not_measured)),
       ...(past.length > 0 ? ["", "Before that:"] : []),
       ...past.map(
         ({ cause, level, started_at, ended_at, peak }) =>

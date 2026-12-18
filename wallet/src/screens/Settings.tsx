@@ -2,18 +2,34 @@ import { useEffect, useState } from "react";
 import { native, type Settings } from "../native";
 import { Field, Panel, Title, Trouble, usePassphrase, useTask, Words } from "../parts";
 import { useWallet } from "../state";
+import { Tabs } from "../tabs";
 import { many } from "../words";
 
+const TABS = [
+  ["app", "This app"],
+  ["safety", "Passphrase and words"],
+] as const;
+
 export function SettingsScreen() {
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>("app");
   return (
     <>
-      <Title>Settings</Title>
-      <div className="settings">
-        <General />
-        <Passphrase />
-        <Phrase />
-        <OwnNode />
+      <div className="title-row">
+        <Title>Settings</Title>
+        <Tabs label="Settings" tabs={TABS} now={tab} go={setTab} />
       </div>
+      {tab === "app" && (
+        <div className="settings">
+          <General />
+          <OwnNode />
+        </div>
+      )}
+      {tab === "safety" && (
+        <div className="settings">
+          <Passphrase />
+          <Phrase />
+        </div>
+      )}
     </>
   );
 }

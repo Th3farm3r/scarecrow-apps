@@ -79,7 +79,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <tr><td>Your blocks or shares are refused as being in the future</td><td>Your clock is more than 60 seconds fast</td><td>Turn on clock synchronization (NTP or chrony)</td></tr>
 <tr><td>Your node was disconnected and can&#39;t reconnect for a day</td><td>It sent work that failed the proof-of-work check, which earns a 24-hour ban</td><td>Check that you run an official release, then wait or restart from a clean data directory</td></tr>
 <tr><td>&quot;is not an address&quot; when you start the miner</td><td>The address is mistyped, or it is from another network</td><td>Copy it again. Test network addresses start with <code>tscrw1</code>.</td></tr>
-<tr><td>The miner doesn&#39;t start, or the computer runs out of memory</td><td>The miner needs about 2.4 GB on top of the node</td><td>Close other programs or mine on a machine with more memory</td></tr>
+<tr><td>The miner doesn&#39;t start, or the computer runs out of memory</td><td>The miner needs about 2.5 GB of free memory</td><td>Close other programs or mine on a machine with more memory</td></tr>
 <tr><td>Hashrate is lower than expected</td><td>Too few threads, the laptop is on battery, or other programs need the processor</td><td>Raise <code>--threads</code>, plug in, or check what else is running</td></tr>
 <tr><td>The RPC answers 401</td><td>The token is missing or old</td><td>Read <code>rpc-cookie</code> again. It changes every time the node starts.</td></tr>
 <tr><td>The RPC answers 403</td><td>The <code>Host</code> header names an address the node doesn&#39;t serve</td><td>Call <code>127.0.0.1</code> directly, not a host name</td></tr>

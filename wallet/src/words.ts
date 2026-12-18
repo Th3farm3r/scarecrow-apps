@@ -6,8 +6,28 @@ import type { NodeStatus, Pause, Status } from "./native";
 /** The time between blocks, in seconds, that the network keeps to. */
 const BLOCK_SECONDS = 120;
 
-/** An amount for a glance: fewer places the more it is, and never rounded up. */
-export function brief(wisps: string): string {
+let hidden = false;
+
+/**
+ * Whether amounts show as dots. The wallet's state sets it from the settings
+ * before each render. The digits are replaced, not blurred, and every hidden
+ * amount looks the same, so not even its size shows.
+ */
+export const hideAmounts = (hide: boolean) => {
+  hidden = hide;
+};
+export const amountsHidden = () => hidden;
+const HIDDEN = "•••••";
+
+/** An amount with all its places, or dots while amounts are hidden. */
+export const amount = (wisps: string) => (hidden ? HIDDEN : straw(wisps));
+
+/**
+ * An amount for a glance: fewer places the more it is, and never rounded up.
+ * Dots while amounts are hidden, unless `always`: what is being sent shows.
+ */
+export function brief(wisps: string, always = false): string {
+  if (hidden && !always) return HIDDEN;
   const amount = BigInt(wisps);
   const places = amount >= 100_00000000n ? 2 : amount >= 1_00000000n ? 4 : 8;
   const step = 10n ** BigInt(8 - places);
@@ -118,13 +138,18 @@ export function size(bytes: number): string {
   return `${unit === 0 ? value : value.toFixed(1)} ${units[unit]}`;
 }
 
-/** A day of payouts: "today", "yesterday" or its date. Days are in UTC. */
+/** A day of payouts by this computer's clock: "today", "yesterday" or its date. */
 export function dayOf(time: number): string {
-  const day = Math.floor(time / 86_400);
-  const today = Math.floor(Date.now() / 86_400_000);
-  if (day === today) return "today";
-  if (day === today - 1) return "yesterday";
-  return new Date(time * 1000).toISOString().slice(0, 10);
+  const midnight = (at: Date) => new Date(at).setHours(0, 0, 0, 0);
+  const at = new Date(time * 1000);
+  const days = Math.round((midnight(new Date()) - midnight(at)) / 86_400_000);
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  return at.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
 }
 
 export const addressName = (own: { number: number; label: string }) =>

@@ -1,12 +1,18 @@
 # Send straw
 
+## In the wallet
+
+Send asks for the address and the amount, and a note if you like. The note stays on your computer and never goes on the chain. Then it shows everything once more: the whole address, the amount, the fee and what you can spend after. Nothing is signed before you press Send, and a locked wallet asks for your passphrase first. You can keep an address under a name. The name shows only where the whole address is the same, and the review always shows the address too. Activity lists the transfer, and the Barn shows it once it is in a block.
+
+## In a terminal
+
 One command sends straw:
 
 ```
 scarecrow-cli send tscrw1... 25
 ```
 
-The wallet asks for your passphrase, signs the transfer and hands it to your node. It usually goes into the next block, about 2 minutes later. **A send cannot be undone**, and the command does not ask again. Check the address before you type the passphrase. The graphical wallet shows you everything once more before it sends.
+The wallet asks for your passphrase, signs the transfer and hands it to your node. It usually goes into the next block, about 2 minutes later. **A send cannot be undone**, and the command does not ask again. Check the address before you type the passphrase.
 
 ## Amounts
 

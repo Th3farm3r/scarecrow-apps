@@ -1,6 +1,12 @@
 # Mine
 
-Mining is a switch on your node. There is no separate miner to download and no pool to join. The graphical wallet has the switch on its Mining screen. In a terminal:
+Mining is a switch on your node. There is no separate miner to download and no pool to join.
+
+## In the wallet
+
+The switch is on Home and on the Mining screen, and the wallet mines to its own address. Mining shows your hashrate, your part of the payout window, what the next block pays you and what you were paid today. Its settings are the number of threads and a pause while the computer runs on battery. Every payout is locked for 7 days, and Home shows when each day's payouts unlock.
+
+## In a terminal
 
 ```
 scarecrowd --mine --address tscrw1... --threads 4
@@ -13,7 +19,7 @@ Use an address from your own wallet. The node refuses an address of a kind that 
 ## Threads and memory
 
 - `--threads` defaults to half your processor's cores. More threads mine faster and leave less for everything else.
-- The miner uses RandomX's fast mode, which needs about 2.4 GB of memory on top of the node's.
+- The miner uses RandomX's fast mode, which needs about 2.5 GB of free memory. The node checks for it before the miner starts. In the final rehearsal a node that mined used 2.5 GB at most, itself included.
 - A laptop runs hot and drains its battery quickly while mining.
 
 ## What you will earn

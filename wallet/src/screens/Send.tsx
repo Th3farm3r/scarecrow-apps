@@ -1,6 +1,7 @@
 import { ShortId, TestNetworkBadge } from "@scarecrow/ui";
 import { straw } from "@scarecrow/ui/words";
 import { useEffect, useState } from "react";
+import { useEvery } from "../every";
 import { type Entry, native, type Review, wordsOf } from "../native";
 import { Field, Steps, Title, Trouble, useTask, Web } from "../parts";
 import { useWallet } from "../state";
@@ -17,12 +18,14 @@ function exact(wisps: string): string {
 export function Send() {
   const [recipient, setRecipient] = useState("");
   const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
   const [review, setReview] = useState<Review>();
   const [sent, setSent] = useState<{ transaction: string; amount: string }>();
   const step = sent ? 2 : review ? 1 : 0;
   const again = () => {
     setRecipient("");
     setAmount("");
+    setNote("");
     setReview(undefined);
     setSent(undefined);
   };
@@ -30,7 +33,6 @@ export function Send() {
     <>
       <div className="title-row">
         <Title>Send</Title>
-        <TestNetworkBadge />
       </div>
       <Steps names={STEPS} now={step} />
       {sent ? (
@@ -41,6 +43,7 @@ export function Send() {
           setReview={setReview}
           sent={(transaction) => setSent({ transaction, amount: review.amount })}
           ask={{ recipient, amount }}
+          note={note}
         />
       ) : (
         <Details
@@ -48,6 +51,8 @@ export function Send() {
           setRecipient={setRecipient}
           amount={amount}
           setAmount={setAmount}
+          note={note}
+          setNote={setNote}
           next={setReview}
         />
       )}
@@ -77,12 +82,16 @@ function Details({
   setRecipient,
   amount,
   setAmount,
+  note,
+  setNote,
   next,
 }: {
   recipient: string;
   setRecipient: (recipient: string) => void;
   amount: string;
   setAmount: (amount: string) => void;
+  note: string;
+  setNote: (note: string) => void;
   next: (review: Review) => void;
 }) {
   const { status } = useWallet();
@@ -112,6 +121,11 @@ function Details({
           </span>
         }
       />
+      <Contacts
+        recipient={recipient}
+        pick={setRecipient}
+        known={check?.trouble === null}
+      />
       <Field
         label="Amount in straw"
         value={amount}
@@ -121,6 +135,12 @@ function Details({
             ? `You can send ${straw(status.balance.spendable)} straw, less the fee. Up to 8 places.`
             : "Up to 8 places."
         }
+      />
+      <Field
+        label="Note"
+        value={note}
+        onChange={setNote}
+        hint="Only for you. It stays on this computer and never goes on the chain."
       />
       <Trouble of={task} />
       <div className="buttons">
@@ -132,18 +152,96 @@ function Details({
   );
 }
 
+/** People you send to. A name is kept on this computer only. */
+function Contacts({
+  recipient,
+  pick,
+  known,
+}: {
+  recipient: string;
+  pick: (address: string) => void;
+  known: boolean;
+}) {
+  const [contacts, read] = useEvery(native.contacts, 60_000, []);
+  const [name, setName] = useState<string>();
+  const task = useTask();
+  const now = contacts.find(({ address }) => address === recipient.trim());
+  return (
+    <div className="contacts">
+      {contacts.map((contact) => (
+        <button
+          type="button"
+          key={contact.address}
+          className="small"
+          aria-pressed={contact === now}
+          onClick={() => pick(contact.address)}
+        >
+          {contact.name}
+        </button>
+      ))}
+      {now && (
+        <button
+          type="button"
+          className="web"
+          disabled={task.busy}
+          onClick={() =>
+            task.run(async () => {
+              await native.forgetContact(now.address);
+              await read();
+            })
+          }
+        >
+          Forget the name {now.name}
+        </button>
+      )}
+      {known && !now && name === undefined && (
+        <button type="button" className="web" onClick={() => setName("")}>
+          Keep this address under a name
+        </button>
+      )}
+      {name !== undefined && !now && (
+        <span className="inline">
+          <Field label="Name" value={name} onChange={setName} autoFocus />
+          <button
+            type="button"
+            className="main small"
+            disabled={task.busy}
+            onClick={() =>
+              task.run(async () => {
+                await native.keepContact({
+                  name: name.trim() || "No name",
+                  address: recipient.trim(),
+                });
+                await read();
+                setName(undefined);
+              })
+            }
+          >
+            Keep
+          </button>
+        </span>
+      )}
+      <Trouble of={task} />
+    </div>
+  );
+}
+
 function ReviewStep({
   review,
   setReview,
   sent,
   ask,
+  note,
 }: {
   review: Review;
   setReview: (review: Review | undefined) => void;
   sent: (transaction: string) => void;
   ask: { recipient: string; amount: string };
+  note: string;
 }) {
   const { status, view } = useWallet();
+  const [contacts] = useEvery(native.contacts, 60_000, []);
+  const name = contacts.find((contact) => contact.address === review.recipient)?.name;
   const [passphrase, setPassphrase] = useState("");
   const task = useTask();
   const locked = status.wallet === "locked";
@@ -163,15 +261,24 @@ function ReviewStep({
           event.preventDefault();
           task.run(async () => {
             if (locked) await native.unlock(passphrase);
-            sent((await native.sendTransfer()).transaction);
+            sent((await native.sendTransfer(note.trim())).transaction);
           });
         }}
       >
         <h2>Check before you send</h2>
         <div className="pair">
           <span className="muted">To</span>
-          <code>{review.recipient}</code>
+          <span>
+            {name && <strong className="contact-name">{name} </strong>}
+            <code>{review.recipient}</code>
+          </span>
         </div>
+        {note.trim() && (
+          <div className="pair">
+            <span className="muted">Your note</span>
+            <span>{note.trim()}</span>
+          </div>
+        )}
         <dl className="sum">
           <dt>Amount</dt>
           <dd>
@@ -280,8 +387,8 @@ function Sent({
           {refused
             ? `${refused}. The straw is yours to send again.`
             : height === null
-              ? `${brief(amount)} straw is waiting in the pool. It usually reaches a block within 2 minutes.`
-              : `${brief(amount)} straw arrived in block ${count(height)}, which has ${many(
+              ? `${brief(amount, true)} straw is waiting in the pool. It usually reaches a block within 2 minutes.`
+              : `${brief(amount, true)} straw arrived in block ${count(height)}, which has ${many(
                   Math.max(1, status.node.height - height + 1),
                   "confirmation",
                 )}.`}

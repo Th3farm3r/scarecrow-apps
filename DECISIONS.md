@@ -639,3 +639,35 @@ start, the answer prompt asks the model to mention that the test network
 hasn't started only when a question needs the live network or is about using
 it now. In one run that changed little: 21 answers of 69 still mention it,
 against 22 to 24 before, and the five questions about numbers all pass.
+
+### Q75. The wallet grows: Home, Help, Activity and Send (2026-12-18)
+
+The designer's ruling (the wallet before the start, step 2 of 6). Defaults:
+
+- **Help** is the website's documentation and the strawpaper, made by
+  `wallet/help.mjs` before every build and type check, from `site-pages/` only.
+  The same Markdown gives the same bytes; the file is not kept in the
+  repository. Markdown's own HTML is written out as text. A test lets through
+  only the tags and attributes the Markdown makes, and checks that every "?" in
+  the wallet names a page and heading that are there. A link to the web must be
+  on a fixed list, which `pages.rs` holds too, or the build stops; it opens in
+  the browser through `open_page`. An email address is written out and opens
+  nothing.
+- **Hidden amounts** are a setting, so they are remembered. Every hidden amount
+  is the same five dots, so not even its size shows, and the bars of locked
+  straw are all one height. What is being sent stays visible on Send: nobody
+  can check a transfer blind. The tray shows no amounts.
+- **Contacts and notes** are kept in tables that are never dropped when the
+  records' tables change, because the chain cannot give them back. A name has
+  at most 60 characters, a note 200. The note is kept with the transfer's ID
+  when it is signed, before the node has it.
+- **Activity** is filtered by the native side, so that "Sent" lists every
+  transfer and not only those on the pages read. Payouts are added up by the
+  computer's own day: the interface gives its distance from UTC, and a change
+  of summer time moves the line by an hour at most.
+- **The table** is a CSV file in the downloads folder, never over another
+  file. A cell that begins with `=`, `+`, `-` or `@` and is not a number gets a
+  `'` in front, so that no spreadsheet runs it.
+- Each of the five pages under "Use the wallet" begins with what the wallet
+  does, before the terminal.
+

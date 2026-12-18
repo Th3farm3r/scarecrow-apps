@@ -11,9 +11,10 @@ use zeroize::Zeroizing;
 
 use crate::about::{Checksum, Update, VERSION};
 use crate::engine::{Engine, Review, Sent, Trouble, TroubleKind};
+use crate::export;
 use crate::pages::{self, Page};
 use crate::rates::Rate;
-use crate::records::{Entry, OwnAddress};
+use crate::records::{Contact, Entry, Kind, OwnAddress};
 use crate::settings::{Settings, cores};
 use crate::status::Status;
 use crate::window::{self, Answer, Tray};
@@ -155,9 +156,59 @@ pub fn set_label(app: App<'_>, number: u32, label: String) -> Result<(), Trouble
 }
 
 #[tauri::command]
-pub fn activity(app: App<'_>, page: u32) -> Result<ActivityPage, Trouble> {
-    let (entries, more) = app.activity(page)?;
+pub fn activity(
+    app: App<'_>,
+    page: u32,
+    only: Option<Kind>,
+    offset: i64,
+) -> Result<ActivityPage, Trouble> {
+    let (entries, more) = app.activity(page, only, offset)?;
     Ok(ActivityPage { entries, more })
+}
+
+#[tauri::command]
+pub fn contacts(app: App<'_>) -> Result<Vec<Contact>, Trouble> {
+    app.contacts()
+}
+
+#[tauri::command]
+pub fn keep_contact(app: App<'_>, contact: Contact) -> Result<(), Trouble> {
+    app.keep_contact(contact)
+}
+
+/// Saves the whole activity as a table in the downloads folder, and says
+/// where. `offset` is the computer's distance from UTC in seconds.
+#[tauri::command]
+pub fn save_activity(
+    window: tauri::AppHandle,
+    app: App<'_>,
+    offset: i64,
+) -> Result<String, Trouble> {
+    use tauri::Manager;
+    let mut entries = Vec::new();
+    for page in 0.. {
+        let (mut more_entries, more) = app.activity(page, None, offset)?;
+        entries.append(&mut more_entries);
+        if !more {
+            break;
+        }
+    }
+    let table = export::table(&entries, &app.contacts()?, offset);
+    let folder = window
+        .path()
+        .download_dir()
+        .or_else(|_| window.path().home_dir())
+        .map_err(|_| trouble("There is no downloads folder to save to."))?;
+    let day = export::local_time(crate::engine::now(), offset);
+    let name = format!("scarecrow-activity-{}", &day[..10]);
+    let path = export::save(&folder, &name, &table)
+        .map_err(|error| trouble(&format!("The table could not be saved: {error}.")))?;
+    Ok(path.display().to_string())
+}
+
+#[tauri::command]
+pub fn forget_contact(app: App<'_>, address: String) -> Result<(), Trouble> {
+    app.forget_contact(&address)
 }
 
 #[tauri::command]
@@ -177,8 +228,8 @@ pub async fn review_transfer(
 /// Sends what was reviewed last. It takes nothing, so that what is sent is
 /// what was shown.
 #[tauri::command]
-pub async fn send_transfer(app: App<'_>) -> Result<Sent, Trouble> {
-    app.send().await
+pub async fn send_transfer(app: App<'_>, note: String) -> Result<Sent, Trouble> {
+    app.send(&note).await
 }
 
 #[tauri::command]

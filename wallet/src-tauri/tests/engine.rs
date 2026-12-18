@@ -52,7 +52,7 @@ async fn create(engine: &Arc<Engine>, passphrase: &str) -> String {
 fn all_activity(engine: &Engine) -> Vec<Entry> {
     let mut all = Vec::new();
     for page in 0.. {
-        let (entries, more) = engine.activity(page).unwrap();
+        let (entries, more) = engine.activity(page, None, 0).unwrap();
         all.extend(entries);
         if !more {
             break;
@@ -228,9 +228,9 @@ async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
     );
     assert_eq!(review.left, spendable(&before) - review.total);
     assert!(!review.to_self && !review.sent_before);
-    let sent = engine.send().await.unwrap();
+    let sent = engine.send("").await.unwrap();
     assert!(sent.handed_over);
-    assert!(engine.send().await.is_err(), "once is once");
+    assert!(engine.send("").await.is_err(), "once is once");
     assert!(engine.review(&to, "1").await.unwrap().sent_before);
     let waiting = wait(&engine, "the transfer waits", |status| {
         status
@@ -240,7 +240,7 @@ async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
     })
     .await;
     assert_eq!(spendable(&waiting), review.left);
-    let first = &engine.activity(0).unwrap().0[0];
+    let first = &engine.activity(0, None, 0).unwrap().0[0];
     assert_eq!((first.kind, first.height), (Kind::Sent, None));
     assert_eq!(first.transaction.as_deref(), Some(&*sent.transaction));
 
@@ -248,7 +248,7 @@ async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
     net_mines(&net, 2).await;
     let after = wait(&other, "the straw arrives", |status| spendable(status) > 0).await;
     assert_eq!(spendable(&after), 150_000_000);
-    let received = &other.activity(0).unwrap().0[0];
+    let received = &other.activity(0, None, 0).unwrap().0[0];
     assert_eq!(
         (received.kind, received.amount),
         (Kind::Received, 150_000_000)
@@ -521,20 +521,20 @@ async fn it_refuses_what_cannot_be_sent_and_says_why() {
     // A locked wallet can look at a transfer, and cannot send it.
     let review = engine.review(&to, "1").await.unwrap();
     engine.lock();
-    assert_eq!(engine.send().await.unwrap_err().kind, TroubleKind::Other);
+    assert_eq!(engine.send("").await.unwrap_err().kind, TroubleKind::Other);
     engine.review(&to, "1").await.unwrap();
-    assert_eq!(engine.send().await.unwrap_err().kind, TroubleKind::Locked);
+    assert_eq!(engine.send("").await.unwrap_err().kind, TroubleKind::Locked);
     let wrong = engine.unlock(secret("wrong")).await.unwrap_err();
     assert_eq!(wrong.kind, TroubleKind::WrongPassphrase);
     engine.unlock(secret("pass")).await.unwrap();
     assert_eq!(engine.review(&to, "1").await.unwrap(), review);
-    engine.send().await.unwrap();
+    engine.send("").await.unwrap();
 
     // Everything an address holds can be sent, one transfer after the other,
     // while the ones before still wait.
     for _ in 0..3 {
         engine.review(&to, "1").await.unwrap();
-        assert!(engine.send().await.unwrap().handed_over);
+        assert!(engine.send("").await.unwrap().handed_over);
     }
     net_mines(&net, 2).await;
     let status = wait(&engine, "all are in a block", |status| {
@@ -567,7 +567,7 @@ async fn a_transfer_outlives_the_node_and_a_reorganization() {
 
     // The node is killed with the transfer in its pool. The new one gets it.
     engine.review(&PEOPLE[3].text(), "2").await.unwrap();
-    let sent = engine.send().await.unwrap();
+    let sent = engine.send("").await.unwrap();
     restart(&engine, &folder).await;
     wait(&engine, "it is synced", synced).await;
     // Give it time to reach the others.
@@ -818,7 +818,7 @@ async fn a_node_that_lost_power_is_followed_back_and_on() {
     wait(&engine, "the node is back", is_at(before)).await;
 
     engine.review(&PEOPLE[3].text(), "2").await.unwrap();
-    let sent = engine.send().await.unwrap();
+    let sent = engine.send("").await.unwrap();
     // Give it time to reach the others.
     tokio::time::sleep(Duration::from_secs(6)).await;
     net_mines(&net, 4).await;

@@ -85,6 +85,7 @@ export type Settings = {
   threads: number | null;
   pause_on_battery: boolean;
   own_node: { data_dir: string; rpc: string } | null;
+  hide_amounts: boolean;
 };
 
 export type SettingsView = { settings: Settings; cores: number; tray: boolean };
@@ -102,6 +103,7 @@ export type Entry = {
   transaction: string | null;
   payouts: number;
   refused: string | null;
+  note: string | null;
 };
 
 export type Review = {
@@ -116,11 +118,44 @@ export type Review = {
 };
 
 export type Page =
-  | { page: "barn" | "documentation" | "strawpaper" | "source" | "releases" }
+  | {
+      page:
+        | "barn"
+        | "documentation"
+        | "strawpaper"
+        | "source"
+        | "releases"
+        | "node_source"
+        | "node_releases"
+        | "running_a_node"
+        | "discord";
+    }
   | { page: "transaction" | "address"; of: string }
   | { page: "block"; of: number };
 
 export type Answer = "stop" | "keep" | "stay";
+
+export type Peer = {
+  id: string;
+  address: string;
+  outbound: boolean;
+  seed: boolean;
+  agent: string;
+  behind: number;
+  reply_ms: number;
+  /** Bytes a second. */
+  down: number;
+  up: number;
+  connected: number;
+  offences: number;
+};
+export type Ban = { address: string; by_hand: boolean; ends_in: number };
+export type Traffic = {
+  rates: { down: number; up: number }[];
+  today: { down: number; up: number };
+  kinds: { name: string; bytes: number }[];
+};
+export type Contact = { name: string; address: string };
 
 type Trouble = {
   kind: "locked" | "wrong_passphrase" | "node" | "other";
@@ -136,6 +171,9 @@ export const wordsOf = (error: unknown) =>
   isTrouble(error) ? error.message : `Something went wrong: ${String(error)}`;
 
 export const isLocked = (error: unknown) => isTrouble(error) && error.kind === "locked";
+
+/** This computer's distance from UTC now, in seconds. */
+export const utcOffset = () => -new Date().getTimezoneOffset() * 60;
 
 export const native = {
   status: () => invoke<Status>("status"),
@@ -156,19 +194,37 @@ export const native = {
   newAddress: () => invoke<OwnAddress>("new_address"),
   setLabel: (number: number, label: string) =>
     invoke<void>("set_label", { number, label }),
-  activity: (page: number) =>
-    invoke<{ entries: Entry[]; more: boolean }>("activity", { page }),
+  /** `offset` is this computer's distance from UTC in seconds, for its own days. */
+  activity: (page: number, only: Entry["kind"] | null = null) =>
+    invoke<{ entries: Entry[]; more: boolean }>("activity", {
+      page,
+      only,
+      offset: utcOffset(),
+    }),
+  saveActivity: () => invoke<string>("save_activity", { offset: utcOffset() }),
   checkAddress: (address: string) => invoke<void>("check_address", { address }),
   reviewTransfer: (recipient: string, amount: string) =>
     invoke<Review>("review_transfer", { recipient, amount }),
-  sendTransfer: () =>
-    invoke<{ transaction: string; handed_over: boolean }>("send_transfer"),
+  sendTransfer: (note: string) =>
+    invoke<{ transaction: string; handed_over: boolean }>("send_transfer", { note }),
   setMining: (on: boolean) => invoke<void>("set_mining", { on }),
   hashRates: () => invoke<{ time: number; hash_rate: number }[]>("hash_rates"),
   settings: () => invoke<SettingsView>("settings"),
   changeSettings: (settings: Settings) => invoke<void>("change_settings", { settings }),
   restartNode: () => invoke<void>("restart_node"),
   nodeLog: () => invoke<string[]>("node_log"),
+  /** One of the console's commands. The native side refuses every other line. */
+  peers: () => invoke<Peer[]>("peers"),
+  disconnect: (id: string) => invoke<void>("disconnect", { id }),
+  ban: (id: string) => invoke<void>("ban", { id }),
+  bans: () => invoke<Ban[]>("bans"),
+  unban: (address: string) => invoke<void>("unban", { address }),
+  traffic: () => invoke<Traffic>("traffic"),
+  contacts: () => invoke<Contact[]>("contacts"),
+  keepContact: (contact: Contact) => invoke<void>("keep_contact", { contact }),
+  forgetContact: (address: string) => invoke<void>("forget_contact", { address }),
+  backUp: () => invoke<void>("back_up"),
+  console: (line: string) => invoke<string>("console", { line }),
   about: () =>
     invoke<{ version: string; checksums: { file: string; sha256: string | null }[] }>(
       "about",

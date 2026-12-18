@@ -41,6 +41,9 @@ pub struct Settings {
     pub threads: Option<u32>,
     pub pause_on_battery: bool,
     pub own_node: Option<OwnNode>,
+    /// Every amount is shown as dots: in the window, the tray and the
+    /// notifications.
+    pub hide_amounts: bool,
 }
 
 impl Default for Settings {
@@ -52,6 +55,7 @@ impl Default for Settings {
             threads: None,
             pause_on_battery: true,
             own_node: None,
+            hide_amounts: false,
         }
     }
 }

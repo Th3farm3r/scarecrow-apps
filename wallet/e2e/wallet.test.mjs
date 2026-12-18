@@ -2,6 +2,7 @@
 // somebody's first hour with it. Everything is done with the keyboard alone.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { startNetwork, until } from "../../barn/web/test/barn.mjs";
@@ -97,12 +98,21 @@ test("home: the balance, what is locked and until when", async () => {
   const to = await address(first);
   await net.tell(`pay 0 ${to} ${25 * STRAW}`);
   await first.open("Home");
-  await first.sees(/Spendable\s+Test network\s+25\s/);
+  await first.sees(/Spendable\s+\?\s+25\s+straw/);
   const text = await first.sees("unlocks in about");
-  assert.match(text, /[\d,.]+ straw is locked\./);
+  assert.match(text, /[\d,.]+ straw, and [\d,.]+ of it unlocks in about/);
   assert.match(text, /Received from\s+tscrw1/);
   assert.match(text, /Mining payouts/);
   await first.shoot("home");
+  // Hidden amounts are dots, all alike, and stay hidden after a restart of the screen.
+  await first.choose("Hide the amounts");
+  const hidden = await first.sees(/Spendable\s+\?\s+•••••\s+straw/);
+  assert.doesNotMatch(hidden, /\+25 straw|\d+\.\d+ straw, and/);
+  await first.open("Activity");
+  await first.open("Home");
+  await first.sees(/Spendable\s+\?\s+•••••/);
+  await first.choose("Show the amounts");
+  await first.sees(/Spendable\s+\?\s+25\s+straw/);
   // It mines on, and the rest of the test would wait for its blocks.
   await first.choose("Stop mining");
   await first.sees("Start mining");
@@ -145,6 +155,7 @@ test("send: what is wrong is said, and a locked wallet asks to unlock", async ()
   await first.sees(/8 places|decimal/);
   await first.shoot("send-wrong");
   await first.fill("Amount in straw", "12.5");
+  await first.fill("Note", "For the fence");
   await first.choose("Review");
   await first.sees("Check before you send");
   const review = await first.text();
@@ -152,6 +163,7 @@ test("send: what is wrong is said, and a locked wallet asks to unlock", async ()
   assert.match(review, /12\.50000000 straw/);
   assert.match(review, /You have not sent to this address before\./);
   assert.match(review, /The wallet is locked\./);
+  assert.match(review, /Your note\s+For the fence/);
   await first.fill("Passphrase", "wrong");
   await first.press("Enter");
   await first.sees(/passphrase/i);
@@ -166,23 +178,62 @@ test("send: what is wrong is said, and a locked wallet asks to unlock", async ()
 
   await second.front();
   await second.open("Home");
-  await second.sees(/Spendable\s+Test network\s+12\.5\s/);
-  await second.sees(/Received from\s+tscrw1/);
+  await second.sees(/Spendable\s+\?\s+12\.5\s+straw/);
+  const received = await second.sees(/Received from\s+tscrw1/);
+  assert.doesNotMatch(received, /For the fence/, "a note stays with its writer");
   await first.front();
-  await first.choose("Send again");
+  await first.open("Activity");
+  await first.sees(/Sent to\s+tscrw1[\s\S]*For the fence/);
+  // Leaving Send starts it afresh.
+  await first.open("Send");
   await first.fill("To", to);
+  await first.choose("Keep this address under a name");
+  await first.fill("Name", "The well");
+  await first.choose("Keep");
+  await first.sees("Forget the name The well");
   await first.fill("Amount in straw", "1");
   await first.press("Enter");
   await first.sees("You have sent to this address before.");
+  const named = await first.sees("Check before you send");
+  assert.match(
+    named,
+    new RegExp(`The well\\s+${to}`),
+    "the name beside the whole address",
+  );
 });
 
 test("activity: everything is there, and leads to the Barn", async () => {
   await first.open("Activity");
-  const text = await first.sees(/Sent to\s+tscrw1/);
+  // The address is under a name now, and the name stands for it.
+  const text = await first.sees(/Sent to\s+The well/);
   assert.match(text, /−12\.50\d+ straw/);
   assert.match(text, /\+25 straw/);
-  assert.match(text, /Mining payouts, /);
+  assert.match(text, /Mining payouts\s+\w{3} \d+, \d{4}, from [\d,]+ blocks?/);
   await first.shoot("activity");
+  // Only what was sent: the radios move with the arrows, as anywhere.
+  await first.tabTo("All");
+  await first.press("ArrowRight");
+  await first.press("ArrowRight");
+  await until("only sends", async () => {
+    const only = await first.text();
+    return /Sent to\s+The well/.test(only) && !/Mining payouts|Received from/.test(only);
+  });
+  await first.choose("Save as a table");
+  const saved = await first.sees(/Saved as \S+scarecrow-activity-\d{4}-\d{2}-\d{2}\.csv/);
+  const [path] = saved.match(/\/\S+\.csv/);
+  const table = readFileSync(path, "utf8").split("\n");
+  assert.match(table[0], /^date,kind,amount/);
+  assert.ok(
+    table.some((line) => line.includes("For the fence")),
+    "the note is in the table",
+  );
+  assert.ok(
+    table.some((line) => /^[^,]+,mined,/.test(line)),
+    "the whole activity, not only sends",
+  );
+  await first.tabTo("Sent");
+  await first.press("ArrowLeft");
+  await first.press("ArrowLeft");
   await first.choose("See it in the Barn");
   await until("a page opens", () => place.opened().length === 1);
   const url =
@@ -197,8 +248,7 @@ test("node: what it does, and a restart", async () => {
   await first.choose("Restart the node");
   await first.sees("The node is starting.");
   await first.sees("Node synced");
-  await first.tabTo("What the node says");
-  await first.press("Space");
+  await first.choose("Log");
   await first.sees("a stand-in node listens on");
 });
 
@@ -211,6 +261,7 @@ test("settings: theme, passphrase and phrase", async () => {
     first.run("return document.documentElement.dataset.theme === 'light'"),
   );
   await first.shoot("settings-light");
+  await first.choose("Passphrase and words");
   await first.fill("Passphrase now", PASSPHRASE);
   await first.fill("New passphrase", NEW_PASSPHRASE);
   await first.fill("The same again", NEW_PASSPHRASE);
@@ -229,18 +280,40 @@ test("settings: theme, passphrase and phrase", async () => {
   assert.deepEqual(await first.all(".word"), []);
 });
 
+test("help: F1, a search, a page, and only known pages on the web", async () => {
+  await first.open("Home");
+  await first.press("F1");
+  await first.sees("These pages are part of the wallet.");
+  await first.fill("Search the help", "locked");
+  await first.sees(/Found on [\d]+ pages?/);
+  await first.choose(/^The 7-day reward lock/);
+  await first.sees("Mining payouts can be spent 7 to 8 days after they are earned.");
+  await first.fill("Search the help", "");
+  await first.press("Backspace");
+  await first.choose("Start here");
+  await first.sees("Scarecrow Discord");
+  const before = place.opened().length;
+  await first.choose("Scarecrow Discord");
+  await until("the browser opens", () => place.opened().length === before + 1);
+  assert.equal(place.opened().at(-1), "https://discord.gg/Jk2wDAEn89");
+  await first.shoot("help");
+});
+
 test("about: the version, the checksums and the links", async () => {
   await first.open("About");
   const text = await first.sees(/SHA-256 of scarecrowd\s+[0-9a-f]{64}/);
   assert.match(text, /SHA-256 of scarecrow-wallet\s+[0-9a-f]{64}/);
   assert.match(text, /Do not buy straw\./);
   await first.shoot("about-light");
-  await first.choose("Documentation");
-  await until("a page opens", () => place.opened().at(-1)?.endsWith("/docs"));
-  assert.equal(place.opened().at(-1), "https://donotbuystraw.com/docs");
-  await first.choose("Strawpaper");
-  await until("the next page opens", () => place.opened().at(-1)?.endsWith("paper"));
-  assert.equal(place.opened().at(-1), "https://donotbuystraw.com/strawpaper");
+  const before = place.opened().length;
+  await first.choose("Source code");
+  await until("a page opens", () => place.opened().length === before + 1);
+  assert.match(
+    place.opened().at(-1),
+    /^https:\/\/github\.com\/Th3farm3r\/scarecrow-apps/,
+  );
+  await first.choose("Help, which is part of the wallet");
+  await first.sees("These pages are part of the wallet.");
 });
 
 test("every screen fits the smallest window", async () => {
@@ -318,7 +391,12 @@ test("a wallet restored from its words has the same history", async () => {
       await wallet.choose("Show older");
       await new Promise((resolve) => setTimeout(resolve, 300));
     }
-    return wallet.all(".entries li");
+    // Names and notes stay on the computer they were written on, so the
+    // entries are compared by their amounts and where they are on the chain.
+    const amounts = await wallet.all(".entries li .entry-amount");
+    const places = await wallet.all(".entries li .under.muted");
+    const notes = await wallet.all(".entries li .note");
+    return { lines: amounts.map((one, at) => `${one} ${places[at]}`), notes };
   };
   const restored = await Wallet.start(place, "restored", net.peer);
   try {
@@ -334,12 +412,14 @@ test("a wallet restored from its words has the same history", async () => {
     await restored.sees("Recent activity");
     await first.front();
     const before = await history(first);
-    assert.ok(before.length >= 3);
+    assert.ok(before.lines.length >= 3);
+    assert.deepEqual(before.notes, ["For the fence"]);
     await restored.front();
     await until("the same history", async () => {
       const now = await history(restored);
-      return now.length >= before.length && now.join() === before.join();
+      return now.lines.join() === before.lines.join();
     });
+    assert.deepEqual((await history(restored)).notes, [], "a note is not on the chain");
     await restored.open("Home");
     await first.front();
     await first.open("Home");

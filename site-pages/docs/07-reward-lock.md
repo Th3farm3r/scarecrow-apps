@@ -16,7 +16,9 @@ A payout from early in a bucket waits close to 8 days, and one from the end wait
 
 ## What your wallet shows
 
-`scarecrow-cli balance` shows spendable straw and locked straw separately, with the block height at which each locked part unlocks. Newly unlocked straw counts as spendable from the block after its unlock height, so the network never turns down a send the wallet offers.
+Home shows your locked straw under its own heading: the sum, and a bar for each day's payouts with its amount and when it unlocks. What you can spend is above it, apart.
+
+In a terminal, `scarecrow-cli balance` shows spendable straw and locked straw separately, with the block height at which each locked part unlocks. Newly unlocked straw counts as spendable from the block after its unlock height, so the network never turns down a send the wallet offers.
 
 ## Why there is a lock
 

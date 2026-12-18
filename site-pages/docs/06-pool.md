@@ -2,6 +2,10 @@
 
 Every block's reward is split among the miners of the last 2,160 shares, about six hours of mining, in proportion to the work in their shares. Nobody runs the pool, takes a fee or holds your coins in between.
 
+## In the wallet
+
+Mining shows your part of the payout window and what the next block pays you. Both grow for about six hours after you start, as your shares fill the window. Activity adds up each day's payouts into one line. In a terminal, `get_share_window` and `get_mining_status` give the same through the [RPC](/docs/rpc).
+
 ## Shares
 
 A share is a proof of work that is easier than a block. The whole network finds one about every 10 seconds, and the share difficulty adjusts to keep it there. Shares link into a chain of their own, the share chain, beside the blocks.

@@ -302,6 +302,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: 6.3.1
         version: 6.3.1(vite@8.4.2(@types/node@24.19.4))
+      marked:
+        specifier: 18.4.1
+        version: 18.4.1
       typescript:
         specifier: 6.0.3
         version: 6.0.3

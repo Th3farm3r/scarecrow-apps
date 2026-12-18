@@ -32,6 +32,9 @@ const KEYS = {
   ArrowDown: "",
   Shift: "",
   Control: "",
+  // WebDriver's codes, written out: these two are seldom pressed.
+  Backspace: "\uE003",
+  F1: "\uE031",
 };
 
 /** Where the wallets of a test are, with the two programs side by side. */

@@ -1,7 +1,8 @@
 //! The wallet's own records: its addresses, and what the best chain holds for
-//! them. Nothing here is secret. Everything but the labels and the transfers
-//! that are not in a block yet comes from the chain, so a lost file is filled
-//! again.
+//! them. Nothing here is secret. Everything but the labels, the contacts, the
+//! notes and the transfers that are not in a block yet comes from the chain, so
+//! a lost file is filled again. The contacts and notes are kept across every
+//! change of the other tables, and go into the backup file.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -18,6 +19,22 @@ const BLOCKS_AT_ONCE: u64 = 200;
 /// Entries on one page of the activity.
 pub const PAGE: u32 = 50;
 const TABLES: [&str; 5] = ["addresses", "blocks", "activity", "sent", "notes"];
+/// What the person wrote and the chain cannot give back. These tables are made
+/// if they are missing, and never dropped when the others change.
+const KEPT: &str = "
+CREATE TABLE IF NOT EXISTS contacts (
+    address TEXT PRIMARY KEY,
+    name    TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS transfer_notes (
+    transaction_id TEXT PRIMARY KEY,
+    note           TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+";
+/// The longest name of a contact, in characters.
+pub const MOST_NAME: usize = 60;
+/// The longest note on a transfer, in characters.
+pub const MOST_NOTE: usize = 200;
 /// The note with the number of the address to give out.
 const CURRENT_ADDRESS: &str = "current address";
 /// The note that a restored wallet's addresses are still to be found.
@@ -62,13 +79,20 @@ pub struct OwnAddress {
 }
 
 /// What an entry of the activity is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     Sent,
     Received,
-    /// The mining payouts of one day, in UTC, as one entry.
+    /// The mining payouts of one day, by the computer's clock, as one entry.
     Mined,
+}
+
+/// A name the person gave an address they send to.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, serde::Deserialize)]
+pub struct Contact {
+    pub name: String,
+    pub address: String,
 }
 
 /// One entry of the activity, newest first.
@@ -90,6 +114,8 @@ pub struct Entry {
     pub payouts: u64,
     /// Why the node does not take a transfer that waits.
     pub refused: Option<String>,
+    /// The person's own note on a transfer sent from here.
+    pub note: Option<String>,
 }
 
 /// Amounts go to the interface as text: JavaScript rounds large numbers.
@@ -143,6 +169,7 @@ impl Records {
             change.pragma_update(None, "user_version", SCHEMA_VERSION)?;
             change.commit()?;
         }
+        records.connection.execute_batch(KEPT)?;
         Ok(records)
     }
 
@@ -317,11 +344,25 @@ impl Records {
 
     /// One page of the activity, newest first, and whether there is more. The
     /// transfers that wait come first, on the first page.
-    pub fn activity(&self, page: u32) -> Result<(Vec<Entry>, bool), RecordsError> {
+    ///
+    /// `only` keeps one kind of entry. `offset` is the computer's distance
+    /// from UTC in seconds, so that a day's payouts are those of its own day.
+    pub fn activity(
+        &self,
+        page: u32,
+        only: Option<Kind>,
+        offset: i64,
+    ) -> Result<(Vec<Entry>, bool), RecordsError> {
         let mut entries = Vec::new();
-        if page == 0 {
+        let kind = only.map(|kind| match kind {
+            Kind::Sent => "sent",
+            Kind::Received => "received",
+            Kind::Mined => "payout",
+        });
+        if page == 0 && matches!(only, None | Some(Kind::Sent)) {
             let mut query = self.connection.prepare_cached(
-                "SELECT time, address, recipient, amount, fee, id, refused FROM sent
+                "SELECT time, address, recipient, amount, fee, id, refused, note FROM sent
+                 LEFT JOIN transfer_notes ON transaction_id = id
                  WHERE id NOT IN (SELECT transaction_id FROM activity
                                   WHERE transaction_id IS NOT NULL)
                  ORDER BY time DESC, id",
@@ -338,6 +379,7 @@ impl Records {
                     transaction: row.get(5)?,
                     payouts: 0,
                     refused: row.get(6)?,
+                    note: row.get(7)?,
                 })
             })?;
             for entry in waiting {
@@ -348,13 +390,17 @@ impl Records {
         // payout is.
         let mut query = self.connection.prepare_cached(
             "SELECT kind, MAX(time), MAX(height), address, other, SUM(amount), SUM(fee),
-                    transaction_id, COUNT(*), MAX(height * 1000000 + position) AS place
+                    activity.transaction_id, COUNT(*), MAX(height * 1000000 + position) AS place,
+                    MAX(note)
              FROM (SELECT activity.*, blocks.time FROM activity JOIN blocks USING (height))
-             GROUP BY CASE kind WHEN 'payout' THEN 'day ' || (time / 86400)
+                  AS activity
+             LEFT JOIN transfer_notes USING (transaction_id)
+             WHERE ?3 IS NULL OR kind = ?3
+             GROUP BY CASE kind WHEN 'payout' THEN 'day ' || ((time + ?4) / 86400)
                                 ELSE height || ' ' || position END
              ORDER BY place DESC LIMIT ?1 OFFSET ?2",
         )?;
-        let found = query.query_map(params![PAGE + 1, page * PAGE], |row| {
+        let found = query.query_map(params![PAGE + 1, page * PAGE, kind, offset], |row| {
             let kind = match row.get_ref(0)?.as_str()? {
                 "sent" => Kind::Sent,
                 "received" => Kind::Received,
@@ -372,6 +418,7 @@ impl Records {
                 transaction: row.get(7)?,
                 payouts: if transfer { 0 } else { row.get(8)? },
                 refused: None,
+                note: row.get(10)?,
             })
         })?;
         let mut stored = found.collect::<Result<Vec<_>, _>>()?;
@@ -407,6 +454,63 @@ impl Records {
         let mut query = self.connection.prepare_cached(
             "SELECT address, SUM(CASE kind WHEN 'sent' THEN -amount - fee ELSE amount END)
              FROM activity GROUP BY address",
+        )?;
+        let found = query.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        Ok(found.collect::<Result<_, _>>()?)
+    }
+
+    // ---- Contacts and notes ----
+
+    /// The contacts, by name.
+    pub fn contacts(&self) -> Result<Vec<Contact>, RecordsError> {
+        let mut query = self.connection.prepare_cached(
+            "SELECT name, address FROM contacts ORDER BY name COLLATE NOCASE, address",
+        )?;
+        let found = query.query_map([], |row| {
+            Ok(Contact {
+                name: row.get(0)?,
+                address: row.get(1)?,
+            })
+        })?;
+        Ok(found.collect::<Result<_, _>>()?)
+    }
+
+    /// Keeps a contact, or gives a known address a new name. The name is
+    /// checked by the caller.
+    pub fn keep_contact(&self, contact: &Contact) -> Result<(), RecordsError> {
+        self.connection.execute(
+            "INSERT OR REPLACE INTO contacts (address, name) VALUES (?1, ?2)",
+            params![contact.address, contact.name],
+        )?;
+        Ok(())
+    }
+
+    pub fn forget_contact(&self, address: &str) -> Result<(), RecordsError> {
+        self.connection
+            .execute("DELETE FROM contacts WHERE address = ?1", [address])?;
+        Ok(())
+    }
+
+    /// Keeps a note on a transfer, or forgets it if it is empty.
+    pub fn set_note(&self, transaction: &str, note: &str) -> Result<(), RecordsError> {
+        if note.is_empty() {
+            self.connection.execute(
+                "DELETE FROM transfer_notes WHERE transaction_id = ?1",
+                [transaction],
+            )?;
+        } else {
+            self.connection.execute(
+                "INSERT OR REPLACE INTO transfer_notes (transaction_id, note) VALUES (?1, ?2)",
+                params![transaction, note],
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Every note, for the backup.
+    pub fn notes(&self) -> Result<Vec<(String, String)>, RecordsError> {
+        let mut query = self.connection.prepare_cached(
+            "SELECT transaction_id, note FROM transfer_notes ORDER BY transaction_id",
         )?;
         let found = query.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
         Ok(found.collect::<Result<_, _>>()?)

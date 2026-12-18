@@ -72,8 +72,11 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <main>
 <h1 id="make-a-wallet-and-keep-it-safe">Make a wallet and keep it safe</h1>
 <p>Your wallet is 24 words. Whoever has them can spend your straw, and nobody can give them back if you lose them: not the Farmer, not the Scarecrow, not this software.</p>
+<h2 id="in-the-wallet">In the wallet</h2>
+<p>The wallet with a window leads you through all of it. At its first start it makes your 24 words, shows them once, and asks for three of them back, so that you know you have them. It asks for a passphrase, which locks the wallet on this computer. Receive gives you an address with its QR code, and a new one whenever you want. To restore, choose it on the first screen and type the 24 words: the wallet finds the addresses you used by itself. Settings shows the words again after your passphrase.</p>
+<p>The rest of this page is for the terminal.</p>
 <h2 id="create-one">Create one</h2>
-<p>The graphical wallet leads you through it. In a terminal:</p>
+<p>In a terminal:</p>
 <pre tabindex="0"><code>scarecrow-cli new-wallet</code></pre>
 <ol>
 <li>Choose a passphrase. It locks the wallet file on this computer.</li>

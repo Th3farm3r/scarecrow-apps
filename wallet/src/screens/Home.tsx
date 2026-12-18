@@ -1,12 +1,15 @@
-import { TestNetworkBadge } from "@scarecrow/ui";
-import { hashrate, span, straw } from "@scarecrow/ui/words";
+import { hashrate, span } from "@scarecrow/ui/words";
 import { EntryList, useActivity } from "../entries";
+import { Ask } from "../help";
+import { Icon } from "../icons";
 import type { Balance, Status } from "../native";
 import { native } from "../native";
 import { Facts, Panel, Title } from "../parts";
 import { startWords } from "../start";
 import { useWallet } from "../state";
 import {
+  amount,
+  amountsHidden,
   brief,
   count,
   PAUSES,
@@ -45,6 +48,25 @@ export function Home() {
   );
 }
 
+/** For when somebody looks over your shoulder. It is remembered. */
+function HideAmounts() {
+  const { view, change } = useWallet();
+  const hidden = view.settings.hide_amounts;
+  const setHidden = (hide: boolean) => change({ hide_amounts: hide });
+  return (
+    <button
+      type="button"
+      className="plain eye"
+      aria-pressed={hidden}
+      aria-label={hidden ? "Show the amounts" : "Hide the amounts"}
+      title={hidden ? "Show the amounts" : "Hide the amounts"}
+      onClick={() => setHidden(!hidden)}
+    >
+      <Icon name="eye" />
+    </button>
+  );
+}
+
 /** What stands in the way, or how far it is. Nothing when all is well. */
 export function NodeNotice({ status }: { status: Status }) {
   const { node } = status;
@@ -73,11 +95,14 @@ function BalancePanel({ status }: { status: Status }) {
     <section aria-labelledby="balance" className="panel wide">
       <div className="over">
         <h2 id="balance">Spendable</h2>
-        <TestNetworkBadge />
+        <Ask page="reward-lock">
+          What you can send right now. Mining rewards join it when they unlock.
+        </Ask>
+        <HideAmounts />
       </div>
       {balance ? (
         <p className="amount">
-          <span className="figure" title={`${straw(balance.spendable)} straw`}>
+          <span className="figure" title={`${amount(balance.spendable)} straw`}>
             {brief(balance.spendable)}
           </span>
           <span>straw</span>
@@ -114,6 +139,13 @@ function BalancePanel({ status }: { status: Status }) {
   );
 }
 
+/** An amount over a bar: one place is enough there. */
+const glance = (wisps: string) => {
+  if (amountsHidden()) return "•••";
+  const tenths = Number(BigInt(wisps) / 10_000_000n) / 10;
+  return tenths === 0 ? "<0.1" : tenths.toLocaleString("en-US");
+};
+
 /** What unlocks when: a bar for each day's payouts. */
 function Locked({ balance, height }: { balance: Balance; height: number }) {
   const most = balance.unlocks.reduce(
@@ -125,25 +157,38 @@ function Locked({ balance, height }: { balance: Balance; height: number }) {
   const until = (from: number) => secondsUntil(from, height);
   const all = balance.unlocks
     .map(
-      ({ amount, spendable_from }) =>
-        `${brief(amount)} in ${span(until(spendable_from))}`,
+      ({ amount: wisps, spendable_from }) =>
+        `${brief(wisps)} in ${span(until(spendable_from))}`,
     )
     .join(", ");
   return (
     <div className="locked">
-      <p>
-        <strong title={`${straw(balance.locked)} straw`}>
-          {brief(balance.locked)} straw
-        </strong>{" "}
-        is locked. Mining rewards wait 7 days before you can spend them.
+      <div className="over">
+        <h3>Locked</h3>
+        <Ask page="reward-lock" at="how-it-works">
+          Mining rewards wait 7 to 8 days before you can spend them. One day's batch
+          unlocks at a time.
+        </Ask>
+      </div>
+      <p className="locked-sum">
+        <strong title={`${amount(balance.locked)} straw`}>{brief(balance.locked)}</strong>{" "}
+        straw, and {brief(first.amount)} of it unlocks in about{" "}
+        {span(until(first.spendable_from))}
       </p>
       <div role="img" aria-label={`Locked straw by when it unlocks: ${all}`}>
-        {balance.unlocks.map(({ amount, spendable_from }, index) => (
-          <div key={spendable_from} title={`${straw(amount)} straw`}>
+        {balance.unlocks.map(({ amount: wisps, spendable_from }, index) => (
+          <div
+            key={spendable_from}
+            title={`${amount(wisps)} straw, can be spent from height ${count(spendable_from)}`}
+          >
+            <b>{glance(wisps)}</b>
             <div
               className="bar"
               style={{
-                height: `${Math.max(3, Number((BigInt(amount) * 44n) / most))}px`,
+                // Hidden amounts give no heights away either.
+                height: amountsHidden()
+                  ? "24px"
+                  : `${Math.max(3, Number((BigInt(wisps) * 52n) / most))}px`,
               }}
             />
             <span>
@@ -154,10 +199,6 @@ function Locked({ balance, height }: { balance: Balance; height: number }) {
           </div>
         ))}
       </div>
-      <p className="muted">
-        {brief(first.amount)} straw unlocks in about {span(until(first.spendable_from))},
-        and can be spent from height {count(first.spendable_from)}.
-      </p>
     </div>
   );
 }
@@ -188,8 +229,10 @@ function MiningPanel({ status }: { status: Status }) {
           facts={[
             ["Hashrate", hashrate(mining.hash_rate)],
             ["Threads", `${mining.threads} of ${view.cores}`],
-            ["Part of next block", partOf(mining.part)],
+            ["Next block pays you", brief(mining.next_block_payout)],
+            ["Your part of it", partOf(mining.part)],
             ["Paid today", brief(mining.paid_today)],
+            ["Blocks you found", count(mining.blocks_found)],
           ]}
         />
       )}

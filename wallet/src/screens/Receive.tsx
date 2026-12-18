@@ -1,4 +1,4 @@
-import { ShortId, TestNetworkBadge } from "@scarecrow/ui";
+import { ShortId } from "@scarecrow/ui";
 import { useCallback, useEffect, useState } from "react";
 import { native, type OwnAddress } from "../native";
 import { Field, Panel, Title, Trouble, useTask } from "../parts";
@@ -19,7 +19,6 @@ export function Receive() {
     <>
       <div className="title-row">
         <Title>Receive</Title>
-        <TestNetworkBadge />
       </div>
       {current && (
         <Panel title="Your address">

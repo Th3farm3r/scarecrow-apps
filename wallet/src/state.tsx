@@ -13,6 +13,7 @@ import {
 } from "react";
 import { isLocked, native, onStatus, type SettingsView, type Status } from "./native";
 import { Dialog, Field, Trouble, useTask } from "./parts";
+import { hideAmounts } from "./words";
 
 type Wallet = {
   status: Status;
@@ -65,6 +66,7 @@ export function WalletState({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  hideAmounts(view?.settings.hide_amounts ?? false);
   const theme = view?.settings.theme;
   useEffect(() => {
     if (theme === "light") document.documentElement.dataset.theme = "light";

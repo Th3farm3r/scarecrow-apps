@@ -1,6 +1,7 @@
-import { ShortId, TestNetworkBadge } from "@scarecrow/ui";
+import { ShortId } from "@scarecrow/ui";
 import { hashrate, moment, roundUp } from "@scarecrow/ui/words";
 import { useEffect, useRef, useState } from "react";
+import { Ask } from "../help";
 import { native } from "../native";
 import { Facts, Panel, Title, Trouble, useTask } from "../parts";
 import { startWords } from "../start";
@@ -20,7 +21,9 @@ export function MiningScreen() {
     <>
       <div className="title-row">
         <Title>Mining</Title>
-        <TestNetworkBadge />
+        <Ask page="mine">
+          Your processor looks for shares. Each share earns you a part of the next blocks.
+        </Ask>
       </div>
       <NodeNotice status={status} />
       <section aria-labelledby="state" className="banner">
@@ -69,8 +72,10 @@ export function MiningScreen() {
                 ...(forNetwork
                   ? []
                   : ([["Hashrate", hashrate(mining.hash_rate)]] as [string, string][])),
-                ["Part of the next block", partOf(mining.part)],
+                ["Next block pays you", `${brief(mining.next_block_payout)} straw`],
+                ["Your part of the payout window", partOf(mining.part)],
                 ["Shares found since it started", count(mining.shares_found)],
+                ["Blocks found since it started", count(mining.blocks_found)],
                 ["Paid today, locked 7 days", `${brief(mining.paid_today)} straw`],
               ]}
             />
@@ -86,7 +91,7 @@ export function MiningScreen() {
             <a href="#receive">Change address</a>
           </div>
           <p className="hint">
-            Mining needs about 2 GB of memory.{" "}
+            Mining needs about 2.5 GB of free memory.{" "}
             {node.enough_memory_to_mine === true && "This computer has enough."}
             {node.enough_memory_to_mine === false &&
               "This computer does not have enough free, so it cannot mine now."}
@@ -101,6 +106,7 @@ function Threads({ cores }: { cores: number }) {
   const { view, change } = useWallet();
   const chosen = view.settings.threads ?? Math.max(1, Math.floor(cores / 2));
   const [threads, setThreads] = useState(chosen);
+  useEffect(() => setThreads(chosen), [chosen]);
   const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
   return (
     <div className="field">

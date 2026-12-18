@@ -2,7 +2,9 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "What the interface may ask of the native side: the wallet's own commands, and to hear of changes.",
-  "windows": ["main"],
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
@@ -17,9 +19,12 @@
     "allow-check-address",
     "allow-check-for-updates",
     "allow-confirm-words",
+    "allow-contacts",
     "allow-create-wallet",
+    "allow-forget-contact",
     "allow-hash-rates",
     "allow-in-use",
+    "allow-keep-contact",
     "allow-lock",
     "allow-new-address",
     "allow-node-log",
@@ -29,6 +34,7 @@
     "allow-restart-node",
     "allow-restore-wallet",
     "allow-review-transfer",
+    "allow-save-activity",
     "allow-send-transfer",
     "allow-set-label",
     "allow-set-mining",

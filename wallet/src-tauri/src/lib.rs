@@ -5,6 +5,7 @@
 pub mod about;
 pub mod commands;
 pub mod engine;
+pub mod export;
 pub mod instance;
 pub mod node;
 pub mod pages;

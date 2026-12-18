@@ -47,10 +47,7 @@ export function About() {
       <Panel title="More">
         <ul className="links">
           <li>
-            <Web page={{ page: "documentation" }}>Documentation</Web>
-          </li>
-          <li>
-            <Web page={{ page: "strawpaper" }}>Strawpaper</Web>
+            <a href="#help">Help, which is part of the wallet</a>
           </li>
           <li>
             <Web page={{ page: "barn" }}>The Barn, the public block explorer</Web>
@@ -59,7 +56,7 @@ export function About() {
             <Web page={{ page: "source" }}>Source code</Web>
           </li>
         </ul>
-        <p className="muted">These open in your browser.</p>
+        <p className="muted">The Barn and the source code open in your browser.</p>
       </Panel>
     </>
   );

@@ -2,9 +2,15 @@
 
 Your wallet is 24 words. Whoever has them can spend your straw, and nobody can give them back if you lose them: not the Farmer, not the Scarecrow, not this software.
 
+## In the wallet
+
+The wallet with a window leads you through all of it. At its first start it makes your 24 words, shows them once, and asks for three of them back, so that you know you have them. It asks for a passphrase, which locks the wallet on this computer. Receive gives you an address with its QR code, and a new one whenever you want. To restore, choose it on the first screen and type the 24 words: the wallet finds the addresses you used by itself. Settings shows the words again after your passphrase.
+
+The rest of this page is for the terminal.
+
 ## Create one
 
-The graphical wallet leads you through it. In a terminal:
+In a terminal:
 
 ```
 scarecrow-cli new-wallet

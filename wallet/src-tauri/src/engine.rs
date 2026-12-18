@@ -17,7 +17,10 @@ use zeroize::Zeroizing;
 use crate::about::{self, Checksum};
 use crate::node::{Account, Mining, NodeClient, NodeError, Place};
 use crate::rates::{Rate, Rates};
-use crate::records::{self, Entry, Outgoing, OwnAddress, Records, RecordsError, as_text};
+use crate::records::{
+    self, Contact, Entry, Kind, MOST_NAME, MOST_NOTE, Outgoing, OwnAddress, Records, RecordsError,
+    as_text,
+};
 use crate::settings::Settings;
 use crate::sidecar::{Plan, Problem, Sidecar, State};
 use crate::status::{Balance, NodeState, Pause, Status, Unlock, WalletState};
@@ -188,7 +191,7 @@ fn held<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn now() -> u64 {
+pub fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| since.as_secs())
@@ -514,8 +517,42 @@ impl Engine {
         Ok(self.records().set_label(number, &label)?)
     }
 
-    pub fn activity(&self, page: u32) -> Result<(Vec<Entry>, bool), Trouble> {
-        Ok(self.records().activity(page)?)
+    pub fn activity(
+        &self,
+        page: u32,
+        only: Option<Kind>,
+        offset: i64,
+    ) -> Result<(Vec<Entry>, bool), Trouble> {
+        Ok(self.records().activity(page, only, offset)?)
+    }
+
+    // ---- Contacts ----
+
+    pub fn contacts(&self) -> Result<Vec<Contact>, Trouble> {
+        Ok(self.records().contacts()?)
+    }
+
+    /// Keeps a name for an address straw can be sent to.
+    pub fn keep_contact(&self, contact: Contact) -> Result<(), Trouble> {
+        let name = contact.name.trim();
+        if name.is_empty() {
+            return Err(trouble("Give the contact a name."));
+        }
+        if name.chars().count() > MOST_NAME || name.chars().any(char::is_control) {
+            return Err(trouble(format!(
+                "A name has at most {MOST_NAME} characters."
+            )));
+        }
+        recipient(&contact.address)?;
+        self.records().keep_contact(&Contact {
+            name: name.to_owned(),
+            address: contact.address.trim().to_owned(),
+        })?;
+        Ok(())
+    }
+
+    pub fn forget_contact(&self, address: &str) -> Result<(), Trouble> {
+        Ok(self.records().forget_contact(address)?)
     }
 
     // ---- Sending ----
@@ -603,7 +640,13 @@ impl Engine {
     }
 
     /// Signs and sends the transfer that was reviewed last.
-    pub async fn send(&self) -> Result<Sent, Trouble> {
+    pub async fn send(&self, note: &str) -> Result<Sent, Trouble> {
+        let note = note.trim();
+        if note.chars().count() > MOST_NOTE {
+            return Err(trouble(format!(
+                "A note has at most {MOST_NOTE} characters."
+            )));
+        }
         let review = held(&self.review)
             .clone()
             .ok_or_else(|| trouble("Review the transfer first."))?;
@@ -640,6 +683,7 @@ impl Engine {
             time: now(),
             signed: &bytes,
         })?;
+        self.records().set_note(&transaction, note)?;
         let handed_over = match node.submit_encoded(&bytes).await {
             Ok(_) => true,
             Err(error @ NodeError::Refused(_)) => {

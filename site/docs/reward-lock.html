@@ -83,7 +83,8 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 </tbody></table></div>
 <p>A payout from early in a bucket waits close to 8 days, and one from the end waits close to 7. Once mining is steady, a new batch unlocks every day.</p>
 <h2 id="what-your-wallet-shows">What your wallet shows</h2>
-<p><code>scarecrow-cli balance</code> shows spendable straw and locked straw separately, with the block height at which each locked part unlocks. Newly unlocked straw counts as spendable from the block after its unlock height, so the network never turns down a send the wallet offers.</p>
+<p>Home shows your locked straw under its own heading: the sum, and a bar for each day&#39;s payouts with its amount and when it unlocks. What you can spend is above it, apart.</p>
+<p>In a terminal, <code>scarecrow-cli balance</code> shows spendable straw and locked straw separately, with the block height at which each locked part unlocks. Newly unlocked straw counts as spendable from the block after its unlock height, so the network never turns down a send the wallet offers.</p>
 <h2 id="why-there-is-a-lock">Why there is a lock</h2>
 <p>The lock makes it pointless to mine a burst of coins and dump them before anyone notices. It also leaves time to react if a bug or an attack ever pays out coins it shouldn&#39;t. Locked rewards are not lost: they are yours, on a schedule.</p>
 <p class="next"><a href="/docs/pool">Before: How the built-in pool pays you</a>

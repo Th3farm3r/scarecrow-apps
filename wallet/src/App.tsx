@@ -1,4 +1,6 @@
 import { type ComponentType, useEffect, useState } from "react";
+import { HelpScreen, HelpSide } from "./help";
+import { Icon, type IconName } from "./icons";
 import { native, onClosing } from "./native";
 import { Dialog, Mark } from "./parts";
 import { About } from "./screens/About";
@@ -13,16 +15,24 @@ import { SettingsScreen } from "./screens/Settings";
 import { useWallet } from "./state";
 import { count, many, stateOf } from "./words";
 
-const SCREENS: [string, ComponentType][] = [
-  ["Home", Home],
-  ["Send", Send],
-  ["Receive", Receive],
-  ["Activity", Activity],
-  ["Mining", MiningScreen],
-  ["Node", NodeScreen],
-  ["Settings", SettingsScreen],
-  ["About", About],
+const GROUPS: [string, ComponentType][][] = [
+  [
+    ["Home", Home],
+    ["Send", Send],
+    ["Receive", Receive],
+    ["Activity", Activity],
+  ],
+  [
+    ["Mining", MiningScreen],
+    ["Node", NodeScreen],
+  ],
+  [
+    ["Help", HelpScreen],
+    ["Settings", SettingsScreen],
+    ["About", About],
+  ],
 ];
+const SCREENS = GROUPS.flat();
 
 const named = () => location.hash.slice(1);
 
@@ -41,7 +51,8 @@ export function App() {
   const { status } = useWallet();
   return (
     <>
-      {status.wallet === "none" ? <FirstRun /> : <Shell />}
+      <HelpSide>{status.wallet === "none" ? <FirstRun /> : <Shell />}</HelpSide>
+      <Found />
       <Closing />
     </>
   );
@@ -70,14 +81,19 @@ function Sidebar({ current }: { current: string }) {
       </div>
       <span className="network">Test network</span>
       <div className="screens">
-        {SCREENS.map(([name]) => (
-          <a
-            key={name}
-            href={`#${name.toLowerCase()}`}
-            aria-current={name === current ? "page" : undefined}
-          >
-            {name}
-          </a>
+        {GROUPS.map((group) => (
+          <div key={group[0]?.[0]}>
+            {group.map(([name]) => (
+              <a
+                key={name}
+                href={`#${name.toLowerCase()}`}
+                aria-current={name === current ? "page" : undefined}
+              >
+                <Icon name={name.toLowerCase() as IconName} />
+                {name}
+              </a>
+            ))}
+          </div>
         ))}
       </div>
       <div className="side-foot">
@@ -102,6 +118,37 @@ export function ThemeButton() {
     <button type="button" className="theme" onClick={() => change({ theme: other })}>
       {other === "light" ? "Light theme" : "Dark theme"}
     </button>
+  );
+}
+
+/** A quiet word when this computer finds a block. */
+function Found() {
+  const { status } = useWallet();
+  const blocks = status.mining.blocks_found;
+  const [before, setBefore] = useState(blocks);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (blocks === before) return;
+    setBefore(blocks);
+    if (blocks > before) setShown(true);
+  }, [blocks, before]);
+  useEffect(() => {
+    if (!shown) return;
+    const timer = setTimeout(() => setShown(false), 9000);
+    return () => clearTimeout(timer);
+  }, [shown]);
+  return (
+    <div role="status" className={shown ? "found-block is-shown" : "found-block"}>
+      {shown && (
+        <>
+          <Mark />
+          <span>
+            <strong>You found a block.</strong> It pays everyone in the payout window, you
+            included.
+          </span>
+        </>
+      )}
+    </div>
   );
 }
 

@@ -21,6 +21,12 @@ pub enum Page {
     Strawpaper,
     Source,
     Releases,
+    // The other pages the documentation links to, for the help inside the
+    // wallet. Its build stops on a link to anything else (help.mjs).
+    NodeSource,
+    NodeReleases,
+    RunningANode,
+    Discord,
 }
 
 impl Page {
@@ -44,6 +50,12 @@ impl Page {
             Page::Strawpaper => "https://donotbuystraw.com/strawpaper".into(),
             Page::Source => "https://github.com/Th3farm3r/scarecrow-apps".into(),
             Page::Releases => "https://github.com/Th3farm3r/scarecrow-apps/releases".into(),
+            Page::NodeSource => "https://github.com/Th3farm3r/scarecrow".into(),
+            Page::NodeReleases => "https://github.com/Th3farm3r/scarecrow/releases".into(),
+            Page::RunningANode => {
+                "https://github.com/Th3farm3r/scarecrow/blob/main/docs/running-a-node.md".into()
+            }
+            Page::Discord => "https://discord.gg/Jk2wDAEn89".into(),
         })
     }
 }

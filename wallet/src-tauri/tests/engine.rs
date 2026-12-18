@@ -392,6 +392,7 @@ async fn a_miner_that_waits_for_the_network_says_why() {
             "catching_up:15".into(),
         ],
         on_battery: || false,
+        backups: folder.0.join("backups"),
     })
     .unwrap();
     create(&engine, "pass").await;
@@ -438,6 +439,7 @@ async fn mining_switched_on_before_the_start_waits_for_it() {
             "90".into(),
         ],
         on_battery: || false,
+        backups: folder.0.join("backups"),
     })
     .unwrap();
     create(&engine, "pass").await;
@@ -860,4 +862,162 @@ async fn a_node_that_lost_power_is_followed_back_and_on() {
     assert_sums_of(&folder, rpc, &node_folder.0).await;
     engine.end().await;
     drop(node);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_backup_brings_back_what_the_words_cannot() {
+    let mine = addresses_of(PHRASE, 1);
+    let net = network_mined_by("backup", &[mine[0]]);
+    let folder = Folder::new("backup-wallet");
+    let engine = wallet(&folder, &net);
+    engine
+        .restore(secret(PHRASE), secret("pass"))
+        .await
+        .unwrap();
+    let backups = folder.0.join("backups");
+    let checked = engine
+        .settings()
+        .paper_checked
+        .expect("a restore checks every word");
+
+    // Noting the paper as checked is no reason for a backup.
+    assert!(engine.backup_view().files.is_empty());
+    // Each change is backed up, and read back before it counts.
+    engine.set_label(1, "From the well").unwrap();
+    let to = PEOPLE[3].text();
+    engine
+        .keep_contact(scarecrow_wallet::records::Contact {
+            name: "The well".into(),
+            address: to.clone(),
+        })
+        .unwrap();
+    let view = engine.backup_view();
+    assert_eq!(view.files.len(), 2, "{view:?}");
+    assert!(view.files.iter().all(|file| file.opens == Some(true)));
+    assert!(!view.waiting && view.trouble.is_none());
+
+    // While locked, a change waits for the unlock, and the screen says so.
+    engine.lock();
+    engine.set_label(2, "Seeds").unwrap();
+    let view = engine.backup_view();
+    assert!(view.waiting);
+    assert!(view.files.iter().all(|file| file.opens.is_none()));
+    assert_eq!(view.files.len(), 2);
+    engine.unlock(secret("pass")).await.unwrap();
+    let view = engine.backup_view();
+    assert!(!view.waiting);
+    assert_eq!(view.files.len(), 3);
+
+    // No more than five are kept, and nothing else in the folder is touched.
+    std::fs::write(backups.join("mine.txt"), "mine").unwrap();
+    for number in 3..8 {
+        engine
+            .set_label(number, &format!("Field {number}"))
+            .unwrap();
+        // Names are by the second.
+        tokio::time::sleep(Duration::from_millis(1100)).await;
+    }
+    assert_eq!(engine.backup_view().files.len(), 5);
+    assert!(backups.join("mine.txt").exists());
+
+    // No key is in a backup: none of the files holds a word or the entropy.
+    let newest = backups.join(&engine.backup_view().files[0].name);
+    let bytes = std::fs::read(&newest).unwrap();
+    assert!(!holds(&bytes, PHRASE.split(' ').nth(1).unwrap().as_bytes()));
+
+    // Another computer, where the old files were copied: the same words, a
+    // new wallet, then the file. Until it is brought back, no backup of the
+    // new wallet pushes the old ones out.
+    let other_folder = Folder::new("backup-other");
+    std::fs::create_dir_all(other_folder.0.join("backups")).unwrap();
+    copy_files(&backups, &other_folder.0.join("backups"));
+    let other = wallet(&other_folder, &net);
+    other
+        .restore(secret(PHRASE), secret("other"))
+        .await
+        .unwrap();
+    assert!(other.backup_view().held);
+    for number in 0..6 {
+        other.set_label(number, "New").unwrap();
+    }
+    assert_eq!(other.backup_view().files.len(), 5);
+    let newest = other_folder
+        .0
+        .join("backups")
+        .join(&engine.backup_view().files[0].name);
+    let summary = other.peek_backup(&newest).unwrap();
+    assert_eq!((summary.labels, summary.contacts), (7, 1));
+    assert!(
+        other.contacts().unwrap().is_empty(),
+        "peeking changes nothing"
+    );
+    other.restore_backup(&newest).unwrap();
+    assert!(!other.backup_view().held);
+    let contacts = other.contacts().unwrap();
+    assert_eq!(contacts.len(), 1);
+    assert_eq!(contacts[0].name, "The well");
+    let labels: Vec<_> = other
+        .addresses()
+        .unwrap()
+        .into_iter()
+        .map(|own| own.label)
+        .collect();
+    assert_eq!(labels[1], "From the well");
+    assert_eq!(labels[2], "Seeds");
+
+    // Other words do not open it.
+    let stranger_folder = Folder::new("backup-stranger");
+    let stranger = wallet(&stranger_folder, &net);
+    create(&stranger, "pass").await;
+    let refused = stranger.peek_backup(&newest).unwrap_err();
+    assert!(
+        refused.message.contains("another wallet"),
+        "{}",
+        refused.message
+    );
+    let junk = backups.join("mine.txt");
+    assert!(
+        stranger
+            .peek_backup(&junk)
+            .unwrap_err()
+            .message
+            .contains("not a Scarecrow backup")
+    );
+
+    // The paper: right or not right, and other places after three wrong tries.
+    let words: Vec<&str> = PHRASE.split(' ').collect();
+    let places = engine.paper_places().unwrap();
+    let wrong = || places.iter().map(|_| secret("zoo")).collect::<Vec<_>>();
+    for _ in 0..2 {
+        let answer = engine.check_paper(wrong()).await.unwrap();
+        assert!(!answer.right);
+        assert_eq!(answer.places, places);
+    }
+    let third = engine.check_paper(wrong()).await.unwrap();
+    assert!(!third.right);
+    let now_asked = engine.paper_places().unwrap();
+    assert_eq!(third.places, now_asked);
+    let right: Vec<_> = now_asked
+        .iter()
+        .map(|place| secret(&format!(" {} ", words[place - 1].to_uppercase())))
+        .collect();
+    assert!(engine.check_paper(right).await.unwrap().right);
+    assert!(engine.settings().paper_checked.unwrap() >= checked);
+    engine.lock();
+    assert!(
+        engine.paper_places().is_err(),
+        "the paper is checked only while unlocked"
+    );
+
+    // A full copy is the key file as it is, and it is not one of the five.
+    let copy = engine.copy_key_file().unwrap();
+    assert_eq!(
+        std::fs::read(copy).unwrap(),
+        std::fs::read(folder.0.join("wallet.dat")).unwrap()
+    );
+    assert_eq!(engine.backup_view().files.len(), 5);
+
+    for engine in [engine, other, stranger] {
+        engine.end().await;
+    }
 }

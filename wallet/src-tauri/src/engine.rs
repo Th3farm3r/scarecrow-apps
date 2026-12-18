@@ -26,6 +26,9 @@ use crate::sidecar::{Plan, Problem, Sidecar, State};
 use crate::status::{Balance, NodeState, Pause, Status, Unlock, WalletState};
 use crate::vault::{NewPhrase, RESTORED_ADDRESSES, Vault, VaultError};
 
+mod backups;
+pub use backups::{BackupView, FileView, PAPER_AGAIN, PaperAnswer, folder_of};
+
 /// How often the node is asked how it is.
 const LOOK_EVERY: Duration = Duration::from_secs(2);
 /// How often the chain is read if no event comes.
@@ -163,6 +166,8 @@ pub struct Setup {
     pub node_options: Vec<String>,
     /// Whether the computer runs on its battery.
     pub on_battery: fn() -> bool,
+    /// Where backups go unless the settings say otherwise.
+    pub backups: PathBuf,
 }
 
 pub struct Engine {
@@ -184,6 +189,8 @@ pub struct Engine {
     /// Wakes the loop that looks after the node and the miner.
     look_now: Notify,
     tasks: Mutex<Vec<tokio::task::JoinHandle<()>>>,
+    backups: PathBuf,
+    keeping: Mutex<backups::Keeping>,
 }
 
 fn held<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -297,7 +304,12 @@ impl Engine {
             look_now: Notify::new(),
             tasks: Mutex::default(),
             settings: Mutex::new(settings),
+            backups: setup.backups,
+            keeping: Mutex::default(),
         });
+        if engine.vault.exists() {
+            engine.paper_checked_now_if_never(false);
+        }
         engine.show_wallet()?;
         engine.choose_node();
         // The loops hold the engine only while they work, so it can end.
@@ -385,7 +397,9 @@ impl Engine {
     pub async fn create(self: &Arc<Self>, passphrase: Zeroizing<String>) -> Result<(), Trouble> {
         let engine = self.clone();
         aside(move || engine.vault.create(&passphrase)).await?;
-        self.begin_records(1, false)
+        self.begin_records(1, false)?;
+        self.paper_checked_now_if_never(true);
+        Ok(())
     }
 
     pub async fn restore(
@@ -395,7 +409,10 @@ impl Engine {
     ) -> Result<(), Trouble> {
         let engine = self.clone();
         aside(move || engine.vault.restore(&phrase, &passphrase)).await?;
-        self.begin_records(RESTORED_ADDRESSES, true)
+        self.begin_records(RESTORED_ADDRESSES, true)?;
+        self.paper_checked_now_if_never(true);
+        self.hold_backups_if_any_from_before();
+        Ok(())
     }
 
     fn begin_records(&self, addresses: u32, restored: bool) -> Result<(), Trouble> {
@@ -442,6 +459,7 @@ impl Engine {
         self.use_now();
         self.show_wallet()?;
         self.read_now.notify_one();
+        self.back_up_if_waiting();
         Ok(())
     }
 
@@ -514,7 +532,9 @@ impl Engine {
 
     pub fn set_label(&self, number: u32, label: &str) -> Result<(), Trouble> {
         let label: String = label.trim().chars().take(60).collect();
-        Ok(self.records().set_label(number, &label)?)
+        self.records().set_label(number, &label)?;
+        self.kept_things_changed();
+        Ok(())
     }
 
     pub fn activity(
@@ -548,11 +568,14 @@ impl Engine {
             name: name.to_owned(),
             address: contact.address.trim().to_owned(),
         })?;
+        self.kept_things_changed();
         Ok(())
     }
 
     pub fn forget_contact(&self, address: &str) -> Result<(), Trouble> {
-        Ok(self.records().forget_contact(address)?)
+        self.records().forget_contact(address)?;
+        self.kept_things_changed();
+        Ok(())
     }
 
     // ---- Sending ----
@@ -684,6 +707,9 @@ impl Engine {
             signed: &bytes,
         })?;
         self.records().set_note(&transaction, note)?;
+        if !note.is_empty() {
+            self.kept_things_changed();
+        }
         let handed_over = match node.submit_encoded(&bytes).await {
             Ok(_) => true,
             Err(error @ NodeError::Refused(_)) => {
@@ -726,6 +752,9 @@ impl Engine {
             self.choose_node();
         }
         self.look_now.notify_one();
+        if old != new {
+            self.kept_things_changed();
+        }
         Ok(())
     }
 

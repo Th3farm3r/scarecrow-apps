@@ -671,3 +671,49 @@ The designer's ruling (the wallet before the start, step 2 of 6). Defaults:
 - Each of the five pages under "Use the wallet" begins with what the wallet
   does, before the terminal.
 
+### Q76. The wallet's backup (2026-12-18)
+
+The designer's ruling (the wallet before the start, step 3 of 6). Defaults:
+
+- **The key** is HKDF-SHA3-256 of the wallet's entropy with the salt
+  `scarecrow/backup/v1`, beside the addresses' `scarecrow/wallet/v2`. It is
+  made from the entropy when it is needed, only while the wallet is unlocked,
+  and never written.
+- **The file** is `SCBACKUP`, a format byte and a 24-byte nonce, then the
+  contents as JSON sealed with XChaCha20-Poly1305, the header as associated
+  data. The libraries are those the key file uses, at the same versions. A
+  file of format 1 is kept in the tests, and every build must open it.
+- **What it holds:** labels, contacts, notes, the settings without this
+  computer's own (its node, its backup folder and its threads), and the
+  number of addresses given out, or more if one beyond has a label.
+- **Writing:** a new name each time, `scarecrow-backup-<UTC time>.scbackup`,
+  never over another file. It is read back, opened and compared before it
+  counts, and removed if it is not the same. Then the newest 5 with that
+  name that open with these words are kept, and no other file is touched. A change while locked waits
+  for the unlock, and the screen says so. A failure stays on the screen, and
+  "Up to date" shows only when the newest file opens with the words.
+- **The limit** is 1 MiB, about 4,000 notes of the longest kind. A backup
+  that would pass it is not written, and the wallet says so in plain words.
+  The older files stay as they were. Nothing is left out without a word.
+- **After a restore from the words**, with this wallet's backups already in
+  the folder, the wallet makes no backup by itself until one is brought back
+  or one is made by hand. Otherwise the new wallet's nearly empty backups
+  would push the old ones out of the newest 5. Only files that open with
+  this wallet's words are counted and removed; another wallet's stay.
+  Noting the paper as checked is no reason for a backup.
+- **Restoring** reads at most 1 MiB, refuses fields it doesn't know, and
+  checks every value as the wallet would have when it kept it. It shows how
+  many labels, contacts and notes it brings back before it does. Labels and
+  notes replace those here, and contacts are added.
+- **The folder** is `Scarecrow` in the documents folder. Another one is typed
+  by its whole path and must already exist. A folder dialog would take
+  Tauri's dialog plugin and its crates; a typed path takes none. The file to
+  restore from is typed the same way, with the newest one filled in.
+- **A full copy** is the key file as it is, `scarecrow-wallet-copy-<UTC
+  time>.scwallet`, saved by hand only, and never removed.
+- **The paper:** three places at random, from the same draw as the first
+  run. Every word is compared before the answer, which is only right or not
+  right. After three wrong tries the places change. Making or restoring a
+  wallet counts as a check. A wallet from before this starts counting at its
+  first start. After 182 days Home shows one quiet line.
+

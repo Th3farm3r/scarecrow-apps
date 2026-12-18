@@ -1932,6 +1932,21 @@ input.find {
   color: var(--good);
 }
 
+/* Trouble is drawn in straw, as everywhere in the wallet. */
+.flag.is-bad {
+  border-color: var(--straw);
+  color: var(--ink);
+}
+
+.notice.is-bad {
+  border-left-color: var(--straw);
+  font-weight: 600;
+}
+
+.restore {
+  margin-top: 16px;
+}
+
 .three {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));

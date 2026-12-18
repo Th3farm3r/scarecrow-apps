@@ -21,6 +21,7 @@ import {
   shortSpan,
   weekday,
 } from "../words";
+import { paperDue } from "./Backup";
 
 export function Home() {
   const { status, unlock } = useWallet();
@@ -39,12 +40,25 @@ export function Home() {
         )}
       </div>
       <NodeNotice status={status} />
+      <PaperLine />
       <div className="columns">
         <BalancePanel status={status} />
         <MiningPanel status={status} />
       </div>
       <Recent />
     </>
+  );
+}
+
+/** Twice a year, one quiet line: paper gets lost, wet and thrown away. */
+function PaperLine() {
+  const { view } = useWallet();
+  if (!paperDue(view.settings.paper_checked)) return null;
+  return (
+    <p className="notice">
+      It has been six months since you looked at your 24 words. Check the paper in{" "}
+      <a href="#settings">Settings</a>, under Backup.
+    </p>
   );
 }
 

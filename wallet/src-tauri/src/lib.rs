@@ -3,6 +3,7 @@
 //! through the commands in [`commands`].
 
 pub mod about;
+pub mod backup;
 pub mod commands;
 pub mod engine;
 pub mod export;

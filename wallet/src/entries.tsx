@@ -40,7 +40,7 @@ export function useActivity(only: Entry["kind"] | null = null) {
 const first = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** A time on this computer's clock: "Today 14:05", "Dec 16, 14:05". */
-function when(time: number): string {
+export function when(time: number): string {
   const at = new Date(time * 1000);
   const clock = at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const days = Math.round(

@@ -25,6 +25,12 @@ fn begin(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         program: sidecar::bundled_program()?,
         node_options: Vec::new(),
         on_battery: power::on_battery,
+        // Beside the person's documents, so that it leaves with them.
+        backups: app
+            .path()
+            .document_dir()
+            .or_else(|_| app.path().home_dir())?
+            .join("Scarecrow"),
     };
     let engine = tauri::async_runtime::block_on(async { Engine::start(setup) })?;
     let mut status = engine.status();
@@ -55,14 +61,18 @@ fn main() {
             commands::activity,
             commands::addresses,
             commands::answer_closing,
+            commands::back_up_now,
+            commands::backup_view,
             commands::begin_new_wallet,
             commands::cancel_new_wallet,
             commands::change_passphrase,
             commands::change_settings,
             commands::check_address,
             commands::check_for_updates,
+            commands::check_paper,
             commands::confirm_words,
             commands::contacts,
+            commands::copy_key_file,
             commands::create_wallet,
             commands::forget_contact,
             commands::hash_rates,
@@ -72,13 +82,17 @@ fn main() {
             commands::new_address,
             commands::node_log,
             commands::open_page,
+            commands::paper_places,
+            commands::peek_backup,
             commands::qr_code,
             commands::recovery_phrase,
             commands::restart_node,
+            commands::restore_backup,
             commands::restore_wallet,
             commands::review_transfer,
             commands::save_activity,
             commands::send_transfer,
+            commands::set_backup_folder,
             commands::set_label,
             commands::set_mining,
             commands::settings,

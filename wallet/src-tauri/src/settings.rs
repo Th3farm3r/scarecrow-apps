@@ -44,6 +44,17 @@ pub struct Settings {
     /// Every amount is shown as dots: in the window, the tray and the
     /// notifications.
     pub hide_amounts: bool,
+    /// A backup file after each change.
+    pub back_up_after_changes: bool,
+    /// Where backups go. None is the documents folder's `Scarecrow`.
+    pub backup_folder: Option<PathBuf>,
+    /// When the paper of 24 words was last checked, in seconds since 1970.
+    /// Making or restoring the wallet counts.
+    pub paper_checked: Option<u64>,
+    /// After a restore from the words, with backups from before in the
+    /// folder: no backup is made by itself until one is brought back or the
+    /// person backs up by hand, so the older ones are not pushed out.
+    pub hold_backups: bool,
 }
 
 impl Default for Settings {
@@ -56,6 +67,10 @@ impl Default for Settings {
             pause_on_battery: true,
             own_node: None,
             hide_amounts: false,
+            back_up_after_changes: true,
+            backup_folder: None,
+            paper_checked: None,
+            hold_backups: false,
         }
     }
 }

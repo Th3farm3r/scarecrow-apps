@@ -278,6 +278,32 @@ test("settings: theme, passphrase and phrase", async () => {
   assert.deepEqual(await first.all(".word"), words);
   await first.choose("Done");
   assert.deepEqual(await first.all(".word"), []);
+
+  // Backup: the paper is checked without a word shown, and a backup file
+  // shows what it brings back before it does.
+  await first.choose("Backup");
+  await first.sees(/Backup file\s+Up to date/);
+  await first.sees("opens with your words");
+  await first.choose("Check my paper");
+  await first.sees("Take your paper and type these three.");
+  const asked = (await first.all("label"))
+    .filter((label) => /^Word \d+$/.test(label))
+    .map((label) => Number(label.slice(5)));
+  assert.equal(asked.length, 3);
+  for (const place of asked) await first.fill(`Word ${place}`, "scarecrow");
+  await first.press("Enter");
+  await first.sees("Not right. Look at the paper again.");
+  for (const place of asked) await first.fill(`Word ${place}`, words[place - 1]);
+  await first.press("Enter");
+  await first.sees("All three are right. Your paper is good.");
+  await first.choose("Back up now");
+  await first.choose("Restore from a file");
+  await first.choose("Look inside");
+  const inside = await first.sees(/It brings back \d+ labels?, 1 contact, 1 note/);
+  assert.doesNotMatch(inside, /For the fence/, "only how many, not what");
+  await first.choose("Bring them back");
+  await first.sees("Brought back.");
+  await first.shoot("settings-backup");
 });
 
 test("help: F1, a search, a page, and only known pages on the web", async () => {
@@ -360,7 +386,8 @@ test("before the network starts, mining waits, says until when, and begins", asy
 });
 
 test("after the start, a miner without the network says why it waits, and begins", async () => {
-  const cut = await Wallet.start(place, "cut", net.peer, 0, "peers:40");
+  // The time runs from the start, before the words are made and asked back.
+  const cut = await Wallet.start(place, "cut", net.peer, 0, "peers:90");
   try {
     await create(cut);
     await cut.open("Mining");
@@ -386,7 +413,8 @@ test("after the start, a miner without the network says why it waits, and begins
 test("a wallet restored from its words has the same history", async () => {
   const history = async (wallet) => {
     await wallet.open("Activity");
-    await wallet.sees("Mining payouts");
+    // A restored wallet's node fetches the whole chain first.
+    await wallet.sees("Mining payouts", 180);
     while ((await wallet.text()).includes("Show older")) {
       await wallet.choose("Show older");
       await new Promise((resolve) => setTimeout(resolve, 300));

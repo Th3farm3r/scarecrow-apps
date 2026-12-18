@@ -29,6 +29,17 @@ fn civil(days: i64) -> (i64, i64, i64) {
     (yoe + era * 400 + i64::from(month <= 2), month, day)
 }
 
+/// Days since 1970 of a date: the inverse of `civil`.
+pub fn days_from_civil(year: i64, month: u64, day: u64) -> Option<i64> {
+    let (month, day) = (i64::try_from(month).ok()?, i64::try_from(day).ok()?);
+    let year = if month <= 2 { year - 1 } else { year };
+    let era = year.div_euclid(400);
+    let yoe = year - era * 400;
+    let doy = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    Some(era * 146_097 + doe - 719_468)
+}
+
 /// `2026-12-18 21:04` by the computer's clock, `offset` seconds from UTC.
 pub fn local_time(time: u64, offset: i64) -> String {
     let local = i64::try_from(time)

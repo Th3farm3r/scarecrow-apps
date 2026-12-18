@@ -119,7 +119,7 @@ pub fn address_text(entropy: &Entropy, number: u32) -> String {
 }
 
 /// Places of the phrase to ask for: different ones, in order.
-fn places() -> Result<[usize; WORDS_ASKED], VaultError> {
+pub(crate) fn places() -> Result<[usize; WORDS_ASKED], VaultError> {
     let mut places = [0; WORDS_ASKED];
     let mut found = 0;
     while found < WORDS_ASKED {
@@ -291,6 +291,39 @@ impl Vault {
         Ok(numbers
             .map(|number| address_text(entropy, number))
             .collect())
+    }
+
+    /// The key file.
+    pub fn path(&self) -> &std::path::Path {
+        &self.path
+    }
+
+    /// The key that seals backup files, from the entropy.
+    pub fn backup_key(&self) -> Result<Zeroizing<[u8; 32]>, VaultError> {
+        let keys = self.keys();
+        let entropy = keys.open.as_ref().ok_or(VaultError::Locked)?;
+        Ok(crate::backup::key(entropy.as_bytes()))
+    }
+
+    /// Whether these are the words at these places of the phrase, from 1.
+    /// Only yes or no comes out of here.
+    pub fn words_are(
+        &self,
+        places: &[usize],
+        words: &[Zeroizing<String>],
+    ) -> Result<bool, VaultError> {
+        let keys = self.keys();
+        let entropy = keys.open.as_ref().ok_or(VaultError::Locked)?;
+        let phrase = to_phrase(entropy);
+        let all: Vec<&str> = phrase.split_whitespace().collect();
+        let mut right = places.len() == words.len();
+        for (place, word) in places.iter().zip(words) {
+            let typed = word.trim().to_lowercase();
+            let wanted = place.checked_sub(1).and_then(|at| all.get(at));
+            // Every word is compared, so the time taken says nothing.
+            right &= wanted.is_some_and(|wanted| *wanted == typed);
+        }
+        Ok(right)
     }
 
     /// The key of one address.

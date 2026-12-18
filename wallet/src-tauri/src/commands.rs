@@ -10,7 +10,10 @@ use tauri::State;
 use zeroize::Zeroizing;
 
 use crate::about::{Checksum, Update, VERSION};
-use crate::engine::{Engine, Review, Sent, Trouble, TroubleKind};
+use crate::backup::Summary;
+use crate::engine::{
+    BackupView, Engine, PaperAnswer, Review, Sent, Trouble, TroubleKind, folder_of,
+};
 use crate::export;
 use crate::pages::{self, Page};
 use crate::rates::Rate;
@@ -320,4 +323,55 @@ pub fn answer_closing(
     }
     window::answer(&window, answer);
     Ok(())
+}
+
+// ---- Backup ----
+
+#[tauri::command]
+pub fn backup_view(app: App<'_>) -> BackupView {
+    app.backup_view()
+}
+
+/// Makes a backup now, and says where; None while locked, when it waits.
+#[tauri::command]
+pub fn back_up_now(app: App<'_>) -> Result<Option<String>, Trouble> {
+    app.back_up_by_hand()
+}
+
+/// Takes a typed folder for backups; an empty one is the usual folder.
+#[tauri::command]
+pub fn set_backup_folder(app: App<'_>, folder: String) -> Result<(), Trouble> {
+    let mut settings = app.settings();
+    settings.backup_folder = folder_of(&folder)?;
+    app.change_settings(settings)
+}
+
+/// What a file would bring back, before it does.
+#[tauri::command]
+pub fn peek_backup(app: App<'_>, path: String) -> Result<Summary, Trouble> {
+    app.peek_backup(std::path::Path::new(path.trim()))
+}
+
+#[tauri::command]
+pub fn restore_backup(app: App<'_>, path: String) -> Result<Summary, Trouble> {
+    app.inner()
+        .restore_backup(std::path::Path::new(path.trim()))
+}
+
+/// The key file as it is, into the backup folder.
+#[tauri::command]
+pub fn copy_key_file(app: App<'_>) -> Result<String, Trouble> {
+    app.copy_key_file()
+}
+
+/// The places of three words to check on the paper. The words never go out.
+#[tauri::command]
+pub fn paper_places(app: App<'_>) -> Result<Vec<usize>, Trouble> {
+    Ok(app.paper_places()?.to_vec())
+}
+
+#[tauri::command]
+pub async fn check_paper(app: App<'_>, words: Vec<Secret>) -> Result<PaperAnswer, Trouble> {
+    let words = words.into_iter().map(Zeroizing::from).collect();
+    app.inner().clone().check_paper(words).await
 }

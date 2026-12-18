@@ -6,6 +6,12 @@ Your wallet is 24 words. Whoever has them can spend your straw, and nobody can g
 
 The wallet with a window leads you through all of it. At its first start it makes your 24 words, shows them once, and asks for three of them back, so that you know you have them. It asks for a passphrase, which locks the wallet on this computer. Receive gives you an address with its QR code, and a new one whenever you want. To restore, choose it on the first screen and type the 24 words: the wallet finds the addresses you used by itself. Settings shows the words again after your passphrase.
 
+## Backup
+
+The 24 words bring back your straw, every address and everything the chain holds. They don't bring back what's only on your computer: labels, contacts, notes and settings. For those, the wallet writes a backup file after each change, in a Scarecrow folder in your documents. It holds no keys, and only your 24 words open it, so you can keep it anywhere. The newest 5 are kept. To bring one back, restore the wallet from its words, then open Settings, Backup, "Restore from a file". The wallet shows what the file holds before it brings anything back. Until you do, it makes no backup by itself, so the files from before stay as they are.
+
+"Check my paper" asks for three of your words and says only whether they're right. The wallet asks you to look at your paper twice a year.
+
 The rest of this page is for the terminal.
 
 ## Create one

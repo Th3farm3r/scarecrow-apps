@@ -42,6 +42,7 @@ pub fn wallet_with(folder: &Folder, net: &Net, on_battery: fn() -> bool) -> Arc<
         program: stand_in(),
         node_options: vec!["--seed".into(), net.listen_address(0)],
         on_battery,
+        backups: folder.0.join("backups"),
     })
     .unwrap()
 }

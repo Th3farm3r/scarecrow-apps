@@ -4,9 +4,11 @@ import { Field, Panel, Title, Trouble, usePassphrase, useTask, Words } from "../
 import { useWallet } from "../state";
 import { Tabs } from "../tabs";
 import { many } from "../words";
+import { Backup } from "./Backup";
 
 const TABS = [
   ["app", "This app"],
+  ["backup", "Backup"],
   ["safety", "Passphrase and words"],
 ] as const;
 
@@ -24,6 +26,7 @@ export function SettingsScreen() {
           <OwnNode />
         </div>
       )}
+      {tab === "backup" && <Backup />}
       {tab === "safety" && (
         <div className="settings">
           <Passphrase />

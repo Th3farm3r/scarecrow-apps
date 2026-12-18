@@ -86,6 +86,32 @@ export type Settings = {
   pause_on_battery: boolean;
   own_node: { data_dir: string; rpc: string } | null;
   hide_amounts: boolean;
+  back_up_after_changes: boolean;
+  backup_folder: string | null;
+  paper_checked: number | null;
+  hold_backups: boolean;
+};
+
+export type BackupView = {
+  folder: string;
+  /** After a restore from the words, with backups from before in the folder. */
+  held: boolean;
+  /** Newest first. `opens` is null while the wallet is locked. */
+  files: { name: string; path: string; made: number; opens: boolean | null }[];
+  /** A change waits for the next unlock. */
+  waiting: boolean;
+  trouble: string | null;
+  paper_checked: number | null;
+  paper_due: boolean;
+};
+
+/** What a backup would bring back. */
+export type BackupSummary = {
+  made: number;
+  addresses: number;
+  labels: number;
+  contacts: number;
+  notes: number;
 };
 
 export type SettingsView = { settings: Settings; cores: number; tray: boolean };
@@ -223,7 +249,15 @@ export const native = {
   contacts: () => invoke<Contact[]>("contacts"),
   keepContact: (contact: Contact) => invoke<void>("keep_contact", { contact }),
   forgetContact: (address: string) => invoke<void>("forget_contact", { address }),
-  backUp: () => invoke<void>("back_up"),
+  backupView: () => invoke<BackupView>("backup_view"),
+  backUpNow: () => invoke<string | null>("back_up_now"),
+  setBackupFolder: (folder: string) => invoke<void>("set_backup_folder", { folder }),
+  peekBackup: (path: string) => invoke<BackupSummary>("peek_backup", { path }),
+  restoreBackup: (path: string) => invoke<BackupSummary>("restore_backup", { path }),
+  copyKeyFile: () => invoke<string>("copy_key_file"),
+  paperPlaces: () => invoke<number[]>("paper_places"),
+  checkPaper: (words: string[]) =>
+    invoke<{ right: boolean; places: number[] }>("check_paper", { words }),
   console: (line: string) => invoke<string>("console", { line }),
   about: () =>
     invoke<{ version: string; checksums: { file: string; sha256: string | null }[] }>(

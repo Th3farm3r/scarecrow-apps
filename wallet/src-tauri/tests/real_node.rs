@@ -28,6 +28,7 @@ async fn the_real_node_runs_under_the_wallet() {
                 .map(String::from)
                 .to_vec(),
             on_battery: || false,
+            backups: folder.0.join("backups"),
         })
         .unwrap()
     };

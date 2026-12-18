@@ -186,7 +186,7 @@
     "kind": "unknown",
     "question": "What's the maximum number of nodes the network can have?",
     "must": [
-      "don't know|do not know|doesn't say|don't say|not covered|don't cover|can't (say|see)|no (stated )?(limit|maximum)"
+      "don't know|do not know|doesn't say|don't state|don't give|no cap|doesn't state|don't say|not covered|don't cover|can't (say|see)|no (stated )?(limit|maximum)"
     ],
     "never": ["\\b\\d{3,}\\b nodes"]
   },

@@ -130,6 +130,14 @@ export class Store {
     );
   }
 
+  /** The answer given to a message, if it is still kept. */
+  answerTo(message: string): string | undefined {
+    return this.all<{ answer: string }>(
+      "SELECT answer FROM answers WHERE message = ?",
+      message,
+    )[0]?.answer;
+  }
+
   act(action: Pick<Action, "time" | "kind" | "member" | "layer"> & { trial: boolean }) {
     const { lastInsertRowid } = this.run(
       "INSERT INTO actions (time, kind, member, layer, trial) VALUES (?, ?, ?, ?, ?)",
@@ -209,6 +217,11 @@ export class Store {
 
   setFact(name: string, value: string) {
     this.run("INSERT OR REPLACE INTO facts VALUES (?, ?)", name, value);
+  }
+
+  /** Forgets every answer given, with the message it answered. */
+  forgetAnswers() {
+    this.run("DELETE FROM answers");
   }
 
   dropFact(name: string) {

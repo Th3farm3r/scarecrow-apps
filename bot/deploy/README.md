@@ -109,6 +109,15 @@ With `"act": false` the bot answers, and tells the network's news. It punishes
 nobody, and holds no newcomer: `#mod-log` says what it would have done. Read it
 for a week. If it was right, set `"act": true` and restart the bot.
 
+## 5. At the test network's start
+
+Until then `"started"` is false, and the bot tells nothing of the chain: no
+news in `#network-status`, and `/status`, `/block`, `/address` and `/warnings`,
+like its answers, say that the test network hasn't started. At the start, once
+the Barn follows the real test network, add `"started": true` to `config.json`
+and restart the bot. It forgets what it saw before, and what stands at that
+moment is not news.
+
 ## Later
 
 - **A wrong action:** a Helper types `/undo` with its number from `#mod-log`.

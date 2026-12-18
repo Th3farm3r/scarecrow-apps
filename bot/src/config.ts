@@ -7,6 +7,11 @@ export interface Config {
   server: string;
   /** False in the trial week: it only writes down what it would have done. */
   act: boolean;
+  /**
+   * False until the test network starts. Until then the bot tells nothing of
+   * the chain, which is a rehearsal's or nobody's, and forgets what it saw.
+   */
+  started: boolean;
   /** US dollars a day for thinking, by UTC days. */
   dailyBudget: number;
   /** The channels it needs, by name. */
@@ -30,6 +35,7 @@ export interface Config {
 export const DEFAULTS: Config = {
   server: "",
   act: false,
+  started: false,
   dailyBudget: 1,
   channels: {
     status: "network-status",

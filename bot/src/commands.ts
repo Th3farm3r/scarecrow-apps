@@ -10,6 +10,7 @@ import {
   fit,
   hashrate,
   NOT_FOUND,
+  NOT_STARTED,
   percent,
   quietWords,
   RELEASE_KEY,
@@ -78,13 +79,17 @@ export class Commands {
   private readonly page: string;
   private readonly topics: Topic[];
   private readonly releases: () => (Release | null)[];
+  /** Until the test network starts, the chain is nobody's business. */
+  private readonly started: boolean;
 
   constructor(options: {
     barn: Barn;
     page: string;
     topics: Topic[];
     releases: () => (Release | null)[];
+    started: boolean;
   }) {
+    this.started = options.started;
     this.barn = options.barn;
     this.page = options.page;
     this.topics = options.topics;
@@ -92,6 +97,8 @@ export class Commands {
   }
 
   async answer(name: string, option: string): Promise<string> {
+    const ofTheChain = ["status", "block", "address", "warnings"];
+    if (!this.started && ofTheChain.includes(name)) return NOT_STARTED;
     try {
       switch (name) {
         case "status":

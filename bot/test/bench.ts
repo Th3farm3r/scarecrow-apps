@@ -111,6 +111,8 @@ export interface Options {
   barn?: string;
   permissions?: bigint;
   start?: number;
+  /** Whether the test network has started. It has, unless a test says not. */
+  started?: boolean;
 }
 
 /** 2026-12-16, a Wednesday, at noon. */
@@ -132,6 +134,7 @@ export async function startBench(options: Options = {}) {
     ...DEFAULTS,
     server: SERVER,
     act: options.act ?? true,
+    started: options.started ?? true,
     dailyBudget: options.dailyBudget ?? 1,
     // Nothing listens there unless a test says so.
     barn: { ...DEFAULTS.barn, api: options.barn ?? "http://127.0.0.1:9" },

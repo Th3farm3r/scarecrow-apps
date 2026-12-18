@@ -613,3 +613,17 @@ stands." only once a miner's part is measured. The bot's `/warnings`, `/status`
 and daily post use the same sentences. Default taken: the surge's sentence, and
 in the bot the words "Hashrate warnings:" before the part's, because a line of
 `/status` needs to say what is not measured.
+
+### Q73. The bot keeps quiet about a network that hasn't started (A7, 2026-12-18)
+
+Ruled (to-agent/0050): the bot read the rehearsal's Barn and told the public
+server about it, in a daily post and in an alert, with links to a Barn that
+isn't online. A setting `started`, false until the test network starts: until
+then the bot posts no news of the chain, its four commands about the chain
+answer "The test network hasn't started yet. The date will be announced in
+#announcements at least three days ahead.", and the model is given that line
+instead of the Barn's numbers. Releases, help, chat, the phrase guard and
+moderation go on. While it is false, the bot drops what it remembers of a chain
+each time it starts. At its first start with `started` true it drops that and
+every answer it kept, which may hold a rehearsal's numbers, and marks the
+start, so later restarts keep what it learned since.

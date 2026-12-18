@@ -84,6 +84,10 @@ export function quietWords(
     : ["No hashrate warning stands.", ...lines];
 }
 
+/** The answer about the chain until the test network starts. */
+export const NOT_STARTED =
+  "The test network hasn't started yet. The date will be announced in #announcements at least three days ahead.";
+
 export const clearedWords = (warning: { cause: string; level: string; peak: number }) =>
   `Hashrate ${warning.level} cleared. At its highest, ${about(warning.cause, warning.peak).replace(" has ", " had ").replace(" is ", " was ")}.`;
 

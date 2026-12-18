@@ -34,6 +34,9 @@ export const releaseWords = ({ repository, version, page, checksums }: Release) 
     `New release of ${repository}: ${version}\n${page}\n\`\`\`\n${checksums}\n\`\`\`Check the list's signature before you run anything: https://donotbuystraw.com/docs/download`,
   );
 
+/** What the bot remembers of a chain. None of it may outlive a rehearsal. */
+export const CHAIN_FACTS = ["warnings", "reorganizations", "round", "day"];
+
 export class Network {
   private readonly barn: Barn;
   private readonly store: Store;

@@ -20,7 +20,7 @@ import { Commands, commandList } from "./commands.ts";
 import type { Config } from "./config.ts";
 import type { Topic } from "./knowledge.ts";
 import { Moderation, type Place } from "./moderation.ts";
-import { Network } from "./network.ts";
+import { CHAIN_FACTS, Network } from "./network.ts";
 import { holdsPhrase } from "./phrase.ts";
 import type { Release } from "./releases.ts";
 import { weekly } from "./reports.ts";
@@ -30,6 +30,7 @@ import { type Said, Spent, type Thinker } from "./thinker.ts";
 import {
   fit,
   helperIsDeaf,
+  NOT_STARTED,
   nobodyHelps,
   phraseAlert,
   SPENT,
@@ -117,6 +118,7 @@ export class Bot {
       topics: parts.topics,
       releases: () =>
         parts.config.releases.map((name) => this.releases.get(name) ?? null),
+      started: parts.config.started,
     });
   }
 
@@ -193,6 +195,7 @@ export class Bot {
       console.error(`warning: ${nobodyHelps(place.helper.name)}`);
       await place.log.send(nobodyHelps(place.helper.name));
     }
+    this.forgetTheRehearsal();
     this.moderation = new Moderation(place, config, store, now);
     this.network = new Network({
       barn,
@@ -269,7 +272,23 @@ export class Bot {
     store.clean(now());
   }
 
+  /**
+   * Before the start, nothing of a chain is kept. At the first run after it,
+   * nothing from before is: not the facts, and not the answers, which may
+   * hold a rehearsal's numbers.
+   */
+  private forgetTheRehearsal() {
+    const { config, store, now } = this.parts;
+    if (config.started && store.fact("started") !== undefined) return;
+    for (const name of CHAIN_FACTS) store.dropFact(name);
+    store.forgetAnswers();
+    if (config.started) store.setFact("started", String(now()));
+    // A bot taken back before the start starts afresh again.
+    else store.dropFact("started");
+  }
+
   async lookAtNetwork() {
+    if (!this.parts.config.started) return;
     try {
       await this.network?.look();
     } catch (error) {
@@ -517,6 +536,7 @@ export class Bot {
   /** The Barn's numbers for a question, as the commands would show them. */
   async live(question: string): Promise<string> {
     const { barn } = this.parts;
+    if (!this.parts.config.started) return `${NOT_STARTED}\n\n${this.commands.release()}`;
     try {
       const status: Status = await barn.status();
       const addresses = question.match(/\btscrw1[a-z0-9]{20,100}\b/gi) ?? [];

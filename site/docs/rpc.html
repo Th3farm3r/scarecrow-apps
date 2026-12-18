@@ -94,7 +94,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <tr><td><code>get_pool</code></td><td>A page number, from 0, or nothing</td><td>Waiting transfers in pages of 500, highest fee per byte first, with the total and page count</td><td>Yes</td></tr>
 <tr><td><code>subscribe</code></td><td>Nothing (WebSocket only)</td><td>Events for each new share, new block and change of best chain</td><td>Yes</td></tr>
 <tr><td><code>submit_transaction</code></td><td>A signed transfer, Borsh-encoded, in hex</td><td>Its ID, or the reason it was refused</td><td>No</td></tr>
-<tr><td><code>get_mining_status</code></td><td>Nothing</td><td>Whether it mines, address, threads, hashrate, shares and blocks found, estimated payout</td><td>No</td></tr>
+<tr><td><code>get_mining_status</code></td><td>Nothing</td><td>Whether it mines, address, threads, hashrate, shares and blocks found, estimated payout, and <code>begins_at</code>: before the network starts, when the miner begins</td><td>No</td></tr>
 <tr><td><code>start_mining</code></td><td>An address and a number of threads</td><td>The same as <code>get_mining_status</code></td><td>No</td></tr>
 <tr><td><code>stop_mining</code></td><td>Nothing</td><td>The same as <code>get_mining_status</code></td><td>No</td></tr>
 </tbody></table></div>

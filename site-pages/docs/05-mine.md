@@ -6,6 +6,8 @@ Mining is a switch on your node. There is no separate miner to download and no p
 scarecrowd --mine --address tscrw1... --threads 4
 ```
 
+Before the test network starts, a node that is switched on waits. It computes nothing and builds its memory 3 minutes before the start, then begins by itself. The wallet shows when, in your time and in UTC. `get_mining_status` gives it as `begins_at`.
+
 Use an address from your own wallet. The node refuses an address of a kind that no wallet could sign for, so rewards can't be sent somewhere nobody can spend them. It cannot tell whose address it is, so check it yourself.
 
 ## Threads and memory

@@ -261,6 +261,55 @@ test("every screen fits the smallest window", async () => {
   await until("the window is large", async () => (await width()) > 1200);
 });
 
+test("before the network starts, mining waits, says until when, and begins", async () => {
+  const early = await Wallet.start(place, "early", net.peer, 120);
+  try {
+    await create(early);
+    await early.open("Mining");
+    await early.choose("Start mining");
+    await early.sees("Mining begins by itself then.");
+    assert.match(
+      await early.text(),
+      /The test network starts on \d+ \w+ at \d\d:\d\d UTC\./,
+    );
+    await early.sees("Until then nothing is computed");
+    assert.doesNotMatch(await early.text(), /Hashrate|Shares found/);
+    await early.shoot("mining-waiting");
+    await early.open("Home");
+    await early.sees("Begins by itself when the test network starts");
+    await early.sees("Waiting");
+    await early.open("Mining");
+    await early.sees(/Shares found since it started\s+[1-9]/, 300);
+  } finally {
+    await early.stop();
+    await first.front();
+  }
+});
+
+test("after the start, a miner without the network says why it waits, and begins", async () => {
+  const cut = await Wallet.start(place, "cut", net.peer, 0, "peers:40");
+  try {
+    await create(cut);
+    await cut.open("Mining");
+    await cut.choose("Start mining");
+    await cut.sees(
+      "Waiting for the network: no connection yet. Check that this is the newest version.",
+    );
+    assert.doesNotMatch(await cut.text(), /Hashrate/);
+    await cut.shoot("mining-waits-for-the-network");
+    await cut.open("Home");
+    await cut.sees("Waiting for the network: no connection yet.");
+    await cut.sees("Waiting");
+    assert.doesNotMatch(await cut.text(), /Hashrate/);
+    await cut.open("Mining");
+    await cut.sees(/Shares found since it started\s+[1-9]/, 300);
+    await cut.sees("Through the pool built into your node.");
+  } finally {
+    await cut.stop();
+    await first.front();
+  }
+});
+
 test("a wallet restored from its words has the same history", async () => {
   const history = async (wallet) => {
     await wallet.open("Activity");

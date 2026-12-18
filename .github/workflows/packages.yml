@@ -18,10 +18,15 @@ jobs:
         run: |
           wallet/release/build.sh "$RUNNER_TEMP/first"
           wallet/release/build.sh "$RUNNER_TEMP/second"
+      - name: Name the files after their version and commit
+        id: name
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          echo "files=scarecrow-wallet-${version}-linux-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
       - name: Keep the files
         uses: actions/upload-artifact@v4
         with:
-          name: wallet-linux
+          name: ${{ steps.name.outputs.files }}
           path: ${{ runner.temp }}/first
       - name: Compare the two builds
         run: diff --recursive "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
@@ -58,11 +63,18 @@ jobs:
         run: |
           $installer = (Get-Item "$env:RUNNER_TEMP\first\*-setup.exe").FullName
           wallet\release\windows\try-installer.ps1 $installer "$env:RUNNER_TEMP\pictures"
+      - name: Name the files after their version and commit
+        id: name
+        if: always()
+        shell: bash
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          echo "files=scarecrow-wallet-${version}-windows-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
       - name: Keep the files
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wallet-windows
+          name: ${{ steps.name.outputs.files }}
           path: |
             ${{ runner.temp }}/first
             ${{ runner.temp }}/second/SHA256SUMS-windows

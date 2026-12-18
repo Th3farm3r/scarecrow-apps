@@ -59,11 +59,15 @@ export class Place {
 }
 
 export class Wallet {
-  /** Starts the wallet called `name`, with the files it has if it ran before. */
-  static async start(place, name, seed) {
+  /**
+   * Starts the wallet called `name`, with the files it has if it ran before.
+   * `startsIn` plays a network that starts that many seconds later, and
+   * `waitsFor`, such as `peers:20`, a miner that waits for the network.
+   */
+  static async start(place, name, seed, startsIn = 0, waitsFor = "") {
     const wallet = new Wallet();
     try {
-      await wallet.#open(place, name, seed);
+      await wallet.#open(place, name, seed, startsIn, waitsFor);
     } catch (error) {
       // Left alone, the driver would keep the test from ending.
       await wallet.stop().catch(() => null);
@@ -73,7 +77,7 @@ export class Wallet {
     return wallet;
   }
 
-  async #open(place, name, seed) {
+  async #open(place, name, seed, startsIn, waitsFor) {
     this.place = place;
     this.name = name;
     this.home = join(place.folder, name);
@@ -102,6 +106,8 @@ export class Wallet {
       XDG_CONFIG_HOME: join(this.home, "config"),
       XDG_RUNTIME_DIR: this.home,
       LOCAL_NETWORK_SEED: seed,
+      LOCAL_NETWORK_STARTS_IN: String(startsIn),
+      ...(waitsFor ? { LOCAL_NETWORK_WAITS_FOR: waitsFor } : {}),
       TAURI_AUTOMATION: "true",
       TAURI_WEBVIEW_AUTOMATION: "true",
       LIBGL_ALWAYS_SOFTWARE: "1",

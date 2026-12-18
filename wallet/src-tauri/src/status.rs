@@ -108,6 +108,12 @@ pub struct MiningStatus {
     /// What mining paid since midnight UTC.
     #[serde(serialize_with = "as_text")]
     pub paid_today: u64,
+    /// While the miner waits for the network to start: when it begins, as a
+    /// Unix time. Shares count from then on.
+    pub begins_at: Option<u64>,
+    /// While the node's miner waits for the network after the start, why:
+    /// `peers` or `catching_up`. It computes nothing meanwhile.
+    pub waits_for: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]

@@ -41,8 +41,10 @@ try {
 
   const film = new Film(wallet, `${out}/unlock-raw.mkv`);
   await film.start();
-  film.say("Filmed on a private network that runs faster than the real one.");
-  await film.pause(3);
+  film.say(
+    "Filmed on a private network that runs faster than the real one. The times on the screen are the real network's.",
+  );
+  await film.pause(5);
   film.say(
     "Mining payouts can be spent 7 to 8 days after they are earned. Straw sent to you by someone else can be spent at once.",
   );

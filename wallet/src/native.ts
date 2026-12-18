@@ -64,6 +64,8 @@ export type Mining = {
   paid_today: string;
   /** While the miner waits for the test network to start: when it begins. */
   begins_at: number | null;
+  /** While the node's miner waits for the network after the start, why. */
+  waits_for: "peers" | "catching_up" | null;
 };
 
 export type Status = {

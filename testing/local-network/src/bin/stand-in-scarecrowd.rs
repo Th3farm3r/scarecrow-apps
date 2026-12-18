@@ -10,6 +10,10 @@
 //! `LOCAL_NETWORK_STARTS_IN` or `--starts-in`, in seconds, plays a network that has not
 //! started yet: the miner waits as the real one does, until that long after
 //! the stand-in started.
+//!
+//! `LOCAL_NETWORK_WAITS_FOR` or `--waits-for`, such as `peers:20` or `catching_up:20`, plays a
+//! miner that waits that many seconds for the network after it is switched
+//! on, as the real one does without a peer or while its node catches up.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -20,6 +24,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use local_network::{FakePow, make_block, make_share};
 use sc_net::{Clock, Config, SystemClock, start};
 use sc_node::mining_control::MiningControl;
+use sc_node::mining_gate::Waits;
 use sc_node::rpc::RpcContext;
 use sc_node::rpc_server::{self, Cookie, Endpoint};
 use sc_pow::ProofOfWork;
@@ -37,6 +42,18 @@ impl Clock for FarAhead {
     }
 }
 
+/// Reads `peers:20` or `catching_up:20`.
+fn waits_for_from(text: &str) -> Result<(Waits, Duration), String> {
+    let (why, seconds) = text.split_once(':').ok_or("--waits-for: why:seconds")?;
+    let why = match why {
+        "peers" => Waits::Peers,
+        "catching_up" => Waits::CatchingUp,
+        _ => return Err(format!("--waits-for: {why} is no reason")),
+    };
+    let seconds: u64 = seconds.parse().map_err(|_| "a bad number of seconds")?;
+    Ok((why, Duration::from_secs(seconds)))
+}
+
 fn run() -> Result<(), String> {
     let mut data_dir = None;
     let mut rpc: Option<SocketAddr> = None;
@@ -45,6 +62,10 @@ fn run() -> Result<(), String> {
     let mut starts_in: u64 = match std::env::var("LOCAL_NETWORK_STARTS_IN") {
         Ok(seconds) => seconds.parse().map_err(|_| "a bad number of seconds")?,
         Err(_) => 0,
+    };
+    let mut waits_for = match std::env::var("LOCAL_NETWORK_WAITS_FOR") {
+        Ok(text) => Some(waits_for_from(&text)?),
+        Err(_) => None,
     };
     if let Ok(seed) = std::env::var("LOCAL_NETWORK_SEED") {
         seeds.push(seed.parse().map_err(|_| "a bad seed")?);
@@ -58,6 +79,7 @@ fn run() -> Result<(), String> {
             "--listen" => listen = value.parse().map_err(|_| "a bad address")?,
             "--seed" => seeds.push(value.parse().map_err(|_| "a bad seed")?),
             "--starts-in" => starts_in = value.parse().map_err(|_| "a bad number of seconds")?,
+            "--waits-for" => waits_for = Some(waits_for_from(&value)?),
             _ => return Err(format!("unknown option {name}")),
         }
     }
@@ -81,6 +103,18 @@ fn run() -> Result<(), String> {
     let mining = MiningControl::with_miner(move |address, threads, stop, stats| {
         if !sc_node::mining::wait_for_start(&SystemClock, begins, stop, stats, |_| Ok(()))? {
             return Ok(());
+        }
+        if let Some((why, span)) = waits_for {
+            stats.set_waits(Some(why));
+            let until = std::time::Instant::now() + span;
+            while std::time::Instant::now() < until {
+                if stop.load(Ordering::Relaxed) {
+                    stats.set_waits(None);
+                    return Ok(());
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            stats.set_waits(None);
         }
         let mut found = 0u64;
         while !stop.load(Ordering::Relaxed) {

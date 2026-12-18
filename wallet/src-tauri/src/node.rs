@@ -172,6 +172,10 @@ pub struct Mining {
     /// While the miner waits for the network to start: when it begins.
     #[serde(default)]
     pub begins_at: Option<u64>,
+    /// While the miner waits for the network after the start, why: `peers`
+    /// or `catching_up`.
+    #[serde(default)]
+    pub waits_for: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]

@@ -376,12 +376,58 @@ fn net_moves_on(net: &Net, seconds: u64) {
     net.tick(seconds);
 }
 
+/// After the start, a node's miner that waits for the network says why, and
+/// the wallet shows it, with no hashrate. It begins by itself.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_miner_that_waits_for_the_network_says_why() {
+    let net = network_mined_by("waits-for", &[PEOPLE[0].address]);
+    let folder = Folder::new("waits-for-wallet");
+    let engine = Engine::start(scarecrow_wallet::engine::Setup {
+        folder: folder.0.clone(),
+        program: common::stand_in(),
+        node_options: vec![
+            "--seed".into(),
+            net.listen_address(0),
+            "--waits-for".into(),
+            "catching_up:15".into(),
+        ],
+        on_battery: || false,
+    })
+    .unwrap();
+    create(&engine, "pass").await;
+    wait(&engine, "synced", synced).await;
+    engine.set_mining(true).unwrap();
+    let waiting = wait(&engine, "it waits for the network", |status| {
+        status.mining.waits_for.is_some()
+    })
+    .await;
+    assert_eq!(waiting.mining.waits_for.as_deref(), Some("catching_up"));
+    assert!(waiting.mining.on && waiting.mining.running);
+    assert_eq!(waiting.mining.pause, None);
+    assert_eq!(waiting.mining.hash_rate, 0);
+    wait(&engine, "it begins", |status| {
+        status.mining.waits_for.is_none() && status.mining.shares_found > 0
+    })
+    .await;
+    engine.set_mining(false).unwrap();
+    wait(&engine, "off", |status| !status.mining.running).await;
+}
+
 /// Before the network starts, the miner that is switched on waits, and the
 /// wallet shows until when. It begins by itself.
 #[tokio::test(flavor = "multi_thread")]
 async fn mining_switched_on_before_the_start_waits_for_it() {
     let net = network_mined_by("before-start", &[PEOPLE[0].address]);
     let folder = Folder::new("before-start-wallet");
+    let now = || {
+        SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+    };
+    // The stand-in counts its 90 seconds, which leave room for a slow sync, from its own start, which is
+    // between these two moments.
+    let started = now();
     let engine = Engine::start(scarecrow_wallet::engine::Setup {
         folder: folder.0.clone(),
         program: common::stand_in(),
@@ -389,17 +435,14 @@ async fn mining_switched_on_before_the_start_waits_for_it() {
             "--seed".into(),
             net.listen_address(0),
             "--starts-in".into(),
-            "40".into(),
+            "90".into(),
         ],
         on_battery: || false,
     })
     .unwrap();
     create(&engine, "pass").await;
     wait(&engine, "synced", synced).await;
-    let switched = SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs();
+    let switched = now();
     engine.set_mining(true).unwrap();
     let waiting = wait(&engine, "it waits", |status| {
         status.mining.begins_at.is_some()
@@ -407,8 +450,8 @@ async fn mining_switched_on_before_the_start_waits_for_it() {
     .await;
     let begins = waiting.mining.begins_at.unwrap();
     assert!(
-        (switched + 20..=switched + 41).contains(&begins),
-        "{begins}"
+        (started + 90..=switched + 91).contains(&begins),
+        "{begins}, started {started}, switched {switched}"
     );
     assert!(waiting.mining.on && waiting.mining.running);
     assert_eq!(waiting.mining.pause, None);

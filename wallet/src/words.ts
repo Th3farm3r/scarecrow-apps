@@ -77,11 +77,31 @@ export function progress(status: Status): string | null {
 }
 
 /** Why the miner waits. */
+/** Why the node's own miner waits for the network, as the pauses say it. */
+export const NETWORK_WAITS: Record<"peers" | "catching_up", Pause> = {
+  peers: "no_peers",
+  catching_up: "syncing",
+};
+
+/** Why a miner that is on does not compute: the wallet's own pause, or the
+ * node's miner waiting for the network. */
+export function pauseOf(mining: Status["mining"]): Pause | null {
+  if (!mining.on || mining.error) return null;
+  return mining.pause ?? (mining.waits_for ? NETWORK_WAITS[mining.waits_for] : null);
+}
+
+/** The short form, for Home. */
+export const SHORT_PAUSES: Partial<Record<Pause, string>> = {
+  no_peers: "Waiting for the network: no connection yet.",
+  syncing: "Waiting for the network: catching up.",
+};
+
 export const PAUSES: Record<Pause, string> = {
   no_wallet: "It waits for a wallet to pay to.",
   node_not_ready: "It waits for the node to run.",
-  no_peers: "It waits for the node to find others on the network.",
-  syncing: "It starts once the node has caught up with the network.",
+  no_peers:
+    "Waiting for the network: no connection yet. Check that this is the newest version.",
+  syncing: "Waiting for the network: catching up. Mining begins by itself.",
   on_battery: "It waits for mains power. Pause on battery is switched on.",
   not_enough_memory: "This computer does not have the 2 GB of free memory that it needs.",
 };

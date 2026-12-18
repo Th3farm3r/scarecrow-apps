@@ -11,7 +11,9 @@ import {
   count,
   PAUSES,
   partOf,
+  pauseOf,
   progress,
+  SHORT_PAUSES,
   secondsUntil,
   shortSpan,
   weekday,
@@ -163,19 +165,23 @@ function Locked({ balance, height }: { balance: Balance; height: number }) {
 function MiningPanel({ status }: { status: Status }) {
   const { mining } = status;
   const { view } = useWallet();
-  const waits = mining.on && !mining.pause && !mining.error ? mining.begins_at : null;
+  const pause = pauseOf(mining);
+  const waits = mining.on && !pause && !mining.error ? mining.begins_at : null;
+  const short = pause ? SHORT_PAUSES[pause] : undefined;
   return (
     <Panel
       title="Mining"
       className="narrow"
       aside={
         <span className={mining.on ? "flag is-on" : "flag"}>
-          {mining.on ? (mining.running && !waits ? "On" : "Waiting") : "Off"}
+          {mining.on ? (mining.running && !waits && !pause ? "On" : "Waiting") : "Off"}
         </span>
       }
     >
       {waits ? (
         <p>Begins by itself when the test network starts: {startWords(waits)}.</p>
+      ) : short ? (
+        <p>{short}</p>
       ) : (
         <Facts
           className="facts big"
@@ -187,7 +193,7 @@ function MiningPanel({ status }: { status: Status }) {
           ]}
         />
       )}
-      {mining.on && mining.pause && <p>{PAUSES[mining.pause]}</p>}
+      {pause && !short && <p>{PAUSES[pause]}</p>}
       <MiningSwitch status={status} />
       <a href="#mining">Mining settings</a>
     </Panel>

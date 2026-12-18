@@ -5,14 +5,17 @@ import { native } from "../native";
 import { Facts, Panel, Title, Trouble, useTask } from "../parts";
 import { startWords } from "../start";
 import { useWallet } from "../state";
-import { brief, count, PAUSES, partOf } from "../words";
+import { brief, count, PAUSES, partOf, pauseOf } from "../words";
 import { NodeNotice } from "./Home";
 
 export function MiningScreen() {
   const { status, view } = useWallet();
   const { mining, node } = status;
   const task = useTask();
-  const waits = mining.on && !mining.pause && !mining.error ? mining.begins_at : null;
+  const pause = pauseOf(mining);
+  const waits = mining.on && !pause && !mining.error ? mining.begins_at : null;
+  // Waiting for the network, it computes nothing: no hashrate stands there.
+  const forNetwork = pause === "no_peers" || pause === "syncing";
   return (
     <>
       <div className="title-row">
@@ -29,8 +32,8 @@ export function MiningScreen() {
               : waits
                 ? `The test network starts on ${startWords(waits)}. Mining begins by itself then.`
                 : mining.on
-                  ? mining.pause
-                    ? PAUSES[mining.pause]
+                  ? pause
+                    ? PAUSES[pause]
                     : "Through the pool built into your node. No pool operator, no fee."
                   : "Your node keeps running. Switch mining on whenever you like."}
           </p>
@@ -63,7 +66,9 @@ export function MiningScreen() {
             <Facts
               className="facts bigger"
               facts={[
-                ["Hashrate", hashrate(mining.hash_rate)],
+                ...(forNetwork
+                  ? []
+                  : ([["Hashrate", hashrate(mining.hash_rate)]] as [string, string][])),
                 ["Part of the next block", partOf(mining.part)],
                 ["Shares found since it started", count(mining.shares_found)],
                 ["Paid today, locked 7 days", `${brief(mining.paid_today)} straw`],

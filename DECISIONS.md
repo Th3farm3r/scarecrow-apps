@@ -788,3 +788,88 @@ The designer's ruling (the wallet before the start, step 5 of 6). Defaults:
   laptop is checked in Task Manager, adding up the WebView2 processes.
 - **Finding a past block** is guessed between the nearest blocks read on
   either side, at their pace, and the stretch around the guess is read.
+
+### Q79. Mining's additions, starting with the computer, and time left (2026-12-19)
+
+From to-agent/0056 step 6, 0057 and 0060.
+
+- **"Find the fastest setting"** tries a quarter, half, three quarters and all
+  of the cores, each once. For each one the engine mines with that many
+  threads, whether mining is switched on or not. It waits until the node's
+  miner hashes, which includes building its dataset, then lets the rate
+  settle for 10 seconds and averages 12 seconds of it. Then the miner goes
+  back exactly as it was. The threads tried are never written into the
+  settings: only "Use N threads" changes them, and "Keep" leaves them. A
+  pause, a stop of the miner or the network not yet started ends the search
+  with its reason. It takes a few minutes, so the page says "a few minutes",
+  not the prototype's "about 2".
+- **Starting with the computer** uses no plugin. On Linux it is an entry in
+  the autostart folder of the freedesktop.org specification, naming the
+  AppImage file itself when it runs from one. On Windows it is a `Run` value
+  of the user's registry, written and read with `reg.exe`. It is read through
+  `reg export`, which writes UTF-16, because `reg query` prints in the
+  console's code page and loses letters such as those of a user name in the
+  path. Nothing is kept beside the system's entry, so the switch shows what
+  the system will do. It is read again each time the window comes back. An
+  entry for another copy of the wallet counts as off. So does one that the
+  desktop or Startup apps switched off, and switching it on clears that.
+  Started so, the wallet stays in the tray; without a tray, the window comes
+  up minimised. The window is made hidden and shown once the wallet runs, so
+  that it doesn't flash.
+- **Mining goes on as it was left**, as the switch's hint says. A wallet that
+  was mining when it ended mines again at its next start, also when started
+  by hand. It's kept in a file of its own, not in the settings, so no backup
+  carries it: a wallet brought back from a backup doesn't start to mine by
+  itself. A miner that ended by itself, or that the node refused, is kept
+  off.
+- **"About 40 minutes left"** comes from the time of the node's newest block
+  (`get_block_list` for its height), read with each look at the node while
+  it catches up. After a minute of watching, the pace at which that time
+  comes forward is taken over the last five minutes. The time left is how
+  far behind now it is, divided by how much faster than the clock it comes.
+  Nothing is said below one and a half times the clock's pace, where the
+  number would mostly be noise. A chain that goes back starts the watch anew.
+- **Notifications and "only when I'm away"**: see Q80.
+
+### Q80. Notifications, "only when I'm away", and the still field (2026-12-19)
+
+From to-agent/0061.
+
+- **Notifications on Windows** come through `tauri-plugin-notification`
+  2.8.1, which adds 8 crates there. **On Linux** the wallet calls the
+  desktop's notification service itself, `org.freedesktop.Notifications`
+  `Notify` on the session bus, through the `gio` that GTK already brings: no
+  crate is added and no other program is started. Cargo.lock lists the
+  plugin's Linux crates, since it lists every system's, but Linux never builds
+  them.
+- **What is told**, each with its switch under "Tell me when": straw received
+  by transfer, a block this computer's miner found, a day's batch of payouts
+  unlocking, the miner ending by itself, and one miner above half of the
+  payout window's work, which the Barn calls an alert. The first look only
+  sets where the wallet starts, and nothing is told while the node or the
+  wallet catches up, so a start or a restore tells nothing old. The alert is
+  told once, and again only after half an hour at or below half, as the Barn
+  clears it. The words are the wallet's own sentences and numbers; with
+  amounts hidden, no amount is in them. The defaults are the prototype's.
+- **A desktop that takes no notifications** is found by asking the service
+  for its name on Linux, and by the plugin's permission on Windows. Then
+  Settings says "This desktop doesn't show notifications, so these can't
+  reach you." beside the switches.
+- **The window tests** run a session bus of their own and a stand-in for the
+  notification service, which writes down what it is given. Without it, the
+  wallet is given a bus that can't be reached, so nothing starts a bus of
+  its own.
+- **"Only when I'm away"** is on Windows only, where `GetLastInputInfo` tells
+  the time since the last key or mouse. That one call needs `unsafe`, and the
+  workspace forbids it, which a module can't lift. So it is in a crate of its
+  own, `wallet/away`, which denies `unsafe` and allows it in its one Windows
+  module, with the reason beside it. Every other crate keeps `forbid`. The
+  wallet mines after 5 minutes without key or mouse and pauses within 2
+  seconds of either. A search for the fastest setting doesn't wait for it,
+  since somebody at the computer asked for it. On Linux the switch isn't
+  shown, and the help says so.
+- **The field stands still below eight pictures a second**, not two. A still
+  field still shows what comes: a share's glint, a bale rolling in, and the
+  light running over the crop after a block, drawn as fast as the computer
+  can while they last, about two seconds in two minutes. With reduced
+  motion, none of that moves, as before.

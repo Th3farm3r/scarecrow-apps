@@ -55,6 +55,8 @@ pub struct SettingsView {
     cores: u32,
     /// Whether the desktop can keep the wallet in its tray.
     tray: bool,
+    /// Whether the system tells how long nobody has used the computer.
+    away: bool,
 }
 
 #[derive(Serialize)]
@@ -240,12 +242,48 @@ pub fn set_mining(app: App<'_>, on: bool) -> Result<(), Trouble> {
     app.set_mining(on)
 }
 
+/// Whether the desktop takes notifications. It may ask the desktop over
+/// the session bus, so it runs off the window's thread.
+#[tauri::command]
+pub async fn notifications_work(app: tauri::AppHandle) -> bool {
+    tauri::async_runtime::spawn_blocking(move || crate::notify::works(&app))
+        .await
+        .unwrap_or(false)
+}
+
+/// Whether the system starts the wallet with the computer, in the
+/// background.
+#[tauri::command]
+pub fn start_with_computer() -> Result<bool, Trouble> {
+    crate::autostart::is_on().map_err(|error| {
+        trouble(&format!(
+            "Whether the wallet starts with the computer can't be read: {error}."
+        ))
+    })
+}
+
+/// Asks the system to start the wallet with the computer, or not to.
+/// Returns what the system now says.
+#[tauri::command]
+pub fn set_start_with_computer(on: bool) -> Result<bool, Trouble> {
+    crate::autostart::set(on).map_err(|error| trouble(&format!("The system refused: {error}.")))
+}
+
+/// Searches for the fastest number of threads. The result comes in the
+/// status; no setting is changed.
+/// It is async so that it runs where the engine's tasks run.
+#[tauri::command]
+pub async fn find_fastest(app: App<'_>) -> Result<(), Trouble> {
+    app.find_fastest(u64::from(cores()))
+}
+
 #[tauri::command]
 pub fn settings(app: App<'_>, tray: State<'_, Tray>) -> SettingsView {
     SettingsView {
         settings: app.settings(),
         cores: cores(),
         tray: tray.0,
+        away: scarecrow_away::idle().is_some(),
     }
 }
 

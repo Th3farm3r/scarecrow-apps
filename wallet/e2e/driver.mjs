@@ -108,6 +108,10 @@ export class Wallet {
           /^(WEBKIT_|LIBGL_|LP_)/.test(name),
         ),
       ),
+      // The tests' own session bus, or one that can't be reached, so that
+      // nothing starts a bus of its own.
+      DBUS_SESSION_BUS_ADDRESS:
+        process.env.DBUS_SESSION_BUS_ADDRESS ?? "unix:path=/nonexistent/bus",
       LANG: "C.UTF-8",
       TZ: "UTC",
       HOME: this.home,

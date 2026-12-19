@@ -18,6 +18,8 @@ export type NodeStatus = {
   version: string | null;
   height: number;
   block_time: number | null;
+  /** While the node catches up: about how long it still needs. */
+  seconds_left: number | null;
   read_to: number | null;
   peers: number;
   clock_warning: boolean;
@@ -46,7 +48,8 @@ export type Pause =
   | "no_peers"
   | "syncing"
   | "on_battery"
-  | "not_enough_memory";
+  | "not_enough_memory"
+  | "not_away";
 
 export type Mining = {
   on: boolean;
@@ -66,6 +69,17 @@ export type Mining = {
   begins_at: number | null;
   /** While the node's miner waits for the network after the start, why. */
   waits_for: "peers" | "catching_up" | null;
+  /** The last search for the fastest number of threads. */
+  trial: Trial | null;
+};
+
+/** A search for the fastest number of threads. It changes no setting. */
+export type Trial = {
+  tries: number[];
+  /** The hashrate of each one tried so far. */
+  rates: number[];
+  busy: boolean;
+  trouble: string | null;
 };
 
 export type Status = {
@@ -90,6 +104,18 @@ export type Settings = {
   backup_folder: string | null;
   paper_checked: number | null;
   hold_backups: boolean;
+  /** What the desktop is told. */
+  tell: Tell;
+  /** Mining only while nobody uses the computer, where the system can tell. */
+  only_when_away: boolean;
+};
+
+export type Tell = {
+  straw_arrives: boolean;
+  block_found: boolean;
+  batch_unlocks: boolean;
+  mining_stops: boolean;
+  majority: boolean;
 };
 
 export type BackupView = {
@@ -114,7 +140,13 @@ export type BackupSummary = {
   notes: number;
 };
 
-export type SettingsView = { settings: Settings; cores: number; tray: boolean };
+export type SettingsView = {
+  settings: Settings;
+  cores: number;
+  tray: boolean;
+  /** Whether the system can tell that nobody uses the computer. */
+  away: boolean;
+};
 export type NewWords = { words: string[]; asked: number[] };
 export type OwnAddress = { number: number; address: string; label: string };
 
@@ -274,6 +306,11 @@ export const native = {
   sendTransfer: (note: string) =>
     invoke<{ transaction: string; handed_over: boolean }>("send_transfer", { note }),
   setMining: (on: boolean) => invoke<void>("set_mining", { on }),
+  findFastest: () => invoke<void>("find_fastest"),
+  startWithComputer: () => invoke<boolean>("start_with_computer"),
+  notificationsWork: () => invoke<boolean>("notifications_work"),
+  setStartWithComputer: (on: boolean) =>
+    invoke<boolean>("set_start_with_computer", { on }),
   hashRates: () => invoke<{ time: number; hash_rate: number }[]>("hash_rates"),
   settings: () => invoke<SettingsView>("settings"),
   changeSettings: (settings: Settings) => invoke<void>("change_settings", { settings }),

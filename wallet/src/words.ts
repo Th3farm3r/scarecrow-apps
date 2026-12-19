@@ -67,6 +67,13 @@ export const stateOf = (node: NodeStatus) => STATES[node.state];
 /** The age of a time on the chain. A miner's clock can be ahead of ours. */
 export const ageOf = (time: number) => Math.max(0, Date.now() / 1000 - time);
 
+/** " About 40 minutes left.", once the node's pace can tell it. */
+export function timeLeft(seconds: number | null): string {
+  if (seconds === null) return "";
+  if (seconds < 120) return " About a minute or two left.";
+  return ` About ${span(seconds)} left.`;
+}
+
 /** How far the node and the wallet are, in plain words. Nothing once done. */
 export function progress(status: Status): string | null {
   const { node } = status;
@@ -79,8 +86,8 @@ export function progress(status: Status): string | null {
     const from = age !== null && age > 600 ? `, from ${span(age)} ago` : "";
     return (
       `The node is fetching the chain and checking every block. It has block ` +
-      `${count(node.height)}${from}. You can use the wallet meanwhile, but its balance ` +
-      "is not complete yet."
+      `${count(node.height)}${from}.${timeLeft(node.seconds_left)} You can use the ` +
+      "wallet meanwhile, but its balance is not complete yet."
     );
   }
   if (
@@ -125,6 +132,7 @@ export const PAUSES: Record<Pause, string> = {
   on_battery: "It waits for mains power. Pause on battery is switched on.",
   not_enough_memory:
     "This computer does not have the free memory that it needs: about 2.5 GB.",
+  not_away: "It waits until you're away: 5 minutes without mouse or keys.",
 };
 
 /** Bytes, as "7.2 MB". */

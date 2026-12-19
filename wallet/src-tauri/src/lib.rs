@@ -3,6 +3,7 @@
 //! through the commands in [`commands`].
 
 pub mod about;
+pub mod autostart;
 pub mod backup;
 pub mod commands;
 pub mod console;
@@ -10,6 +11,7 @@ pub mod engine;
 pub mod export;
 pub mod instance;
 pub mod node;
+pub mod notify;
 pub mod pages;
 pub mod power;
 pub mod rates;

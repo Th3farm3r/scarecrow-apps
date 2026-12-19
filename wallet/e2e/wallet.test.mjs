@@ -1,8 +1,8 @@
 // The whole wallet, end to end on a network on this machine, in the order of
 // somebody's first hour with it. Everything is done with the keyboard alone.
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { execFile, spawn } from "node:child_process";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { startNetwork, until } from "../../barn/web/test/barn.mjs";
@@ -14,6 +14,10 @@ const NEW_PASSPHRASE = "the crows fly off";
 
 let net;
 let place;
+/** The tests' session bus and the stand-in for the notification service. */
+let bus;
+let notices;
+let told;
 let first;
 let second;
 /** The recovery phrase of the first wallet. */
@@ -25,12 +29,50 @@ before(async () => {
   // and must not call what the wallet mines too new.
   await net.tell("later 864000");
   place = new Place();
+  ({ bus, notices, told } = await startNotifications(place.folder));
   first = await Wallet.start(place, "first", net.peer);
 });
+
+/** A session bus and a notification service that writes down what it gets. */
+async function startNotifications(folder) {
+  const log = join(folder, "notifications.jsonl");
+  const bus = spawn("dbus-daemon", ["--session", "--nofork", "--print-address=1"], {
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  const address = await firstLine(bus.stdout);
+  process.env.DBUS_SESSION_BUS_ADDRESS = address;
+  const notices = spawn(
+    "python3",
+    ["-I", join(import.meta.dirname, "notifications.py"), address, log],
+    { stdio: ["ignore", "pipe", "inherit"] },
+  );
+  assert.equal(await firstLine(notices.stdout), "ready");
+  const told = () =>
+    existsSync(log)
+      ? readFileSync(log, "utf8")
+          .split("\n")
+          .filter(Boolean)
+          .map((line) => JSON.parse(line))
+      : [];
+  return { bus, notices, told };
+}
+
+function firstLine(stream) {
+  return new Promise((done, failed) => {
+    let text = "";
+    stream.on("data", (chunk) => {
+      text += chunk;
+      if (text.includes("\n")) done(text.split("\n")[0].trim());
+    });
+    stream.on("end", () => failed(new Error(`ended before a line: ${text}`)));
+  });
+}
 
 after(async () => {
   for (const wallet of [first, second]) await wallet?.stop().catch(() => null);
   await net?.stop();
+  notices?.kill();
+  bus?.kill();
   place?.remove();
 });
 
@@ -101,6 +143,32 @@ test("mining: it starts, finds shares and is paid", async () => {
   assert.equal(Number(await threads()), Math.max(1, before - 1));
   await first.sees(/Shares found since it started\s+[1-9]/);
   await first.shoot("mining");
+  // The desktop is told, with the wallet's own words.
+  await until("a notification of a block", () =>
+    told().some(
+      ({ app, title, text }) =>
+        app === "Scarecrow" &&
+        title === "A block found" &&
+        /^This computer found block [\d,]+\.$/.test(text),
+    ),
+  );
+});
+
+test("mining: the fastest setting is found, and changes nothing by itself", async () => {
+  const threads = async () => (await first.text()).match(/Threads: (\d+) of/)[1];
+  const before = await threads();
+  await first.choose("Find the fastest setting");
+  await first.sees("Trying, a few minutes");
+  const text = await first.sees(/\d+ threads?, the fastest/, 600);
+  assert.match(text, /Use \d+ threads?/);
+  await first.shoot("mining-fastest");
+  // Nothing changed meanwhile.
+  assert.equal(await threads(), before);
+  await first.choose(`Keep ${before} thread${before === "1" ? "" : "s"}`);
+  await first.sees("Find the fastest setting");
+  assert.equal(await threads(), before);
+  await first.sees("Switched on");
+  await first.sees(/Hashrate\s+[1-9]/, 300);
 });
 
 test("home: the balance, what is locked and until when", async () => {
@@ -108,6 +176,12 @@ test("home: the balance, what is locked and until when", async () => {
   await net.tell(`pay 0 ${to} ${25 * STRAW}`);
   await first.open("Home");
   await first.sees(/Spendable\s+\?\s+25\s+straw/);
+  await until("a notification of the straw", () =>
+    told().some(
+      ({ title, text }) =>
+        title === "Straw arrived" && text === "25 straw came to this wallet.",
+    ),
+  );
   const text = await first.sees("unlocks in about");
   assert.match(text, /[\d,.]+ straw, and [\d,.]+ of it unlocks in about/);
   assert.match(text, /Received from\s+tscrw1/);
@@ -396,6 +470,42 @@ test("field: the plots, playing back, and live again", async () => {
 test("settings: theme, passphrase and phrase", async () => {
   await first.open("Settings");
   await first.shoot("settings");
+
+  // Notifications reach this desktop, so nothing says otherwise.
+  await first.sees("Tell me when");
+  assert.doesNotMatch(await first.text(), /doesn't show notifications/);
+
+  // Starting with the computer: the switch shows the system's own entry.
+  const entry = join(first.home, "config", "autostart", "scarecrow-wallet.desktop");
+  const starts = () =>
+    first.run(`
+      const label = [...document.querySelectorAll("label.check")].find((found) =>
+        found.textContent.includes("Start Scarecrow in the background"));
+      return label.querySelector("input").checked;
+    `);
+  const flip = async () => {
+    await first.tabTo(/^Start Scarecrow in the background/);
+    await first.press(" ");
+  };
+  assert.equal(await starts(), false);
+  await flip();
+  await until("the autostart entry", () => existsSync(entry));
+  assert.match(
+    readFileSync(entry, "utf8"),
+    /^Exec=".+\/scarecrow-wallet" --background$/m,
+  );
+  await until("the switch on", starts);
+  // Switched off by the desktop's own settings, it shows off.
+  appendFileSync(entry, "Hidden=true\n");
+  await first.open("Home");
+  await first.open("Settings");
+  await until("the switch off", async () => !(await starts()));
+  await flip();
+  await until("the switch on again", starts);
+  assert.doesNotMatch(readFileSync(entry, "utf8"), /Hidden/);
+  await flip();
+  await until("no autostart entry", () => !existsSync(entry));
+  assert.equal(await starts(), false);
   await first.tabTo("Dark");
   await first.press("ArrowDown");
   await until("the light theme", () =>

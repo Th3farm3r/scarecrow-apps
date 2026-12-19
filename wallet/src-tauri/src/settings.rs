@@ -1,5 +1,6 @@
 //! What the person has chosen. It is kept in a file of its own.
 
+use crate::engine::Tell;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
@@ -59,6 +60,10 @@ pub struct Settings {
     /// none. The node forgets it at a restart, so the wallet sets it at
     /// each connection.
     pub upload_limit: Option<u64>,
+    /// What the desktop is told.
+    pub tell: Tell,
+    /// Mining only while nobody uses the computer, where the system can tell.
+    pub only_when_away: bool,
 }
 
 impl Default for Settings {
@@ -76,6 +81,8 @@ impl Default for Settings {
             paper_checked: None,
             hold_backups: false,
             upload_limit: None,
+            tell: Tell::default(),
+            only_when_away: false,
         }
     }
 }

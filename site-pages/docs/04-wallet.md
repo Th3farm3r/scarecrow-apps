@@ -4,7 +4,7 @@ Your wallet is 24 words. Whoever has them can spend your straw, and nobody can g
 
 ## In the wallet
 
-The wallet with a window leads you through all of it. At its first start it makes your 24 words, shows them once, and asks for three of them back, so that you know you have them. It asks for a passphrase, which locks the wallet on this computer. Receive gives you an address with its QR code, and a new one whenever you want. To restore, choose it on the first screen and type the 24 words: the wallet finds the addresses you used by itself. Settings shows the words again after your passphrase.
+The wallet with a window leads you through all of it. At its first start it makes your 24 words, shows them once, and asks for three of them back, so that you know you have them. It asks for a passphrase, which locks the wallet on this computer. Receive gives you an address with its QR code, and a new one whenever you want. To restore, choose it on the first screen and type the 24 words: the wallet finds the addresses you used by itself. Settings shows the words again after your passphrase. Under "Tell me when", Settings chooses what the desktop tells you while the window is closed: straw arriving, a block this computer found, a day's batch unlocking, mining stopping by itself, and one miner with more than half of the mining. With amounts hidden, the notifications show no amounts either. Settings can also start Scarecrow in the background when you log in. It's off until you switch it on. The wallet then waits in the tray, locked, and mining goes on as you left it. The switch shows what your system will do, so if you turn it off in Task Manager's Startup apps or your desktop's own settings, it shows off.
 
 ## Backup
 

@@ -42,6 +42,9 @@ pub struct NodeStatus {
     pub height: u64,
     /// When the best block was found, in Unix seconds.
     pub block_time: Option<u64>,
+    /// While the node catches up: about how long it still needs, once that
+    /// can be told.
+    pub seconds_left: Option<u64>,
     /// How far the wallet has read the chain.
     pub read_to: Option<u64>,
     pub peers: u64,
@@ -85,6 +88,8 @@ pub enum Pause {
     Syncing,
     OnBattery,
     NotEnoughMemory,
+    /// "Only when I'm away" is on, and somebody uses the computer.
+    NotAway,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -114,6 +119,22 @@ pub struct MiningStatus {
     /// While the node's miner waits for the network after the start, why:
     /// `peers` or `catching_up`. It computes nothing meanwhile.
     pub waits_for: Option<String>,
+    /// The last search for the fastest number of threads, while the wallet
+    /// runs.
+    pub trial: Option<Trial>,
+}
+
+/// A search for the fastest number of threads. It changes no setting.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Trial {
+    /// The numbers of threads tried, in order.
+    pub tries: Vec<u64>,
+    /// The hashrate of each one tried so far.
+    pub rates: Vec<u64>,
+    /// Whether it still runs.
+    pub busy: bool,
+    /// Why it ended early, in plain words.
+    pub trouble: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]

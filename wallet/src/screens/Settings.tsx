@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { native, type Settings } from "../native";
+import { native, type Settings, type Tell as TellSwitches } from "../native";
 import { Field, Panel, Title, Trouble, usePassphrase, useTask, Words } from "../parts";
 import { useWallet } from "../state";
-import { Tabs } from "../tabs";
+import { Check, Tabs } from "../tabs";
 import { many } from "../words";
 import { Backup } from "./Backup";
 
@@ -23,6 +23,7 @@ export function SettingsScreen() {
       {tab === "app" && (
         <div className="settings">
           <General />
+          <Tell />
           <OwnNode />
         </div>
       )}
@@ -33,6 +34,77 @@ export function SettingsScreen() {
           <Phrase />
         </div>
       )}
+    </>
+  );
+}
+
+const NEWS: [keyof TellSwitches, string, string?][] = [
+  ["straw_arrives", "Straw arrives"],
+  ["block_found", "This computer finds a block"],
+  ["batch_unlocks", "A day's batch unlocks"],
+  ["mining_stops", "Mining stops by itself"],
+  [
+    "majority",
+    "Somebody has more than half of the mining",
+    "The Barn calls this an alert.",
+  ],
+];
+
+/** What the desktop tells while the window is closed, and whether the
+ * wallet starts with the computer. */
+function Tell() {
+  const { view, change } = useWallet();
+  const [works, setWorks] = useState<boolean>();
+  useEffect(() => {
+    native.notificationsWork().then(setWorks, () => setWorks(false));
+  }, []);
+  const tell = view.settings.tell;
+  return (
+    <Panel title="Tell me when">
+      {works === false && (
+        <p className="hint" role="status">
+          This desktop doesn't show notifications, so these can't reach you.
+        </p>
+      )}
+      {NEWS.map(([key, title, hint]) => (
+        <Check
+          key={key}
+          title={title}
+          hint={hint}
+          checked={tell[key]}
+          onChange={(now) => change({ tell: { ...tell, [key]: now } })}
+        />
+      ))}
+      <h2>When the computer starts</h2>
+      <StartWithComputer />
+    </Panel>
+  );
+}
+
+/** The switch shows what the system will do: its own entry is read again
+ * each time the window comes back, since it can be changed elsewhere. */
+function StartWithComputer() {
+  const [on, setOn] = useState<boolean>();
+  const task = useTask();
+  useEffect(() => {
+    const read = () => {
+      native.startWithComputer().then(setOn, () => setOn(undefined));
+    };
+    read();
+    window.addEventListener("focus", read);
+    return () => window.removeEventListener("focus", read);
+  }, []);
+  return (
+    <>
+      <Check
+        title="Start Scarecrow in the background"
+        hint="Mining goes on as you left it. The wallet stays locked."
+        checked={on ?? false}
+        onChange={(now) =>
+          task.run(async () => setOn(await native.setStartWithComputer(now)))
+        }
+      />
+      <Trouble of={task} />
     </>
   );
 }

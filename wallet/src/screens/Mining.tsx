@@ -6,7 +6,8 @@ import { native } from "../native";
 import { Facts, Panel, Title, Trouble, useTask } from "../parts";
 import { startWords } from "../start";
 import { useWallet } from "../state";
-import { brief, count, PAUSES, partOf, pauseOf } from "../words";
+import { Check } from "../tabs";
+import { brief, count, many, PAUSES, partOf, pauseOf } from "../words";
 import { NodeNotice } from "./Home";
 
 export function MiningScreen() {
@@ -84,7 +85,9 @@ export function MiningScreen() {
         </Panel>
         <Panel title="Settings" className="narrow">
           <Threads cores={view.cores} />
+          <FindFastest />
           <PauseOnBattery />
+          {view.away && <OnlyWhenAway />}
           <div className="pair">
             <strong>Paying to</strong>
             {status.address && <ShortId id={status.address} />}
@@ -136,6 +139,83 @@ function Threads({ cores }: { cores: number }) {
   );
 }
 
+/** Tries a few numbers of threads and says which hashes most. Only the
+ * person's choice changes the setting. */
+function FindFastest() {
+  const { status, view, change } = useWallet();
+  const task = useTask();
+  const trial = status.mining.trial;
+  // Once used or put aside, a finished search is not shown again. The status
+  // comes anew with each change, so it is told by what it holds.
+  const [seen, setSeen] = useState("");
+  const shown = trial && JSON.stringify(trial) !== seen ? trial : null;
+  const chosen = view.settings.threads ?? Math.max(1, Math.floor(view.cores / 2));
+  const done = shown && !shown.busy && shown.rates.length === shown.tries.length;
+  const best = done ? Math.max(...shown.rates) : 0;
+  const fastest = done ? (shown.tries[shown.rates.indexOf(best)] ?? 1) : 0;
+  const top = shown ? Math.max(1, ...shown.rates) : 1;
+  return (
+    <div className="best">
+      {shown && (
+        <ul className="shares-of" aria-label="Threads tried">
+          {shown.tries.map((threads, index) => {
+            const rate = shown.rates[index];
+            const isBest = done && threads === fastest;
+            return (
+              <li key={threads} className={isBest ? "is-best" : undefined}>
+                <span>
+                  {many(threads, "thread")}
+                  {isBest && ", the fastest"}
+                </span>
+                <span>
+                  {rate !== undefined
+                    ? hashrate(rate)
+                    : shown.busy && index === shown.rates.length
+                      ? "…"
+                      : ""}
+                </span>
+                <i style={{ width: `${((rate ?? 0) / top) * 100}%` }} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {shown?.trouble && <p className="hint">{shown.trouble}</p>}
+      {done && best > 0 ? (
+        <div className="buttons">
+          <button
+            type="button"
+            className="main small"
+            onClick={() => {
+              change({ threads: fastest });
+              setSeen(JSON.stringify(shown));
+            }}
+          >
+            Use {many(fastest, "thread")}
+          </button>
+          <button
+            type="button"
+            className="small"
+            onClick={() => setSeen(JSON.stringify(shown))}
+          >
+            Keep {many(chosen, "thread")}
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="small"
+          disabled={task.busy || !!shown?.busy}
+          onClick={() => task.run(() => native.findFastest())}
+        >
+          {shown?.busy ? "Trying, a few minutes…" : "Find the fastest setting"}
+        </button>
+      )}
+      <Trouble of={task} />
+    </div>
+  );
+}
+
 function PauseOnBattery() {
   const { view, change } = useWallet();
   return (
@@ -150,6 +230,19 @@ function PauseOnBattery() {
         <span className="hint">Mining drains a laptop quickly and runs it hot.</span>
       </span>
     </label>
+  );
+}
+
+/** Only where the system tells how long nobody has used the computer. */
+function OnlyWhenAway() {
+  const { view, change } = useWallet();
+  return (
+    <Check
+      title="Only when I'm away"
+      hint="It mines after 5 minutes without mouse or keys, and stops when you come back."
+      checked={view.settings.only_when_away}
+      onChange={(now) => change({ only_when_away: now })}
+    />
   );
 }
 

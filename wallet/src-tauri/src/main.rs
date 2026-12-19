@@ -8,7 +8,7 @@ use std::sync::Arc;
 use scarecrow_wallet::commands;
 use scarecrow_wallet::engine::{Engine, Setup};
 use scarecrow_wallet::instance::Instance;
-use scarecrow_wallet::{power, sidecar, window};
+use scarecrow_wallet::{autostart, notify, power, sidecar, window};
 use tauri::{Emitter, Manager, RunEvent};
 
 fn begin(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
@@ -25,6 +25,7 @@ fn begin(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         program: sidecar::bundled_program()?,
         node_options: Vec::new(),
         on_battery: power::on_battery,
+        idle: scarecrow_away::idle,
         // Beside the person's documents, so that it leaves with them.
         backups: app
             .path()
@@ -34,9 +35,34 @@ fn begin(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     };
     let engine = tauri::async_runtime::block_on(async { Engine::start(setup) })?;
     let mut status = engine.status();
+    if let Some(mut notices) = engine.notices() {
+        let desktop = app.handle().clone();
+        tauri::async_runtime::spawn(async move {
+            while let Some(notice) = notices.recv().await {
+                let desktop = desktop.clone();
+                let shown =
+                    tauri::async_runtime::spawn_blocking(move || notify::show(&desktop, &notice))
+                        .await;
+                if let Ok(Err(error)) = shown {
+                    tracing::warn!("the desktop did not take a notification: {error}");
+                }
+            }
+        });
+    }
     app.manage(engine);
     app.manage(window::Asked::default());
     let tray = window::make_tray(app.handle());
+    // Started by the system with the computer, it stays in the tray. Without
+    // a tray, the window is all there is, so it comes up minimised.
+    let background = std::env::args().any(|argument| argument == autostart::BACKGROUND);
+    if let Some(window) = app.get_webview_window("main") {
+        if !background {
+            window.show()?;
+        } else if !tray.0 {
+            window.minimize()?;
+            window.show()?;
+        }
+    }
     app.manage(tray);
     let shown = app.handle().clone();
     tauri::async_runtime::spawn(async move {
@@ -53,7 +79,10 @@ fn main() {
         .with_writer(std::io::stderr)
         .with_target(false)
         .init();
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_notification::init());
+    let app = builder
         .setup(begin)
         .on_window_event(window::on_event)
         .invoke_handler(tauri::generate_handler![
@@ -81,6 +110,7 @@ fn main() {
             commands::field_blocks,
             commands::field_tip,
             commands::field_windows,
+            commands::find_fastest,
             commands::forget_contact,
             commands::hash_rates,
             commands::in_use,
@@ -89,6 +119,7 @@ fn main() {
             commands::lock,
             commands::new_address,
             commands::node_log,
+            commands::notifications_work,
             commands::open_page,
             commands::paper_places,
             commands::peek_backup,
@@ -104,8 +135,10 @@ fn main() {
             commands::set_backup_folder,
             commands::set_label,
             commands::set_mining,
+            commands::set_start_with_computer,
             commands::set_upload_limit,
             commands::settings,
+            commands::start_with_computer,
             commands::status,
             commands::traffic,
             commands::unlock,

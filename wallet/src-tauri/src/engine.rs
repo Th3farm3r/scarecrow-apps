@@ -23,19 +23,32 @@ use crate::records::{
 };
 use crate::settings::Settings;
 use crate::sidecar::{Plan, Problem, Sidecar, State};
-use crate::status::{Balance, NodeState, Pause, Status, Unlock, WalletState};
+use crate::status::{Balance, NodeState, Pause, Status, Trial, Unlock, WalletState};
 use crate::vault::{NewPhrase, RESTORED_ADDRESSES, Vault, VaultError};
 
 mod backups;
 mod console;
 mod field;
 mod network;
+mod news;
+mod time_left;
+mod trial;
 pub use backups::{BackupView, FileView, PAPER_AGAIN, PaperAnswer, folder_of};
 pub use field::{BaleView, FieldTip, WindowView};
 pub use network::{BanView, PeerView, TrafficView};
+pub use news::Tell;
+
+/// What the desktop is told: a title and a sentence.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Notice {
+    pub title: String,
+    pub text: String,
+}
 
 /// How often the node is asked how it is.
 const LOOK_EVERY: Duration = Duration::from_secs(2);
+/// "Only when I'm away" mines after this long without key or mouse.
+pub const AWAY_AFTER: Duration = Duration::from_secs(5 * 60);
 /// How often the chain is read if no event comes.
 const READ_EVERY: Duration = Duration::from_secs(10);
 /// How often the wallet checks whether to lock.
@@ -171,6 +184,8 @@ pub struct Setup {
     pub node_options: Vec<String>,
     /// Whether the computer runs on its battery.
     pub on_battery: fn() -> bool,
+    /// How long nobody has used the computer, where the system tells.
+    pub idle: fn() -> Option<Duration>,
     /// Where backups go unless the settings say otherwise.
     pub backups: PathBuf,
 }
@@ -178,6 +193,7 @@ pub struct Setup {
 pub struct Engine {
     folder: PathBuf,
     on_battery: fn() -> bool,
+    idle: fn() -> Option<Duration>,
     vault: Vault,
     records: Mutex<Records>,
     settings: Mutex<Settings>,
@@ -190,6 +206,16 @@ pub struct Engine {
     line: Mutex<network::Line>,
     /// The windows of the field that can no longer change.
     windows: Mutex<field::Windows>,
+    /// While the fastest setting is searched for: the threads to mine with
+    /// now, whatever the settings say.
+    trying: Mutex<Option<u64>>,
+    /// The newest block's time while the node catches up.
+    catching_up: Mutex<time_left::Watch>,
+    /// What was seen last, to tell what is new.
+    news: Mutex<news::Watch>,
+    /// Where what the desktop is told goes.
+    notices: tokio::sync::mpsc::UnboundedSender<Notice>,
+    notices_out: Mutex<Option<tokio::sync::mpsc::UnboundedReceiver<Notice>>>,
     status: watch::Sender<Status>,
     review: Mutex<Option<Review>>,
     used_at: Mutex<SystemTime>,
@@ -297,10 +323,12 @@ impl Engine {
             wallet_dir: setup.folder.clone(),
             options: setup.node_options,
         });
+        let (notices, notices_out) = tokio::sync::mpsc::unbounded_channel();
         let engine = Arc::new(Engine {
             vault: Vault::new(setup.folder.join("wallet.dat")),
             records: Mutex::new(Records::open(&setup.folder.join("records.db"))?),
             on_battery: setup.on_battery,
+            idle: setup.idle,
             folder: setup.folder,
             sidecar,
             node: Mutex::default(),
@@ -308,6 +336,11 @@ impl Engine {
             rates: Mutex::default(),
             line: Mutex::default(),
             windows: Mutex::default(),
+            trying: Mutex::default(),
+            catching_up: Mutex::default(),
+            news: Mutex::default(),
+            notices,
+            notices_out: Mutex::new(Some(notices_out)),
             status: watch::Sender::default(),
             review: Mutex::default(),
             used_at: Mutex::new(SystemTime::now()),
@@ -320,6 +353,10 @@ impl Engine {
         });
         if engine.vault.exists() {
             engine.paper_checked_now_if_never(false);
+            // Mining goes on as it was left.
+            if engine.folder.join("mining-on").exists() {
+                engine.change(|status| status.mining.on = true);
+            }
         }
         engine.show_wallet()?;
         engine.choose_node();
@@ -843,14 +880,91 @@ impl Engine {
         }
         if on && self.status.borrow().node.enough_memory_to_mine == Some(false) {
             return Err(trouble(
-                "Mining needs about 2 GB of free memory, and this computer does not have it.",
+                "Mining needs about 2.5 GB of free memory, and this computer does not have it.",
             ));
         }
         self.change(|status| {
             status.mining.on = on;
             status.mining.error = None;
         });
+        self.keep_mining(on);
         self.look_now.notify_one();
+        Ok(())
+    }
+
+    /// Remembers whether mining is switched on, so that it goes on as it was
+    /// at the next start. It is not in the settings, so that no backup
+    /// carries it: a wallet brought back does not start to mine by itself.
+    fn keep_mining(&self, on: bool) {
+        let file = self.folder.join("mining-on");
+        let kept = if on {
+            std::fs::write(&file, b"")
+        } else {
+            match std::fs::remove_file(&file) {
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                done => done,
+            }
+        };
+        if let Err(error) = kept {
+            tracing::warn!("whether mining is on could not be kept: {error}");
+        }
+    }
+
+    /// What the desktop is to be told, as it comes. Only the first caller
+    /// gets it.
+    pub fn notices(&self) -> Option<tokio::sync::mpsc::UnboundedReceiver<Notice>> {
+        held(&self.notices_out).take()
+    }
+
+    /// Passes news on to the desktop, if the person asked for it.
+    fn tell(&self, news: news::News) {
+        let settings = self.settings();
+        if !news.wanted(&settings.tell) {
+            return;
+        }
+        let (title, text) = news.words(settings.hide_amounts);
+        let _ = self.notices.send(Notice { title, text });
+    }
+
+    /// Searches for the number of threads that hashes most: mines a while
+    /// with each of a few, measures, and puts the miner back as it was. The
+    /// result is in the status; nothing is changed by it.
+    pub fn find_fastest(self: &Arc<Self>, cores: u64) -> Result<(), Trouble> {
+        if !self.vault.exists() {
+            return Err(VaultError::Missing.into());
+        }
+        let status = self.status.borrow().clone();
+        if status.mining.trial.as_ref().is_some_and(|trial| trial.busy) {
+            return Ok(());
+        }
+        if status.node.enough_memory_to_mine == Some(false) {
+            return Err(trouble(
+                "Mining needs about 2.5 GB of free memory, and this computer does not have it.",
+            ));
+        }
+        let tries = trial::tries(cores);
+        self.change(|status| {
+            status.mining.trial = Some(Trial {
+                tries: tries.clone(),
+                busy: true,
+                ..Trial::default()
+            });
+        });
+        let engine = Arc::downgrade(self);
+        let task = tokio::spawn(async move {
+            let trouble = trial::run(&engine, &tries).await.err();
+            if let Some(engine) = engine.upgrade() {
+                *held(&engine.trying) = None;
+                engine.look_now.notify_one();
+                engine.change(|status| {
+                    if let Some(trial) = &mut status.mining.trial {
+                        trial.busy = false;
+                        trial.trouble = trouble;
+                    }
+                });
+            }
+        });
+        held(&self.tasks).push(task);
         Ok(())
     }
 
@@ -898,8 +1012,10 @@ impl Engine {
             ),
             Err(State::Starting | State::Running(_)) => (NodeState::Starting, None, None),
         };
+        held(&self.catching_up).clear();
         self.change(|status| {
             status.node.state = state;
+            status.node.seconds_left = None;
             status.node.problem = problem;
             status.node.advice = words;
             status.node.peers = 0;
@@ -930,8 +1046,10 @@ impl Engine {
         } else {
             NodeState::Syncing
         };
+        let seconds_left = self.time_left(&node, state, info.best_block.height).await;
         self.change(|status| {
             status.node.state = state;
+            status.node.seconds_left = seconds_left;
             status.node.problem = None;
             status.node.advice = None;
             status.node.version = Some(info.version);
@@ -941,6 +1059,18 @@ impl Engine {
             status.node.enough_memory_to_mine = info.enough_memory_to_mine;
         });
         self.steer_miner(&node, state).await
+    }
+
+    /// While the node catches up, how long it still needs, once that can be
+    /// told.
+    async fn time_left(&self, node: &NodeClient, state: NodeState, height: u64) -> Option<u64> {
+        if state != NodeState::Syncing {
+            held(&self.catching_up).clear();
+            return None;
+        }
+        // A node of the person's own that is older may not have the call.
+        let newest = node.block_list(height, height).await.ok()?.pop()?;
+        held(&self.catching_up).note(Instant::now(), newest.timestamp, now())
     }
 
     /// Starts or stops the miner, so that it runs when it should.
@@ -963,11 +1093,24 @@ impl Engine {
                 Some(Pause::OnBattery)
             }
             NodeState::Synced if memory == Some(false) => Some(Pause::NotEnoughMemory),
+            // A search for the fastest setting is asked for by somebody at
+            // the computer, so it doesn't wait for them to leave.
+            NodeState::Synced
+                if settings.only_when_away
+                    && held(&self.trying).is_none()
+                    && (self.idle)().is_some_and(|idle| idle < AWAY_AFTER) =>
+            {
+                Some(Pause::NotAway)
+            }
             NodeState::Synced => None,
             _ => Some(Pause::NodeNotReady),
         };
         let address = address.unwrap_or_default();
-        let threads = u64::from(settings.miner_threads());
+        // A search for the fastest setting mines with its own number, even
+        // with mining switched off, and changes no setting.
+        let trying = *held(&self.trying);
+        let threads = trying.unwrap_or_else(|| u64::from(settings.miner_threads()));
+        let on = on || trying.is_some();
 
         let mut mining = node.mining().await?;
         let mut error = None;
@@ -976,6 +1119,8 @@ impl Engine {
             // person says so, since it would most likely end again.
             error = mining.error.take();
             self.change(|status| status.mining.on = false);
+            self.keep_mining(false);
+            self.tell(news::News::MiningStopped);
         } else if on && pause.is_none() {
             let right = mining.address.as_deref() == Some(&address) && mining.threads == threads;
             if !(mining.mining && right) {
@@ -984,6 +1129,7 @@ impl Engine {
                     Err(NodeError::Refused(reason)) => {
                         error = Some(reason);
                         self.change(|status| status.mining.on = false);
+                        self.keep_mining(false);
                         Mining::default()
                     }
                     Err(away) => return Err(away),
@@ -998,7 +1144,7 @@ impl Engine {
             let shown = &mut status.mining;
             let ours = mining.mining && mining.address.as_deref() == Some(&address);
             shown.running = ours;
-            shown.pause = if shown.on { pause } else { None };
+            shown.pause = if on { pause } else { None };
             shown.error = error.or(shown.error.take());
             shown.address = mining.address;
             shown.threads = if ours { mining.threads } else { threads };
@@ -1010,6 +1156,17 @@ impl Engine {
                 shown.blocks_found = mining.blocks_found;
             }
         });
+        let (found, height) = {
+            let status = self.status.borrow();
+            (
+                status.mining.running.then_some(status.mining.blocks_found),
+                status.node.height,
+            )
+        };
+        let found = held(&self.news).found(found, height);
+        if let Some(news) = found {
+            self.tell(news);
+        }
         Ok(())
     }
 
@@ -1086,6 +1243,16 @@ impl Engine {
             }
         }
         let part = (weight * 1_000_000).checked_div(total).unwrap_or(0);
+        let over_half = window
+            .miners
+            .iter()
+            .find(|miner| miner.weight.parse::<u128>().unwrap_or(0) * 2 > total)
+            .map(|miner| {
+                holdings
+                    .iter()
+                    .any(|held| held.own.address == miner.address)
+            });
+        self.look_for_news(&balance, over_half)?;
         let now = now();
         let paid_today = self.records().paid_since(now - now % DAY)?;
         self.change(|status| {
@@ -1094,6 +1261,41 @@ impl Engine {
             status.mining.next_block_payout = next;
             status.mining.paid_today = paid_today;
         });
+        Ok(())
+    }
+
+    /// Tells what is new since the last read: straw that came, batches that
+    /// unlocked, one miner over half. Only once the wallet has read the chain
+    /// to the node's end, so that catching up tells nothing old.
+    fn look_for_news(&self, balance: &Balance, over_half: Option<bool>) -> Result<(), Trouble> {
+        let (caught_up, read_to) = {
+            let status = self.status.borrow();
+            let read_to = status.node.read_to.unwrap_or(0);
+            (
+                status.node.state == NodeState::Synced && read_to >= status.node.height,
+                read_to,
+            )
+        };
+        let received = caught_up
+            .then(|| self.records().received_total())
+            .transpose()?;
+        let locked = caught_up.then(|| {
+            balance
+                .unlocks
+                .iter()
+                .map(|unlock| (unlock.unlocks_at_height, unlock.amount))
+                .collect()
+        });
+        let mut found = Vec::new();
+        {
+            let mut watch = held(&self.news);
+            found.extend(watch.received(received));
+            found.extend(watch.locked(locked, read_to));
+            found.extend(watch.majority(over_half, now()));
+        }
+        for news in found {
+            self.tell(news);
+        }
         Ok(())
     }
 

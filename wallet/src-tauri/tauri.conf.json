@@ -16,6 +16,7 @@
         "height": 900,
         "minWidth": 480,
         "minHeight": 480,
+        "visible": false,
         "backgroundColor": "#161c1a"
       }
     ],

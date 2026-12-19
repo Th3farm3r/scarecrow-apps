@@ -1,0 +1,16 @@
+[package]
+name = "scarecrow-away"
+description = "How long nobody has used the computer, for the Scarecrow wallet's \"only when I'm away\""
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Not the workspace's lints: one module calls Windows, which needs `unsafe`,
+# and `forbid` could not be lifted there. Every other crate keeps `forbid`.
+[lints.rust]
+unsafe_code = "deny"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_System_SystemInformation", "Win32_UI_Input_KeyboardAndMouse"] }

@@ -4,7 +4,7 @@ Mining is a switch on your node. There is no separate miner to download and no p
 
 ## In the wallet
 
-The switch is on Home and on the Mining screen, and the wallet mines to its own address. Mining shows your hashrate, your part of the payout window, what the next block pays you and what you were paid today. Its settings are the number of threads and a pause while the computer runs on battery. Every payout is locked for 7 days, and Home shows when each day's payouts unlock.
+The switch is on Home and on the Mining screen, and the wallet mines to its own address. Mining shows your hashrate, your part of the payout window, what the next block pays you and what you were paid today. Its settings are the number of threads and a pause while the computer runs on battery. "Find the fastest setting" mines a minute or so with each of a few numbers of threads and shows what each one hashed; it changes nothing until you choose. More threads aren't always faster: they share the processor's cache. On Windows there is also "Only when I'm away": the wallet mines after 5 minutes without mouse or keys, and stops as soon as you come back. Linux doesn't tell a program that plainly, so the switch isn't there. Every payout is locked for 7 days, and Home shows when each day's payouts unlock.
 
 ## In a terminal
 

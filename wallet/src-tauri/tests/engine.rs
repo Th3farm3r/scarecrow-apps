@@ -5,7 +5,7 @@ mod common;
 
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
@@ -15,7 +15,7 @@ use common::{
 };
 use local_network::{Folder, Net, PEOPLE, copy_files, wait_until};
 use sc_primitives::constants::{BLOCK_TIME_TARGET_SECS, GENESIS_TIMESTAMP};
-use scarecrow_wallet::engine::{Engine, TroubleKind};
+use scarecrow_wallet::engine::{Engine, Setup, TroubleKind};
 use scarecrow_wallet::node::NodeClient;
 use scarecrow_wallet::records::{Entry, Kind, Records};
 use scarecrow_wallet::settings::{OwnNode, Settings};
@@ -392,6 +392,7 @@ async fn a_miner_that_waits_for_the_network_says_why() {
             "catching_up:15".into(),
         ],
         on_battery: || false,
+        idle: || None,
         backups: folder.0.join("backups"),
     })
     .unwrap();
@@ -439,6 +440,7 @@ async fn mining_switched_on_before_the_start_waits_for_it() {
             "90".into(),
         ],
         on_battery: || false,
+        idle: || None,
         backups: folder.0.join("backups"),
     })
     .unwrap();
@@ -625,6 +627,69 @@ async fn a_transfer_outlives_the_node_and_a_reorganization() {
 }
 
 static BATTERY: AtomicBool = AtomicBool::new(false);
+
+/// Seconds since the last key or mouse, for the test of "only when I'm away".
+static IDLE: AtomicU64 = AtomicU64::new(0);
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_when_away_it_mines_after_five_minutes_alone_and_mining_goes_on_after_a_start() {
+    let net = Net::prepared("away");
+    let folder = Folder::new("away-wallet");
+    let setup = || Setup {
+        folder: folder.0.clone(),
+        program: common::stand_in(),
+        node_options: vec!["--seed".into(), net.listen_address(0)],
+        on_battery: || false,
+        idle: || Some(Duration::from_secs(IDLE.load(Ordering::SeqCst))),
+        backups: folder.0.join("backups"),
+    };
+    let engine = Engine::start(setup()).unwrap();
+    create(&engine, "pass").await;
+    engine
+        .change_settings(Settings {
+            only_when_away: true,
+            ..engine.settings()
+        })
+        .unwrap();
+    engine.set_mining(true).unwrap();
+    net_moves_on(&net, 24 * 3600);
+    // Somebody is at the computer.
+    IDLE.store(10, Ordering::SeqCst);
+    let status = wait(&engine, "it waits for them to leave", |status| {
+        status.mining.pause == Some(Pause::NotAway)
+    })
+    .await;
+    assert_eq!(status.node.state, NodeState::Synced);
+    assert!(!status.mining.running);
+    // Five minutes without key or mouse.
+    IDLE.store(300, Ordering::SeqCst);
+    wait(&engine, "it mines while they are away", |status| {
+        status.mining.running
+    })
+    .await;
+    // They come back.
+    IDLE.store(1, Ordering::SeqCst);
+    wait(&engine, "it stops when they are back", |status| {
+        !status.mining.running && status.mining.pause == Some(Pause::NotAway)
+    })
+    .await;
+    // Started again, the wallet mines as it was left: switched on.
+    engine.end().await;
+    drop(engine);
+    let engine = Engine::start(setup()).unwrap();
+    let status = wait(&engine, "mining is on again", |status| status.mining.on).await;
+    assert_eq!(status.wallet, WalletState::Locked);
+    engine.set_mining(false).unwrap();
+    engine.end().await;
+    drop(engine);
+    let engine = Engine::start(setup()).unwrap();
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert!(
+        !engine.status().borrow().mining.on,
+        "switched off, it stays off"
+    );
+    engine.end().await;
+}
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_miner_runs_only_when_it_should() {

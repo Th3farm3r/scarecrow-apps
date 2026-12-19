@@ -450,6 +450,15 @@ impl Records {
         )?)
     }
 
+    /// All the straw received by transfer, for telling when more comes.
+    pub fn received_total(&self) -> Result<u64, RecordsError> {
+        Ok(self.connection.query_row(
+            "SELECT COALESCE(SUM(amount), 0) FROM activity WHERE kind = 'received'",
+            [],
+            |row| row.get(0),
+        )?)
+    }
+
     /// Whether a transfer from this wallet went to `address` before.
     pub fn has_sent_to(&self, address: &str) -> Result<bool, RecordsError> {
         Ok(self.connection.query_row(

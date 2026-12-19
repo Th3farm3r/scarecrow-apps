@@ -140,9 +140,8 @@ fn run() -> Result<(), String> {
                 eprintln!("the node did not take what the miner found");
                 break;
             }
-            stats
-                .hashes
-                .fetch_add(threads as u64 * 100, Ordering::Relaxed);
+            // As a real miner counts them, so that the hashrate is not zero.
+            stats.add_hashes(threads as u64 * 100);
             let kind = if is_block {
                 &stats.blocks
             } else {

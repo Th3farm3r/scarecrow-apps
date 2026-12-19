@@ -46,7 +46,11 @@ test("the interface may call the wallet's own commands and hear of changes, no m
 
 test("no plugin reaches files, programs or the network", () => {
   // The bundled node is started by the native side, not through a plugin that
-  // the interface could use.
+  // the interface could use. The one plugin shows notifications on Windows,
+  // called by the native side only: the window has no permission for it.
   const manifest = readFileSync(new URL("Cargo.toml", native), "utf8");
-  assert.doesNotMatch(manifest, /tauri-plugin/);
+  const plugins = [...manifest.matchAll(/^(tauri-plugin[\w-]*)\s*=/gm)].map(
+    ([, name]) => name,
+  );
+  assert.deepEqual(plugins, ["tauri-plugin-notification"]);
 });

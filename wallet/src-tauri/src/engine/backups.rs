@@ -266,6 +266,8 @@ impl Engine {
         settings.auto_lock_minutes = from.auto_lock_minutes;
         settings.on_close = from.on_close;
         settings.pause_on_battery = from.pause_on_battery;
+        settings.tell = from.tell;
+        settings.only_when_away = from.only_when_away;
         settings.hide_amounts = from.hide_amounts;
         settings.back_up_after_changes = from.back_up_after_changes;
         settings.hold_backups = false;

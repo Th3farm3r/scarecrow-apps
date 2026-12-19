@@ -331,7 +331,8 @@ export function FieldScreen() {
         wave: since < 2.4 && !calm.matches ? since : null,
         sparks: calm.matches ? [] : sparks,
         picked: pickedNow.current,
-        over: overOf(target),
+        // Red goes with the plot as drawn, so that it agrees with its sign.
+        over: plots.find(({ from, to }) => to - from > 0.5)?.miner ?? null,
         still: calm.matches,
         held: 0,
         bird,

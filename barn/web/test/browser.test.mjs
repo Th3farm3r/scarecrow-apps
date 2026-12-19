@@ -118,6 +118,8 @@ test("a short ID shows whole, inside the window, and is copied whole", async () 
     await id.scrollIntoViewIfNeeded();
     await id.hover();
     const whole = id.locator(".id-full");
+    // It shows on hover; until it is drawn it has no box.
+    await whole.waitFor({ state: "visible" });
     const box = await whole.boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= 700, JSON.stringify(box));
     assert.ok(box.y >= 0 && box.y + box.height <= 700, JSON.stringify(box));

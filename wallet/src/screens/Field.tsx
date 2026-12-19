@@ -4,10 +4,19 @@ import { ShortId } from "@scarecrow/ui";
 import { hashrate, span } from "@scarecrow/ui/words";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chain, type Parts, SHARE_SECONDS, STEP, WINDOW } from "../field-chain";
-import { cssOf, draw, find, type Plot, type Scene, type Spark } from "../field-draw";
+import {
+  cssOf,
+  draw,
+  find,
+  onHead,
+  type Plot,
+  type Scene,
+  type Spark,
+} from "../field-draw";
 import { Ask } from "../help";
 import { type Bale, native, wordsOf } from "../native";
 import { Title } from "../parts";
+import { showSky, skyIsUp } from "../sky";
 import { brief, count, many } from "../words";
 
 const RANGES: [string, number][] = [
@@ -41,6 +50,8 @@ const OWN = 0.05;
 const FEWEST = 2;
 /** A still field is drawn when something changed, at most once a second. */
 const STILL_MS = 1000;
+/** How long the scarecrow's head is held. */
+const HOLD_MS = 2000;
 /** The longest the page sleeps before it looks whether anything changed. */
 const LOOK_MS = 100;
 /** How often the far half is drawn again when nothing else asks for it. */
@@ -98,6 +109,8 @@ export function FieldScreen() {
   const speed = useRef(0);
   const scene = useRef<Scene>(undefined);
   const pickedNow = useRef<Picked>(null);
+  /** When the scarecrow's head began to be held, if it is held now. */
+  const holding = useRef<number | null>(null);
   const newSparks = useRef<number[]>([]);
   const [shown, setShown] = useState(0);
   const [top, setTop] = useState(0);
@@ -223,6 +236,11 @@ export function FieldScreen() {
       frame = 0;
       // Nothing is drawn while the window is hidden; it starts again when it shows.
       if (document.hidden) return;
+      // Nor while the sky covers it.
+      if (skyIsUp()) {
+        later(LOOK_MS);
+        return;
+      }
       const end = chain.tipShare;
       if (end === 0) {
         later(LOOK_MS);
@@ -234,8 +252,22 @@ export function FieldScreen() {
         (!liveNow.current && goal.current === null && Math.abs(end - at.current) > 0.5);
       const rolling =
         Math.abs((chain.blockAt(Math.floor(at.current))?.height ?? 0) - roll) > 0.004;
+      const held =
+        holding.current === null ? 0 : Math.min(1, (ms - holding.current) / HOLD_MS);
+      if (held >= 1) {
+        holding.current = null;
+        showSky(() => {});
+      }
       const busy = moving || rolling || sparks.length > 0 || (bird > 0 && bird < 1);
-      const wait = soft ? STILL_MS : busy ? Math.max(BUSY_MS, spacing / 2) : spacing;
+      // A head being held is answered at once, even where the field stands still.
+      const wait =
+        held > 0
+          ? BUSY_MS
+          : soft
+            ? STILL_MS
+            : busy
+              ? Math.max(BUSY_MS, spacing / 2)
+              : spacing;
       if (ms - last < wait) {
         if (wait <= BUSY_MS) frame = requestAnimationFrame(step);
         else later(wait - (ms - last));
@@ -334,13 +366,22 @@ export function FieldScreen() {
         // Red goes with the plot as drawn, so that it agrees with its sign.
         over: plots.find(({ from, to }) => to - from > 0.5)?.miner ?? null,
         still: calm.matches,
-        held: 0,
+        held: held >= 1 ? 0 : held,
         bird,
       };
       scene.current = picture;
       // With reduced motion, a picture that would be the same is not drawn again.
       if (calm.matches) {
-        const key = JSON.stringify([whole, height, plots, picture.picked, W, H, bird]);
+        const key = JSON.stringify([
+          whole,
+          height,
+          plots,
+          picture.picked,
+          W,
+          H,
+          bird,
+          held,
+        ]);
         if (key === stillDrawn) return;
         stillDrawn = key;
       }
@@ -456,6 +497,13 @@ export function FieldScreen() {
           onPointerDown={(event) => {
             if (event.button !== 0 || !scene.current) return;
             const edge = event.currentTarget.getBoundingClientRect();
+            const x = event.clientX - edge.left;
+            const y = event.clientY - edge.top;
+            if (onHead(x, y, edge.width, edge.height) && !skyIsUp()) {
+              event.currentTarget.setPointerCapture(event.pointerId);
+              holding.current = performance.now();
+              return;
+            }
             setPicked(
               find(
                 event.clientX - edge.left,
@@ -465,6 +513,15 @@ export function FieldScreen() {
                 scene.current,
               ),
             );
+          }}
+          onPointerUp={() => {
+            holding.current = null;
+          }}
+          onPointerCancel={() => {
+            holding.current = null;
+          }}
+          onLostPointerCapture={() => {
+            holding.current = null;
           }}
           onContextMenu={(event) => event.preventDefault()}
         />

@@ -208,6 +208,30 @@ export class Wallet {
     });
   }
 
+  /** Holds the mouse button down at a point of the window, for `ms`. */
+  async hold(x, y, ms) {
+    await this.request("POST", "/actions", {
+      actions: [
+        {
+          type: "pointer",
+          id: "mouse",
+          parameters: { pointerType: "mouse" },
+          actions: [
+            {
+              type: "pointerMove",
+              origin: "viewport",
+              x: Math.round(x),
+              y: Math.round(y),
+            },
+            { type: "pointerDown", button: 0 },
+            { type: "pause", duration: ms },
+            { type: "pointerUp", button: 0 },
+          ],
+        },
+      ],
+    });
+  }
+
   async type(text) {
     const actions = [...text].flatMap((value) => [
       { type: "keyDown", value },

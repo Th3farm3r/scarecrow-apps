@@ -358,6 +358,26 @@ test("field: the plots, playing back, and live again", async () => {
     "the bales are there",
   );
   await first.shoot("field");
+  // The scarecrow's head, held for two seconds, shows the home page's sky;
+  // held for less, nothing. Escape ends it, and the field is still there.
+  const [x, y] = await first.run(`
+    const edge = document.querySelector(".field-view canvas").getBoundingClientRect();
+    const high = edge.height * 0.37;
+    const foot = edge.height * (0.37 + 0.035 + (0.795 - 0.37 - 0.023) * (24 / 39) ** 1.75);
+    const top = foot - high * 0.94;
+    return [edge.left + edge.width * 0.775 - high * 0.003, edge.top + top + high * 0.19];
+  `);
+  const sky = () => first.run(`return document.querySelector(".sky") !== null`);
+  await first.hold(x, y, 600);
+  await new Promise((done) => setTimeout(done, 500));
+  assert.equal(await sky(), false, "a short hold shows nothing");
+  await first.hold(x, y, 2400);
+  await waitFor(sky, "the sky comes");
+  await first.sees("What comes after the brain?");
+  await first.shoot("field-sky");
+  await first.press("Escape");
+  await waitFor(async () => !(await sky()), "Escape ends the sky");
+  await first.sees("The field");
   await first.choose("Play fast");
   await first.sees(/ago/);
   await first.choose("Pause");

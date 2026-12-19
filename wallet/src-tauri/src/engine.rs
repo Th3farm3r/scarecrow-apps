@@ -28,8 +28,10 @@ use crate::vault::{NewPhrase, RESTORED_ADDRESSES, Vault, VaultError};
 
 mod backups;
 mod console;
+mod field;
 mod network;
 pub use backups::{BackupView, FileView, PAPER_AGAIN, PaperAnswer, folder_of};
+pub use field::{BaleView, FieldTip, WindowView};
 pub use network::{BanView, PeerView, TrafficView};
 
 /// How often the node is asked how it is.
@@ -186,6 +188,8 @@ pub struct Engine {
     rates: Mutex<Rates>,
     /// The line's last hour, for the Traffic tab.
     line: Mutex<network::Line>,
+    /// The windows of the field that can no longer change.
+    windows: Mutex<field::Windows>,
     status: watch::Sender<Status>,
     review: Mutex<Option<Review>>,
     used_at: Mutex<SystemTime>,
@@ -303,6 +307,7 @@ impl Engine {
             program: setup.program,
             rates: Mutex::default(),
             line: Mutex::default(),
+            windows: Mutex::default(),
             status: watch::Sender::default(),
             review: Mutex::default(),
             used_at: Mutex::new(SystemTime::now()),

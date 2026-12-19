@@ -344,6 +344,35 @@ test("node: what it does, and a restart", async () => {
   await waitFor(async () => (await limit()) === "0", "the limit is gone");
 });
 
+test("field: the plots, playing back, and live again", async () => {
+  await first.open("Field");
+  await first.sees("Live");
+  await first.sees(/[1-9] miners?/);
+  const label = () =>
+    first.run(
+      `return document.querySelector(".field-view canvas").getAttribute("aria-label")`,
+    );
+  await waitFor(async () => /Yours is [1-9]/.test(await label()), "your plot is there");
+  await waitFor(
+    async () => /The newest block is [1-9]/.test(await label()),
+    "the bales are there",
+  );
+  await first.shoot("field");
+  await first.choose("Play fast");
+  await first.sees(/ago/);
+  await first.choose("Pause");
+  await first.shoot("field-past");
+  await first.choose("Live");
+  await first.sees("Live");
+  await first.choose("Fill the window");
+  await first.sees("Back to the wallet");
+  await first.press("Escape");
+  await waitFor(
+    async () => !(await first.text()).includes("Back to the wallet"),
+    "Escape ends it",
+  );
+});
+
 test("settings: theme, passphrase and phrase", async () => {
   await first.open("Settings");
   await first.shoot("settings");

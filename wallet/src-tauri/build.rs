@@ -22,6 +22,9 @@ const COMMANDS: &[&str] = &[
     "copy_key_file",
     "create_wallet",
     "disconnect_peer",
+    "field_blocks",
+    "field_tip",
+    "field_windows",
     "forget_contact",
     "hash_rates",
     "in_use",
@@ -50,6 +53,7 @@ const COMMANDS: &[&str] = &[
     "status",
     "traffic",
     "unlock",
+    "web_seconds",
 ];
 
 fn main() {

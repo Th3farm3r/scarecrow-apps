@@ -77,6 +77,9 @@ pub struct Tip {
 pub struct Info {
     pub version: String,
     pub best_block: Tip,
+    /// Missing from a node of the person's own that is older.
+    #[serde(default)]
+    pub best_share: Option<Tip>,
     pub peers: u64,
     pub syncing: bool,
     pub clock_warning: bool,
@@ -358,6 +361,47 @@ impl NodeClient {
     pub async fn set_upload_limit(&self, limit: u64) -> Result<Option<u64>, NodeError> {
         self.call("set_upload_limit", rpc_params![limit]).await
     }
+
+    /// The payout window as it was when it ended at this share height.
+    pub async fn window_at(&self, share_height: u64) -> Result<WindowAt, NodeError> {
+        self.call("get_window_at", rpc_params![share_height]).await
+    }
+
+    /// The blocks from `from` to `to`, at most 1,000.
+    pub async fn block_list(&self, from: u64, to: u64) -> Result<Vec<BlockLine>, NodeError> {
+        self.call("get_block_list", rpc_params![from, to]).await
+    }
+}
+
+/// One miner's weight in a window, from `get_window_at`.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct WindowPart {
+    pub address: String,
+    /// A decimal string.
+    pub weight: String,
+}
+
+/// The answer to `get_window_at`.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct WindowAt {
+    pub ends_at: Tip,
+    /// Unix seconds.
+    pub timestamp: u64,
+    /// A decimal string.
+    pub total_weight: String,
+    pub miners: Vec<WindowPart>,
+}
+
+/// One block of `get_block_list`.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct BlockLine {
+    pub height: u64,
+    pub id: String,
+    /// Unix seconds.
+    pub timestamp: u64,
+    pub share_height: u64,
+    pub finder: String,
+    pub transfers: u64,
 }
 
 /// A connected peer, from `get_peers`.

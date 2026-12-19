@@ -5,6 +5,7 @@ import { native, onClosing } from "./native";
 import { Dialog, Mark } from "./parts";
 import { About } from "./screens/About";
 import { Activity } from "./screens/Activity";
+import { FieldScreen } from "./screens/Field";
 import { FirstRun } from "./screens/FirstRun";
 import { Home } from "./screens/Home";
 import { MiningScreen } from "./screens/Mining";
@@ -23,6 +24,7 @@ const GROUPS: [string, ComponentType][][] = [
     ["Activity", Activity],
   ],
   [
+    ["Field", FieldScreen],
     ["Mining", MiningScreen],
     ["Node", NodeScreen],
   ],

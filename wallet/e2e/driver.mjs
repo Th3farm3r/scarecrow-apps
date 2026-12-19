@@ -102,6 +102,12 @@ export class Wallet {
       // The key to a display that asks for one, as that of xvfb-run does.
       XAUTHORITY: process.env.XAUTHORITY ?? "",
       LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH ?? "",
+      // How WebKit and Mesa draw, for measuring the cost of drawing.
+      ...Object.fromEntries(
+        Object.entries(process.env).filter(([name]) =>
+          /^(WEBKIT_|LIBGL_|LP_)/.test(name),
+        ),
+      ),
       LANG: "C.UTF-8",
       TZ: "UTC",
       HOME: this.home,
@@ -311,6 +317,15 @@ export class Wallet {
     this.#window("close");
   }
 
+  /** Minimises the window, or brings it back. */
+  hideWindow() {
+    this.#window("hide");
+  }
+
+  showWindow() {
+    this.#window("show");
+  }
+
   /** Gives this window the keyboard, when there is more than one. */
   async front() {
     this.#window("front");
@@ -321,6 +336,7 @@ export class Wallet {
   async shoot(name) {
     if (!process.env.SHOTS) return;
     const picture = await this.request("GET", "/screenshot").catch(() => "");
+    mkdirSync(process.env.SHOTS, { recursive: true });
     writeFileSync(
       join(process.env.SHOTS, `${this.name}-${name}.png`),
       Buffer.from(picture, "base64"),

@@ -18,4 +18,5 @@ pub mod settings;
 pub mod sidecar;
 pub mod status;
 pub mod vault;
+pub mod webcost;
 pub mod window;

@@ -747,3 +747,44 @@ The designer's ruling (the wallet before the start, step 4 of 6). Defaults:
 - **Refusing a seed** asks once more: "This is one of the seeds. Without
   them, this node may not find others." It can still be done (designer,
   to-agent/0060).
+
+### Q78. The wallet's field (2026-12-18)
+
+The designer's ruling (the wallet before the start, step 5 of 6). Defaults:
+
+- **What it shows** comes from the node only: the share window at a share
+  height (`get_window_at`) and the blocks of a stretch (`get_block_list`),
+  both new on the node's `wallet-grows` branch, through three native
+  commands. A window 60 shares or more below
+  the tip no longer changes and is kept by the wallet, at most 50,000 of
+  them. Playing back asks for a window every 30 shares, and the field slides
+  between them. Nothing made up reaches the wallet: the prototype's data
+  files stayed behind.
+- **Plots** are the miners of the window, largest first, at the size of
+  their part. You are always the first colour; the others keep the colour
+  they got when first seen, up to 13. A plot over half the window turns red.
+  A bale is a block; a block that paid you has your colour tied round it.
+- **The cost** is held by what it measures. On Linux the wallet reads the
+  processor time of WebKit's processes from `/proc` every 3 seconds and
+  spaces quiet pictures so that they take at most 9% of one core. Where a
+  picture costs so much that fewer than two a second would fit, the field
+  stands still and is drawn again only when something changes, at most once
+  a second, as with reduced motion. Where the time can't be read
+  (Windows, macOS), the field's own drawing is held to 5% of one core, for
+  showing a picture costs about as much again. Between pictures the page
+  sleeps. Nothing is drawn while the window is hidden or minimised.
+- **To make pictures cheap,** each row of crop in the near half is painted
+  once per window size and kept, and the wind only moves it. The bales are
+  kept as one picture until a block rolls in. The far half is drawn every two
+  seconds, as before.
+- **Measured on a server with no graphics card** (WebKitGTK 2.52), one
+  minute each, as the share of one core above the Home screen. With OpenGL
+  in software, as the window really runs there, a picture costs about 200 ms
+  to draw and show, and the field stands still: 1.3% at 1280×900 and 1.2%
+  filling 1920×1080. With compositing off, the worst case for the processor,
+  a picture costs about 27 ms: the field moves at 3.4 pictures a second for
+  9.0% at 1280×900, and stands still filling 1920×1080, for 1.8%. Hidden:
+  under 0.5%. `e2e/field-cost.test.mjs` measures it by hand. The Farmer's
+  laptop is checked in Task Manager, adding up the WebView2 processes.
+- **Finding a past block** is guessed between the nearest blocks read on
+  either side, at their pace, and the stretch around the guess is read.

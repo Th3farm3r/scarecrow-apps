@@ -193,6 +193,26 @@ export type TrafficBytes = {
   transfers: Both;
   catch_up: Both;
 };
+/** A payout window: each miner's part of it, from 0 to 1. */
+export type FieldWindow = {
+  height: number;
+  /** Unix seconds: the time of the share it ends at. */
+  time: number;
+  /** The expected hashes behind its shares. */
+  work: number;
+  parts: { address: string; part: number; yours: boolean }[];
+};
+/** A block, as the field shows it. */
+export type Bale = {
+  height: number;
+  time: number;
+  share_height: number;
+  finder: string;
+  yours: boolean;
+  transfers: number;
+  /** Wisps, if it paid this wallet. */
+  paid_you: number | null;
+};
 export type Traffic = {
   now: Both;
   /** The last hour, a point every 10 seconds, in bytes a second. */
@@ -266,6 +286,12 @@ export const native = {
   liftBan: (target: string) => invoke<void>("lift_ban", { target }),
   traffic: () => invoke<Traffic>("traffic", { offset: utcOffset() }),
   setUploadLimit: (limit: number | null) => invoke<void>("set_upload_limit", { limit }),
+  /** Seconds of processor time the window's web content has used, where known. */
+  webSeconds: () => invoke<{ seconds: number; processes: number } | null>("web_seconds"),
+  fieldTip: () => invoke<{ share_height: number; block_height: number }>("field_tip"),
+  fieldWindows: (heights: number[]) =>
+    invoke<FieldWindow[]>("field_windows", { heights }),
+  fieldBlocks: (from: number, to: number) => invoke<Bale[]>("field_blocks", { from, to }),
   contacts: () => invoke<Contact[]>("contacts"),
   keepContact: (contact: Contact) => invoke<void>("keep_contact", { contact }),
   forgetContact: (address: string) => invoke<void>("forget_contact", { address }),

@@ -78,6 +78,9 @@ fn main() {
             commands::copy_key_file,
             commands::create_wallet,
             commands::disconnect_peer,
+            commands::field_blocks,
+            commands::field_tip,
+            commands::field_windows,
             commands::forget_contact,
             commands::hash_rates,
             commands::in_use,
@@ -106,6 +109,7 @@ fn main() {
             commands::status,
             commands::traffic,
             commands::unlock,
+            commands::web_seconds,
         ])
         .build(tauri::generate_context!());
     let app = match app {

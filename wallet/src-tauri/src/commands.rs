@@ -420,3 +420,33 @@ pub async fn traffic(app: App<'_>, offset: i64) -> Result<crate::engine::Traffic
 pub async fn set_upload_limit(app: App<'_>, limit: Option<u64>) -> Result<(), Trouble> {
     app.set_upload_limit(limit).await
 }
+
+// ---- The field ----
+
+#[tauri::command]
+pub async fn field_tip(app: App<'_>) -> Result<crate::engine::FieldTip, Trouble> {
+    app.field_tip().await
+}
+
+#[tauri::command]
+pub async fn field_windows(
+    app: App<'_>,
+    heights: Vec<u64>,
+) -> Result<Vec<crate::engine::WindowView>, Trouble> {
+    app.field_windows(heights).await
+}
+
+#[tauri::command]
+pub async fn field_blocks(
+    app: App<'_>,
+    from: u64,
+    to: u64,
+) -> Result<Vec<crate::engine::BaleView>, Trouble> {
+    app.field_blocks(from, to).await
+}
+
+/// The processor time the window's web content has used, where known.
+#[tauri::command]
+pub fn web_seconds() -> Option<crate::webcost::WebTime> {
+    crate::webcost::web_time()
+}

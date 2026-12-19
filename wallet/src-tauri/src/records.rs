@@ -429,6 +429,18 @@ impl Records {
     }
 
     /// What mining paid in the blocks stamped `time` or later.
+    /// What each block from `from` to `to` paid this wallet, by height.
+    pub fn paid_in(&self, from: u64, to: u64) -> Result<HashMap<u64, u64>, RecordsError> {
+        let mut statement = self.connection.prepare(
+            "SELECT height, SUM(amount) FROM activity
+             WHERE kind = 'payout' AND height BETWEEN ?1 AND ?2 GROUP BY height",
+        )?;
+        let paid = statement
+            .query_map([from, to], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        Ok(paid)
+    }
+
     pub fn paid_since(&self, time: u64) -> Result<u64, RecordsError> {
         Ok(self.connection.query_row(
             "SELECT COALESCE(SUM(amount), 0) FROM activity JOIN blocks USING (height)

@@ -6,6 +6,8 @@ Every block's reward is split among the miners of the last 2,160 shares, about s
 
 Mining shows your part of the payout window and what the next block pays you. Both grow for about six hours after you start, as your shares fill the window. Activity adds up each day's payouts into one line. In a terminal, `get_share_window` and `get_mining_status` give the same through the [RPC](/docs/rpc).
 
+The Field draws the payout window as farmland: a plot for each miner, as wide as its part, with yours in the first colour. A plot that grows past half of the window turns red, for a miner with more than half of the work could rewrite the chain. Each block rolls in as a bale, numbered, and a bale that paid you has your colour tied round it. Click a plot or a bale to see it, and open it in the Barn. Play and Play fast go back over the last six hours, the last day or everything, and Live comes back to now. On a computer without a graphics card the field may stand still and change with each share, so that it never takes more than a tenth of one processor core. Nothing is drawn while the window is hidden.
+
 ## Shares
 
 A share is a proof of work that is easier than a block. The whole network finds one about every 10 seconds, and the share difficulty adjusts to keep it there. Shares link into a chain of their own, the share chain, beside the blocks.

@@ -2,6 +2,8 @@
 
     window.py close <process id>    its cross is pressed
     window.py front <process id>    it gets the keyboard
+    window.py hide <process id>     it is minimised: unmapped, as a desktop does
+    window.py show <process id>     it comes back
 """
 
 import ctypes
@@ -71,6 +73,10 @@ if action == "close":
         (ctypes.c_long * 5)(atom(b"WM_DELETE_WINDOW"), 0),
     )
     x.XSendEvent(display, found[0], 0, ctypes.c_long(0), ctypes.byref(event))
+elif action == "hide":
+    x.XUnmapWindow(display, found[0])
+elif action == "show":
+    x.XMapWindow(display, found[0])
 else:
     x.XSetInputFocus(display, found[0], 2, ctypes.c_ulong(0))
 x.XSync(display, 0)

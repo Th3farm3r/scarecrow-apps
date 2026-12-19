@@ -136,8 +136,19 @@ mod system {
     /// No console window flashes up for `reg.exe`.
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+    /// `reg.exe` by its whole path, from the system folder, so that no other
+    /// program of that name in the current folder or the PATH is started.
+    fn reg_exe() -> std::path::PathBuf {
+        std::path::PathBuf::from(super::reg_file::system_folder(
+            std::env::var_os("SystemRoot")
+                .and_then(|root| root.into_string().ok())
+                .as_deref(),
+        ))
+        .join("reg.exe")
+    }
+
     fn reg(arguments: &[&str]) -> io::Result<Output> {
-        Command::new("reg.exe")
+        Command::new(reg_exe())
             .args(arguments)
             .creation_flags(CREATE_NO_WINDOW)
             .output()
@@ -231,6 +242,23 @@ mod reg_file {
             .to_string()
     }
 
+    /// Windows' system folder, from its own folder as `SystemRoot` gives it:
+    /// a whole path on a drive, or else the usual one.
+    pub fn system_folder(root: Option<&str>) -> String {
+        let whole = |root: &str| {
+            let bytes = root.as_bytes();
+            bytes.len() >= 3
+                && bytes[0].is_ascii_alphabetic()
+                && bytes[1] == b':'
+                && bytes[2] == b'\\'
+                && !root.contains(['"', '\n', '\r', ';', '%'])
+        };
+        match root.map(|root| root.trim_end_matches('\\')) {
+            Some(root) if whole(&format!("{root}\\")) => format!("{root}\\System32"),
+            _ => r"C:\Windows\System32".to_string(),
+        }
+    }
+
     /// A value's data: a string without its quotes and escapes, or the
     /// rest of the line for any other kind, such as `hex:03,00`.
     pub fn value(text: &str, name: &str) -> Option<String> {
@@ -268,7 +296,22 @@ mod system {
 
 #[cfg(test)]
 mod reg_tests {
-    use super::reg_file::{text, value};
+    use super::reg_file::{system_folder, text, value};
+
+    #[test]
+    fn reg_exe_is_taken_from_the_system_folder() {
+        assert_eq!(system_folder(Some(r"C:\Windows")), r"C:\Windows\System32");
+        assert_eq!(system_folder(Some(r"D:\WIN\")), r"D:\WIN\System32");
+        for odd in [
+            None,
+            Some(""),
+            Some("Windows"),
+            Some(r"\\host\share"),
+            Some(r"C:\a;b"),
+        ] {
+            assert_eq!(system_folder(odd), r"C:\Windows\System32", "{odd:?}");
+        }
+    }
 
     #[test]
     fn an_exported_value_is_read_with_its_letters() {

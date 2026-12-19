@@ -64,16 +64,41 @@ function Wait-Removed {
     }
 }
 
+# The start with the computer, as the wallet writes it, and the mark Task
+# Manager leaves when it is switched off there. Updates keep both; a
+# removal takes both away.
+$run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+$approved = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+if (-not (Test-Path $approved)) { New-Item -Path $approved | Out-Null }
+Set-ItemProperty -Path $run -Name "Scarecrow" -Value "`"$folder\scarecrow-wallet.exe`" --background"
+Set-ItemProperty -Path $approved -Name "Scarecrow" -Type Binary -Value ([byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+function Test-Start([string]$Path) {
+    $null -ne (Get-ItemProperty -Path $Path -Name "Scarecrow" -ErrorAction SilentlyContinue)
+}
+function Assert-Start([string]$After) {
+    if (-not ((Test-Start $run) -and (Test-Start $approved))) { throw "the start with the computer is gone after $After" }
+}
+
 Install-Again "/S"
 Assert-Keys "the installer ran over the program"
+Assert-Start "the installer ran over the program"
 Install-Again "/S", "/UPDATE"
 Assert-Keys "an update"
+Assert-Start "an update"
+# A newer installer that removes the old version first runs its uninstaller
+# in place, as here.
+Start-Process -FilePath "$folder\uninstall.exe" -ArgumentList "/S", "_?=$folder" -Wait
+Wait-Removed
+Assert-Keys "an update that removed the old version first"
+Assert-Start "an update that removed the old version first"
+Install-Again "/S"
 
 # Tauri's own uninstaller deletes the keys with this switch. Ours does not
 # know it.
 Start-Process -FilePath "$folder\uninstall.exe" -ArgumentList "/S", "/DELETEAPPDATA" -Wait
 Wait-Removed
 Assert-Keys "a removal"
+if ((Test-Start $run) -or (Test-Start $approved)) { throw "the start with the computer outlived the program" }
 
 # Once more with its pages, for a picture of the last one.
 Install-Again "/S"
@@ -89,4 +114,4 @@ $picture.Save("$Pictures\removed.png")
 Assert-Keys "a removal by hand"
 Remove-Item $keys
 Remove-NetFirewallRule -DisplayName "scarecrow-try"
-Write-Output "The wallet installs, starts with its node, ends, is updated and removed. Its keys stay."
+Write-Output "The wallet installs, starts with its node, ends, is updated and removed. Its keys stay, and its start with the computer goes with it."

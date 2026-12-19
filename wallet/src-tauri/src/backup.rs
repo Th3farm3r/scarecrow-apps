@@ -646,11 +646,11 @@ mod tests {
     fn folders_kept_in_a_cloud_are_known() {
         let none: Vec<PathBuf> = Vec::new();
         assert_eq!(
-            synced(Path::new(r"C:\Users\a\OneDrive\Documents\Scarecrow"), &none),
+            synced(Path::new(r"D:\OneDrive\Documents\Scarecrow"), &none),
             Some("OneDrive")
         );
         assert_eq!(
-            synced(Path::new(r"C:\Users\a\OneDrive - Farm Ltd\Keys"), &none),
+            synced(Path::new(r"D:\OneDrive - Farm Ltd\Keys"), &none),
             Some("OneDrive")
         );
         assert_eq!(

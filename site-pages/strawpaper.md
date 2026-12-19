@@ -87,7 +87,7 @@ Every node is also a mining pool with no operator. Miners find shares every 10 s
 
 **Proof of work.** Scarecrow uses RandomX, the CPU-oriented algorithm Monero has used since 2019, at the audited release v1.2.3. Its salt is changed to Scarecrow's own, so Monero pools and rented Monero hashrate cannot be pointed at it unchanged. Nodes check hashes in RandomX's light mode, which takes about 12 ms each. Miners use the faster mode, which needs about 2 GB of memory.
 
-**The share chain.** Each share points to the share before it, forming a chain that runs alongside the blocks. Every share builds on a block in its own line of shares, and every block's share descends from the previous block's share. So there is exactly one share chain, and no miner can keep a private one to collect whole block rewards.
+**The share chain.** Each share points to the share before it, forming a chain that runs alongside the blocks. Every share builds on a block in its own line of shares, and every block's share descends from the previous block's share. So there is exactly one share chain. A miner with less than half of the hashrate can't keep a private one going for long, because the heavier chain wins.
 
 **Payouts.** A block pays the miners of the last 2,160 shares on the share chain, about 6 hours of work, in proportion to each share's difficulty. A share that lost a race by a few seconds can be included later as an uncle and earns 80% of its weight. Consensus checks every payout to the last unit, so a block that pays anyone a single wisp too much or too little is rejected.
 
@@ -107,7 +107,7 @@ On the main network, the miners themselves will make blocks final. Nobody stakes
 - Mining rewards stay locked for 7 days. A miner who signs two conflicting checkpoints loses those locked rewards, which are burned.
 - If fewer than two thirds sign, the chain keeps running on proof of work alone and finalizes again when enough miners return.
 
-Taking over finality would need two thirds of the hashrate, held for a week. A short burst of rented hashrate could undo only the blocks since the last checkpoint, at most about an hour.
+Taking over finality needs two thirds of a week's recorded work. As designed today, a miner with just over half of the hashrate could get there in a few days by leaving out everyone else's shares. This must be solved before the main network starts. A short burst of rented hashrate could undo only the blocks since the last checkpoint, at most about an hour.
 
 Finality also lets a new node start from a recent checkpoint instead of checking every share since the first block, which matters once the chain is a year old.
 
@@ -191,7 +191,8 @@ These are the ways Scarecrow can fail or be abused that are known today. The AI 
 **Mining and consensus**
 
 - **Rented and stolen hashrate.** Any coin minable on ordinary CPUs will be mined on rented servers and on computers hijacked by botnets.
-- **No finality on the test network.** Until checkpoints exist, enough hashrate can rewrite any amount of history.
+- **No finality on the test network.** Until checkpoints exist, anyone with more than half of the hashrate can rewrite history, keep transactions out and take every reward. While the network is small, a few rented servers are enough for that.
+- **Selfish mining.** A large miner can hold back the blocks it finds and publish them at the right moment, so that others' work is lost. Published research puts the point where this pays at between a quarter and a third of the hashrate. Late shares that come back as uncles soften it here, but nothing prevents it yet.
 - **Concentrated early finality.** On the main network, finality is only as spread out as mining. With few miners, a handful of machines form the two-thirds majority.
 - **Block withholding.** A miner can be paid for shares whose blocks would never be valid.
 

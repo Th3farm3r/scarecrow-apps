@@ -1,8 +1,14 @@
 ; The installer script of Tauri 2.13.0 (tauri-bundler, MIT or Apache-2.0), with
-; one change: the uninstaller cannot delete the wallet's folder, and its last
-; page says where that is. Tauri's own offers to delete "application data",
-; which here means the keys. With a new Tauri, make the same change to its
-; script, in crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi.
+; two changes. With a new Tauri, make the same changes to its script, in
+; crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi.
+; 1. The uninstaller cannot delete the wallet's folder, and its last page says
+;    where that is. Tauri's own offers to delete "application data", which
+;    here means the keys.
+; 2. The uninstaller leaves the start with the computer to the wallet's hook,
+;    wallet/src-tauri/windows/hooks.nsh. Tauri's own lines removed the Run
+;    value whenever /UPDATE was missing, also when a newer installer removes
+;    the old version first, in place, so that every update by hand switched
+;    the start with the computer off.
 
 Target {{installer_target}}
 Unicode {{unicode}}
@@ -638,13 +644,8 @@ Section Uninstall
     DeleteRegKey HKCU "${UNINSTKEY}"
   !endif
 
-  ; Removes the Autostart entry for ${PRODUCTNAME} from the HKCU Run key if it exists.
-  ; This ensures the program does not launch automatically after uninstallation if it exists.
-  ; If it doesn't exist, it does nothing.
-  ; We do this when not updating (to preserve the registry value on updates)
-  ${If} $UpdateMode <> 1
-    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
-  ${EndIf}
+  ; Scarecrow: the Run value is removed by NSIS_HOOK_POSTUNINSTALL below, only
+  ; when the program is removed by hand, never at an update.
 
   ; Scarecrow: the wallet's folder, with the keys in it, is never deleted.
 

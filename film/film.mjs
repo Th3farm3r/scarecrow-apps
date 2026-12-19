@@ -252,7 +252,9 @@ export class Film {
   async #coverWords() {
     if (this.covers.length === 0) return [];
     const shown = await this.#panelsShown();
-    const font = execFileSync("fc-match", ["-f", "%{file}", "Liberation Sans"], { encoding: "utf8" });
+    const font = execFileSync("fc-match", ["-f", "%{file}", "Liberation Sans"], {
+      encoding: "utf8",
+    });
     return this.covers.flatMap(({ at: [left, top, width, height] }, index) => {
       const frames = shown.get(index);
       if (!frames) return [];
@@ -276,8 +278,21 @@ export class Film {
     const [width, height] = [WIDTH / 4, HEIGHT / 4];
     const decoder = spawn(
       "ffmpeg",
-      ["-loglevel", "error", "-i", this.raw, "-fps_mode", "passthrough",
-       "-vf", `scale=${width}:${height}:flags=neighbor`, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+      [
+        "-loglevel",
+        "error",
+        "-i",
+        this.raw,
+        "-fps_mode",
+        "passthrough",
+        "-vf",
+        `scale=${width}:${height}:flags=neighbor`,
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgb24",
+        "-",
+      ],
       { stdio: ["ignore", "pipe", "inherit"] },
     );
     // Points inside each panel, away from its edges.
@@ -306,7 +321,9 @@ export class Film {
           const hits = all.filter(([x, y]) => {
             const at = (y * width + x) * 3;
             return (
-              Math.abs(rest[at] - 0x3b) + Math.abs(rest[at + 1] - 0x40) + Math.abs(rest[at + 2] - 0x46) <
+              Math.abs(rest[at] - 0x3b) +
+                Math.abs(rest[at + 1] - 0x40) +
+                Math.abs(rest[at + 2] - 0x46) <
               12
             );
           }).length;

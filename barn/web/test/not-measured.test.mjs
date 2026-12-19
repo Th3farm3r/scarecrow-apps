@@ -13,7 +13,8 @@ after(async () => {
   await barn?.stop();
 });
 
-const PART = "Not measured yet. The payout window fills about 6 hours after the network starts.";
+const PART =
+  "Not measured yet. The payout window fills about 6 hours after the network starts.";
 
 test("before the window is full, nothing is measured, and the Barn says so", async () => {
   const warnings = await barn.json("/api/warnings");

@@ -54,7 +54,9 @@ try {
   const xFrom = film.shown;
   film.say("The blocks before it.");
   const spendable = () =>
-    wallet.run(`return /Spendable\\s+Test network\\s+0\\s/.test(document.body.innerText) === false;`);
+    wallet.run(
+      `return /Spendable\\s+Test network\\s+0\\s/.test(document.body.innerText) === false;`,
+    );
   for (let block = 0; block < 6 && !(await spendable()); block++) {
     await net.tell("blocks 1 1");
     await film.pause(2.5);

@@ -110,7 +110,10 @@ export class Chrome {
   /** Waits until the page fills a 1920 by 1080 screen at twice the scale:
    * the film's pointer aims by that. */
   async fills() {
-    await this.until("innerWidth === 960 && innerHeight === 540 && devicePixelRatio === 2", 10);
+    await this.until(
+      "innerWidth === 960 && innerHeight === 540 && devicePixelRatio === 2",
+      10,
+    );
   }
 
   /** Waits until the page's text matches `pattern`. */

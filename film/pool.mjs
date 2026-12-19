@@ -52,8 +52,12 @@ try {
     page.until(`(function () { ${topHeight} })() !== ${JSON.stringify(before)}`, 1800),
   );
   const wait =
-    waited < 90 ? `${Math.max(1, Math.round(waited))} seconds` : `${Math.round(waited / 60)} minutes`;
-  film.say(`A new block. It took about ${wait} here, and the wait is cut. One miner found it.`);
+    waited < 90
+      ? `${Math.max(1, Math.round(waited))} seconds`
+      : `${Math.round(waited / 60)} minutes`;
+  film.say(
+    `A new block. It took about ${wait} here, and the wait is cut. One miner found it.`,
+  );
   await film.pause(4);
   await film.pressFound(top);
   // Away at once, before the block's page opens under the pointer, and over
@@ -71,7 +75,9 @@ try {
   await film.end(`${out}/pool`);
   // For X: a new block, found by one miner, pays all three.
   await film.excerpt(`${out}/pool`, `${out}/pool-x`, xFrom, xTo);
-  step(`the cut for X: ${xFrom.toFixed(1)} to ${xTo.toFixed(1)} s, the wait ${Math.round(waited)} s`);
+  step(
+    `the cut for X: ${xFrom.toFixed(1)} to ${xTo.toFixed(1)} s, the wait ${Math.round(waited)} s`,
+  );
 } finally {
   await page.close();
 }

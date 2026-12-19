@@ -4,10 +4,10 @@ The test network hasn't started yet, and there is nothing to download yet. The s
 
 Download releases only from the project's GitHub pages, and check them before you run them.
 
-| Release                                             | Page                                                                   | Files                                                                                                                                             |
-| --------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Release                                              | Page                                                                   | Files                                                                                                                                             |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The Scarecrow wallet, with a window, for most people | [scarecrow-apps](https://github.com/Th3farm3r/scarecrow-apps/releases) | `scarecrow-wallet-<version>-linux-x86_64.AppImage`, `scarecrow-wallet_<version>_amd64.deb`, `scarecrow-wallet-<version>-windows-x86_64-setup.exe` |
-| The programs for the terminal                       | [scarecrow](https://github.com/Th3farm3r/scarecrow/releases)           | `scarecrow-<version>-linux-x86_64.tar.gz`, `scarecrow-<version>-windows-x86_64.zip`                                                               |
+| The programs for the terminal                        | [scarecrow](https://github.com/Th3farm3r/scarecrow/releases)           | `scarecrow-<version>-linux-x86_64.tar.gz`, `scarecrow-<version>-windows-x86_64.zip`                                                               |
 
 The wallet holds its own node and miner. The programs for the terminal are for servers and for people who work in a terminal. On Windows they run in PowerShell: a double click opens a window that only says so.
 

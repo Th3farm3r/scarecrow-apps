@@ -73,7 +73,8 @@ try {
     `const all = [...document.querySelectorAll("form input, form textarea, form button")];
      return all.every((one) => { const r = one.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });`,
   );
-  if (!still) throw new Error("a field is out of view, and the focus would scroll the page");
+  if (!still)
+    throw new Error("a field is out of view, and the focus would scroll the page");
   film.say("Type them in order, with spaces between them.");
   await film.pause(1);
   for (const word of words) {
@@ -106,7 +107,9 @@ try {
     film.say("The history returns, here a block's mining payout.");
   } else {
     await film.cut(() => wallet.sees("Mining payouts", 600));
-    film.say("The history returns, here a block's mining payout. The wait for it is cut.");
+    film.say(
+      "The history returns, here a block's mining payout. The wait for it is cut.",
+    );
   }
   await film.pause(6);
   await film.end(`${out}/restore`);

@@ -19,7 +19,8 @@ export async function make(wallet) {
   }
   await wallet.choose("Check");
   await wallet.sees("Choose a passphrase.");
-  for (const field of ["Passphrase", "The same again"]) await wallet.fill(field, PASSPHRASE);
+  for (const field of ["Passphrase", "The same again"])
+    await wallet.fill(field, PASSPHRASE);
   await wallet.press("Enter");
   await wallet.sees("Recent activity", 120);
   return words;

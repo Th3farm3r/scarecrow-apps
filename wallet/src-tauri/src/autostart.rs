@@ -138,17 +138,18 @@ mod system {
 
     /// `reg.exe` by its whole path, from the system folder, so that no other
     /// program of that name in the current folder or the PATH is started.
-    fn reg_exe() -> std::path::PathBuf {
-        std::path::PathBuf::from(super::reg_file::system_folder(
-            std::env::var_os("SystemRoot")
-                .and_then(|root| root.into_string().ok())
-                .as_deref(),
-        ))
-        .join("reg.exe")
+    /// Windows sets both for every program; nothing is guessed if neither
+    /// is a whole path.
+    fn reg_exe() -> io::Result<std::path::PathBuf> {
+        let root = |name| std::env::var_os(name).and_then(|root| root.into_string().ok());
+        super::reg_file::system_folder(root("SystemRoot").as_deref())
+            .or_else(|| super::reg_file::system_folder(root("windir").as_deref()))
+            .map(|folder| std::path::PathBuf::from(folder).join("reg.exe"))
+            .ok_or_else(|| io::Error::other("Windows does not say where its system folder is"))
     }
 
     fn reg(arguments: &[&str]) -> io::Result<Output> {
-        Command::new(reg_exe())
+        Command::new(reg_exe()?)
             .args(arguments)
             .creation_flags(CREATE_NO_WINDOW)
             .output()
@@ -242,9 +243,10 @@ mod reg_file {
             .to_string()
     }
 
-    /// Windows' system folder, from its own folder as `SystemRoot` gives it:
-    /// a whole path on a drive, or else the usual one.
-    pub fn system_folder(root: Option<&str>) -> String {
+    /// Windows' system folder, from its own folder as `SystemRoot` or
+    /// `windir` gives it, if that is a whole path on a drive. No path is
+    /// guessed: the release check refuses Windows paths in the program.
+    pub fn system_folder(root: Option<&str>) -> Option<String> {
         let whole = |root: &str| {
             let bytes = root.as_bytes();
             bytes.len() >= 3
@@ -253,10 +255,8 @@ mod reg_file {
                 && bytes[2] == b'\\'
                 && !root.contains(['"', '\n', '\r', ';', '%'])
         };
-        match root.map(|root| root.trim_end_matches('\\')) {
-            Some(root) if whole(&format!("{root}\\")) => format!("{root}\\System32"),
-            _ => r"C:\Windows\System32".to_string(),
-        }
+        let root = root?.trim_end_matches('\\');
+        whole(&format!("{root}\\")).then(|| format!("{root}\\System32"))
     }
 
     /// A value's data: a string without its quotes and escapes, or the
@@ -300,8 +300,14 @@ mod reg_tests {
 
     #[test]
     fn reg_exe_is_taken_from_the_system_folder() {
-        assert_eq!(system_folder(Some(r"C:\Windows")), r"C:\Windows\System32");
-        assert_eq!(system_folder(Some(r"D:\WIN\")), r"D:\WIN\System32");
+        assert_eq!(
+            system_folder(Some(r"C:\Windows")).as_deref(),
+            Some(r"C:\Windows\System32")
+        );
+        assert_eq!(
+            system_folder(Some(r"D:\WIN\")).as_deref(),
+            Some(r"D:\WIN\System32")
+        );
         for odd in [
             None,
             Some(""),
@@ -309,7 +315,7 @@ mod reg_tests {
             Some(r"\\host\share"),
             Some(r"C:\a;b"),
         ] {
-            assert_eq!(system_folder(odd), r"C:\Windows\System32", "{odd:?}");
+            assert_eq!(system_folder(odd), None, "{odd:?}");
         }
     }
 

@@ -909,8 +909,12 @@ From to-agent/0061.
   five dots and a line saying that the eye on Home shows them again. `account`
   with one of the wallet's own addresses says only that it is the wallet's
   own, since the node's answer would hold the balance.
-- **`reg.exe` by its whole path**, from the folder `SystemRoot` names, if that
-  is a whole path on a drive, or else `C:\Windows\System32`. Asking Windows
+- **`reg.exe` by its whole path**, in `System32` of the folder `SystemRoot`
+  names, or else `windir`, if it is a whole path on a drive. Windows sets both
+  for every program; if neither is usable, the switch says that Windows does
+  not say where its system folder is. No path is guessed, because the release
+  check refuses Windows paths in the program, rightly so for those of the
+  machine that built it. Asking Windows
   with `GetSystemDirectoryW` would be a second `unsafe` call; whatever can
   change the wallet's environment runs as the same user and could replace the
   wallet itself.

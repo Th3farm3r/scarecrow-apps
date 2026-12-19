@@ -2,7 +2,13 @@
 // somebody's first hour with it. Everything is done with the keyboard alone.
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { startNetwork, until } from "../../barn/web/test/barn.mjs";
@@ -360,6 +366,19 @@ test("node: what it does, and a restart", async () => {
   await first.sees("That looks like the words of a recovery phrase.");
   const shown = await first.text();
   assert.ok(!shown.includes(`${words[0]} ${words[1]}`), "the words are not repeated");
+  // Numbered, the same: not shown, and not kept for the arrow keys.
+  await first.tabTo("Command");
+  await first.type(words.map((word, at) => `${at + 1}. ${word}`).join(" "));
+  await first.press("Enter");
+  await first.sees("(a long line, not repeated here)");
+  assert.ok(
+    !(await first.text()).includes(`1. ${words[0]}`),
+    "numbered words are not shown",
+  );
+  await first.tabTo("Command");
+  await first.press("ArrowUp");
+  const back = await first.run("return document.activeElement.value");
+  assert.equal(back, "passphrase secret", "the line before the phrases comes back");
   await first.shoot("node-console");
 
   // Peers: one is refused, listed, and let back in, and the node finds its peers again.
@@ -555,6 +574,20 @@ test("settings: theme, passphrase and phrase", async () => {
   await first.choose("Bring them back");
   await first.sees("Brought back.");
   await first.shoot("settings-backup");
+
+  // The full copy goes only where it is sent, and a folder kept in a cloud
+  // is named before anything is saved there.
+  const cloud = join(place.folder, "Dropbox");
+  mkdirSync(cloud);
+  await first.choose("A full copy, with the keys");
+  await first.fill("Folder for the copy, by its whole path", cloud);
+  await first.choose("Save a full copy");
+  await first.sees("This folder is kept in Dropbox");
+  assert.deepEqual(readdirSync(cloud), [], "nothing saved yet");
+  await first.shoot("backup-full-copy-cloud");
+  await first.choose("Save it there anyway");
+  await first.sees(/Saved as \S+scarecrow-wallet-copy-/);
+  assert.equal(readdirSync(cloud).length, 1);
 });
 
 test("help: F1, a search, a page, and only known pages on the web", async () => {

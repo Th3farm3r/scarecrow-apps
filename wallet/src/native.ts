@@ -118,6 +118,11 @@ export type Tell = {
   majority: boolean;
 };
 
+/** What became of a full copy of the keys. */
+export type KeyCopy =
+  | { kind: "saved"; path: string }
+  | { kind: "in_cloud"; cloud: string };
+
 export type BackupView = {
   folder: string;
   /** After a restore from the words, with backups from before in the folder. */
@@ -337,7 +342,8 @@ export const native = {
   setBackupFolder: (folder: string) => invoke<void>("set_backup_folder", { folder }),
   peekBackup: (path: string) => invoke<BackupSummary>("peek_backup", { path }),
   restoreBackup: (path: string) => invoke<BackupSummary>("restore_backup", { path }),
-  copyKeyFile: () => invoke<string>("copy_key_file"),
+  copyKeyFile: (folder: string, anyway: boolean) =>
+    invoke<KeyCopy>("copy_key_file", { folder, anyway }),
   paperPlaces: () => invoke<number[]>("paper_places"),
   checkPaper: (words: string[]) =>
     invoke<{ right: boolean; places: number[] }>("check_paper", { words }),

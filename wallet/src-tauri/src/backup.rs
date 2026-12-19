@@ -346,6 +346,20 @@ fn write_new(
     time: u64,
     bytes: &[u8],
 ) -> Result<PathBuf, BackupError> {
+    write_new_with(folder, prefix, suffix, time, |file| {
+        file.write_all(bytes)?;
+        file.sync_all()
+    })
+}
+
+/// As [`write_new`], with `fill` writing the file.
+fn write_new_with(
+    folder: &Path,
+    prefix: &str,
+    suffix: &str,
+    time: u64,
+    fill: impl FnOnce(&mut fs::File) -> std::io::Result<()>,
+) -> Result<PathBuf, BackupError> {
     fs::create_dir_all(folder)?;
     let base = format!("{prefix}{}", stamp(time));
     for count in 1..100 {
@@ -361,8 +375,12 @@ fn write_new(
             .open(&path)
         {
             Ok(mut file) => {
-                file.write_all(bytes)?;
-                file.sync_all()?;
+                // A half-written file, as on a full disk, is not left behind.
+                if let Err(error) = fill(&mut file) {
+                    drop(file);
+                    let _ = fs::remove_file(&path);
+                    return Err(error.into());
+                }
                 return Ok(path);
             }
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -399,11 +417,14 @@ pub fn write(folder: &Path, contents: &Contents, key: &[u8; 32]) -> Result<PathB
         }
     }
     // Only this wallet's own files are counted and removed: another
-    // wallet's, under the same kind of name, stay as they are.
+    // wallet's, under the same kind of name, stay as they are. The file just
+    // written is never removed by its own run, even if a clock that was once
+    // ahead gave older files later names.
     let own = made(folder)
         .into_iter()
+        .filter(|made| Path::new(&made.path) != path)
         .filter(|made| read(Path::new(&made.path), key).is_ok());
-    for old in own.skip(KEPT) {
+    for old in own.skip(KEPT - 1) {
         let _ = fs::remove_file(&old.path);
     }
     Ok(path)
@@ -430,6 +451,33 @@ pub fn made(folder: &Path) -> Vec<Made> {
         .collect();
     found.sort_by_key(|made| std::cmp::Reverse((made.made, made.count)));
     found
+}
+
+/// Names in a path that show a folder kept in a cloud, and the cloud's name.
+const SYNCED: [(&str, &str); 7] = [
+    ("onedrive", "OneDrive"),
+    ("dropbox", "Dropbox"),
+    ("google drive", "Google Drive"),
+    ("googledrive", "Google Drive"),
+    ("my drive", "Google Drive"),
+    ("icloud", "iCloud"),
+    ("mobile documents", "iCloud"),
+];
+
+/// The cloud that keeps a copy of what is put in this folder, if one does:
+/// by the names in its path, or because it is in one of `clouds`, the folders
+/// the system reports for them (on Windows, OneDrive's).
+pub fn synced(folder: &Path, clouds: &[PathBuf]) -> Option<&'static str> {
+    for part in folder.components() {
+        let part = part.as_os_str().to_string_lossy().to_lowercase();
+        if let Some((_, name)) = SYNCED.iter().find(|(word, _)| part.contains(word)) {
+            return Some(name);
+        }
+    }
+    clouds
+        .iter()
+        .any(|cloud| !cloud.as_os_str().is_empty() && folder.starts_with(cloud))
+        .then_some("OneDrive")
 }
 
 /// A full copy of the key file, as it is. It is never removed.
@@ -563,6 +611,72 @@ mod tests {
             .unwrap();
         bytes.extend_from_slice(&sealed);
         assert!(matches!(open(&bytes, &key), Err(BackupError::Bad(_))));
+    }
+
+    #[test]
+    fn the_file_just_written_is_kept_when_older_ones_have_later_names() {
+        let folder = folder("clock");
+        let key = key(&[7; 32]);
+        // Five written while the clock was an hour ahead.
+        let ahead = 1_797_631_440 + 3600;
+        for step in 0..5 {
+            write(&folder, &contents(ahead + step * 61), &key).unwrap();
+        }
+        let now = write(&folder, &contents(1_797_631_440), &key).unwrap();
+        assert!(now.exists(), "the new backup stays");
+        assert_eq!(made(&folder).len(), KEPT);
+    }
+
+    #[test]
+    fn a_half_written_file_is_removed() {
+        let folder = folder("half");
+        // Half of it written, then the disk is full.
+        let failed = write_new_with(&folder, PREFIX, SUFFIX, 1_797_631_440, |file| {
+            file.write_all(&[1; 100])?;
+            Err(std::io::Error::new(
+                std::io::ErrorKind::StorageFull,
+                "no space left",
+            ))
+        });
+        assert!(failed.is_err());
+        assert_eq!(fs::read_dir(&folder).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn folders_kept_in_a_cloud_are_known() {
+        let none: Vec<PathBuf> = Vec::new();
+        assert_eq!(
+            synced(Path::new(r"C:\Users\a\OneDrive\Documents\Scarecrow"), &none),
+            Some("OneDrive")
+        );
+        assert_eq!(
+            synced(Path::new(r"C:\Users\a\OneDrive - Farm Ltd\Keys"), &none),
+            Some("OneDrive")
+        );
+        assert_eq!(
+            synced(Path::new("/opt/a/Dropbox/keys"), &none),
+            Some("Dropbox")
+        );
+        assert_eq!(
+            synced(Path::new(r"G:\My Drive\keys"), &none),
+            Some("Google Drive")
+        );
+        assert_eq!(
+            synced(
+                Path::new("/opt/a/Library/Mobile Documents/com~apple~CloudDocs"),
+                &none
+            ),
+            Some("iCloud")
+        );
+        assert_eq!(synced(Path::new("/media/stick/keys"), &none), None);
+        // A folder Windows reports for OneDrive, whatever it is called.
+        let clouds = vec![PathBuf::from("/opt/a/Sky")];
+        assert_eq!(
+            synced(Path::new("/opt/a/Sky/keys"), &clouds),
+            Some("OneDrive")
+        );
+        assert_eq!(synced(Path::new("/opt/a/Skyline"), &clouds), None);
+        assert_eq!(synced(Path::new("/opt/a"), &[PathBuf::new()]), None);
     }
 
     #[test]

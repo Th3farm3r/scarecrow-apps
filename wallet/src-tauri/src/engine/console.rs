@@ -13,6 +13,10 @@ use crate::records::Kind;
 
 /// The most characters of one answer.
 const MOST_ANSWER: usize = 20_000;
+/// An amount while amounts are hidden, as everywhere in the wallet.
+const HIDDEN: &str = "•••••";
+/// Said under hidden amounts.
+const SHOW_AGAIN: &str = "Amounts are hidden. The eye on Home shows them again.";
 
 /// Long lists cut to their first entries, with a word of how many more.
 fn cut(value: Value) -> Value {
@@ -65,7 +69,15 @@ impl Engine {
             Command::Block(BlockRef::Id(id)) => ask("get_block", rpc_params![id]).await,
             Command::Share(id) => ask("get_share", rpc_params![id]).await,
             Command::Tx(id) => ask("get_transaction", rpc_params![id]).await,
-            Command::Account(address) => ask("get_account", rpc_params![address]).await,
+            Command::Account(address) => {
+                // With amounts hidden, this wallet's own straw stays hidden here.
+                if self.settings().hide_amounts
+                    && self.addresses()?.iter().any(|own| own.address == address)
+                {
+                    return Ok(format!("That is this wallet's own address.\n{SHOW_AGAIN}"));
+                }
+                ask("get_account", rpc_params![address]).await
+            }
             Command::Window => ask("get_share_window", rpc_params![]).await,
             Command::Pool => ask("get_pool", rpc_params![0]).await,
             Command::Balance => Ok(self.balance_lines()),
@@ -102,6 +114,14 @@ impl Engine {
         let Some(balance) = self.status.borrow().balance.clone() else {
             return "The balance is not read yet.".into();
         };
+        let hidden = self.settings().hide_amounts;
+        let straw = |wisps, sign| {
+            if hidden {
+                HIDDEN.to_string()
+            } else {
+                straw(wisps, sign)
+            }
+        };
         let mut lines = vec![
             format!("spendable  {} straw", straw(balance.spendable, false)),
             format!("locked     {} straw", straw(balance.locked, false)),
@@ -119,10 +139,21 @@ impl Engine {
                 unlock.spendable_from
             ));
         }
+        if hidden {
+            lines.push(SHOW_AGAIN.into());
+        }
         lines.join("\n")
     }
 
     fn history_lines(&self, from: Option<u64>, offset: i64) -> Result<String, Trouble> {
+        let hidden = self.settings().hide_amounts;
+        let straw = |wisps, sign| {
+            if hidden {
+                HIDDEN.to_string()
+            } else {
+                straw(wisps, sign)
+            }
+        };
         let mut lines = Vec::new();
         'pages: for page in 0.. {
             let (entries, more) = self.activity(page, None, offset)?;
@@ -155,6 +186,9 @@ impl Engine {
         }
         if lines.is_empty() {
             return Ok("Nothing yet.".into());
+        }
+        if hidden {
+            lines.push(SHOW_AGAIN.into());
         }
         Ok(lines.join("\n"))
     }

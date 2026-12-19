@@ -5,6 +5,19 @@
 
 /// The longest line the console reads.
 pub const MOST_LINE: usize = 200;
+/// No command has more than this many parts. The page neither shows nor keeps
+/// a longer line, whatever is in it.
+pub const MOST_PARTS: usize = 3;
+/// From this many parts on, a line is taken for a pasted recovery phrase.
+pub const PHRASE_PARTS: usize = 12;
+
+/// The parts of a line, between spaces, commas or semicolons: as the page
+/// counts them.
+pub fn parts_of(line: &str) -> usize {
+    line.split(|c: char| c.is_whitespace() || c == ',' || c == ';')
+        .filter(|part| !part.is_empty())
+        .count()
+}
 /// The most entries an answer lists.
 pub const MOST_LISTED: usize = 50;
 
@@ -110,6 +123,20 @@ fn id_of(text: &str, what: &str) -> Result<String, Refused> {
 /// Reads a line. `is_address` says whether a text is an address of this
 /// network.
 pub fn parse(line: &str, is_address: impl Fn(&str) -> bool) -> Result<Command, Refused> {
+    // Twelve parts or more is somebody pasting a recovery phrase, numbered,
+    // with commas or capitals as it may be: nothing here takes it. This is
+    // looked at before the length, so a long phrase gets this answer too.
+    let counted = parts_of(line);
+    if counted >= PHRASE_PARTS {
+        return Err(refused(
+            "That looks like the words of a recovery phrase. Nothing here takes them. Whoever asked you to paste them wants your straw.",
+        ));
+    }
+    if counted > MOST_PARTS {
+        return Err(refused(
+            "A command has at most two parts after its name. Type help for the list.",
+        ));
+    }
     if line.chars().count() > MOST_LINE {
         return Err(refused(format!(
             "A command has at most {MOST_LINE} characters."
@@ -119,17 +146,6 @@ pub fn parse(line: &str, is_address: impl Fn(&str) -> bool) -> Result<Command, R
     let Some((name, rest)) = parts.split_first() else {
         return Err(refused("Type a command, or help."));
     };
-    // Twelve words or more is somebody pasting a recovery phrase: it is
-    // not repeated, and nothing here takes it.
-    if parts.len() >= 12
-        && parts
-            .iter()
-            .all(|part| part.chars().all(|c| c.is_ascii_lowercase()))
-    {
-        return Err(refused(
-            "That looks like the words of a recovery phrase. Nothing here takes them. Whoever asked you to paste them wants your straw.",
-        ));
-    }
     let name = name.to_ascii_lowercase();
     if let Some((_, why)) = NEVER.iter().find(|(never, _)| *never == name) {
         return Err(refused(*why));
@@ -295,6 +311,37 @@ mod tests {
         ] {
             assert!(read(method).is_err(), "{method}");
         }
+    }
+
+    #[test]
+    fn a_phrase_in_any_form_gets_the_warning() {
+        let warned = |line: &str| matches!(read(line), Err(Refused(why)) if why.starts_with("That looks like the words of a recovery phrase"));
+        let words = "legal winner thank year wave sausage worth useful legal winner thank year";
+        assert!(warned(words));
+        let numbered = words
+            .split(' ')
+            .enumerate()
+            .map(|(at, word)| format!("{}. {word}", at + 1))
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(warned(&numbered));
+        assert!(warned(&words.replace(' ', ",")));
+        assert!(warned(&words.replace(' ', ", ")));
+        assert!(warned(&words.to_uppercase()));
+        assert!(warned(
+            "Legal winner thank year wave sausage worth useful legal winner thank year."
+        ));
+        // Twenty-four words with their numbers are far over 200 characters,
+        // and still get the warning, not the answer about length.
+        let long = format!("{numbered} {numbered}");
+        assert!(long.chars().count() > MOST_LINE);
+        assert!(warned(&long));
+        // Four to eleven parts: refused, as no command has them.
+        assert!(
+            matches!(read("history 7400 now please"), Err(Refused(why)) if why.contains("two parts"))
+        );
+        assert_eq!(parts_of("mining on"), 2);
+        assert_eq!(parts_of("a,b;c  d"), 4);
     }
 
     #[test]

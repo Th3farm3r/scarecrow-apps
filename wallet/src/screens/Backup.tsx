@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { when } from "../entries";
 import { useEvery } from "../every";
-import { type BackupSummary, type BackupView, native } from "../native";
+import { type BackupSummary, type BackupView, type KeyCopy, native } from "../native";
 import { Field, Panel, Trouble, useTask } from "../parts";
 import { useWallet } from "../state";
 import { Check } from "../tabs";
@@ -185,7 +185,6 @@ function File({ view, read }: { view: BackupView; read: () => Promise<void> }) {
   const { status, view: settings, change, unlock } = useWallet();
   const [choosing, setChoosing] = useState<string>();
   const [restoring, setRestoring] = useState(false);
-  const [copied, setCopied] = useState<string>();
   const task = useTask();
   const [flag, flagClass] = flagOf(view);
   const unlocked = async () => status.wallet !== "locked" || (await unlock());
@@ -298,28 +297,74 @@ function File({ view, read }: { view: BackupView; read: () => Promise<void> }) {
       {restoring && <Restore view={view} done={read} unlocked={unlocked} />}
       <details>
         <summary>A full copy, with the keys</summary>
-        <div className="form">
-          <p className="muted">
-            This one opens with your passphrase alone. Whoever has the file and guesses
-            the passphrase can spend your straw. Keep it on a stick in a drawer, never in
-            a cloud.
-          </p>
-          {copied && (
-            <p role="status">
-              Saved as <code>{copied}</code>
-            </p>
-          )}
-          <button
-            type="button"
-            className="small"
-            disabled={task.busy}
-            onClick={() => task.run(async () => setCopied(await native.copyKeyFile()))}
-          >
-            Save a full copy
-          </button>
-        </div>
+        <FullCopy />
       </details>
     </Panel>
+  );
+}
+
+/** The key file as it is, into a folder chosen each time: never the backup
+ * folder by default, which may be in a cloud. */
+function FullCopy() {
+  const [folder, setFolder] = useState("");
+  const [answer, setAnswer] = useState<KeyCopy>();
+  const task = useTask();
+  const save = (anyway: boolean) =>
+    task.run(async () => setAnswer(await native.copyKeyFile(folder, anyway)));
+  return (
+    <form
+      className="form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save(false);
+      }}
+    >
+      <p className="muted">
+        This one opens with your passphrase alone. Whoever has the file and guesses the
+        passphrase can spend your straw. Keep it on a stick in a drawer, never in a cloud.
+      </p>
+      <Field
+        label="Folder for the copy, by its whole path"
+        hint="A stick or another drive is best."
+        value={folder}
+        onChange={(value) => {
+          setFolder(value);
+          setAnswer(undefined);
+        }}
+        code
+      />
+      <Trouble of={task} />
+      {answer?.kind === "saved" && (
+        <p role="status">
+          Saved as <code>{answer.path}</code>
+        </p>
+      )}
+      {answer?.kind === "in_cloud" ? (
+        <div role="alert" className="form">
+          <p>
+            This folder is kept in {answer.cloud}, so the copy would go to a cloud too.
+            Whoever gets into that account could try your passphrase there.
+          </p>
+          <div className="buttons">
+            <button type="button" className="small" onClick={() => setAnswer(undefined)}>
+              Choose another folder
+            </button>
+            <button
+              type="button"
+              className="small"
+              disabled={task.busy}
+              onClick={() => save(true)}
+            >
+              Save it there anyway
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="submit" className="small" disabled={task.busy || !folder.trim()}>
+          Save a full copy
+        </button>
+      )}
+    </form>
   );
 }
 

@@ -882,3 +882,43 @@ From to-agent/0061.
   310 ms and the field stands still: 5.3% at 1280×900 and 6.5% filling
   1920×1080. With compositing off a picture costs about 25 ms, under eight a
   second, so it stands still too: 2.8% at both sizes. Hidden: 0.5%.
+
+### Q81. Six changes after the designer read both branches (2026-12-19, to-agent/0062)
+
+- **The full copy of the keys asks for a folder each time.** The field starts
+  empty and never falls back to the backup folder, which is in Documents, and
+  Documents is often kept in OneDrive. A folder whose path names OneDrive,
+  Dropbox, Google Drive ("Google Drive", "My Drive") or iCloud ("iCloud",
+  "Mobile Documents"), or that lies in a folder Windows reports for OneDrive
+  (`OneDrive`, `OneDriveConsumer`, `OneDriveCommercial`), is named, and the
+  copy is saved there only after "Save it there anyway". The path is resolved
+  first, so a link to such a folder counts too. The sealed backup stays where
+  it is.
+- **The console's phrase guard counts parts, not words.** A part is what
+  stands between spaces, commas or semicolons, so `1. apple 2. river` and
+  `apple,river` count as they look. With twelve parts or more the native side
+  answers about a recovery phrase, before it looks at the length; with four
+  to eleven it says that a command has at most two parts after its name. The
+  page neither shows nor keeps a line of more than three parts, whatever is
+  in it.
+- **A backup never removes itself.** The file just written is left out when
+  the oldest are removed, so a clock that was once ahead can leave six files
+  for a while, never fewer than the new one. A file whose writing fails, as
+  on a full disk, is removed.
+- **Hidden amounts stay hidden in the console.** `balance` and `history` give
+  five dots and a line saying that the eye on Home shows them again. `account`
+  with one of the wallet's own addresses says only that it is the wallet's
+  own, since the node's answer would hold the balance.
+- **`reg.exe` by its whole path**, from the folder `SystemRoot` names, if that
+  is a whole path on a drive, or else `C:\Windows\System32`. Asking Windows
+  with `GetSystemDirectoryW` would be a second `unsafe` call; whatever can
+  change the wallet's environment runs as the same user and could replace the
+  wallet itself.
+- **Removing the wallet removes its start with the computer** (an NSIS hook,
+  `wallet/src-tauri/windows/hooks.nsh`), and Task Manager's mark beside it.
+  An update keeps both: Tauri's installer runs the old uninstaller with
+  `/UPDATE`, or, when a newer version offers to remove the old one first, in
+  place with `_?=`. Removed by hand, NSIS runs a copy of the uninstaller from
+  the temporary folder, and only then are the values removed. The Windows
+  check on GitHub covers all three.
+- **The terminal miner** is in the node, Q144 there.

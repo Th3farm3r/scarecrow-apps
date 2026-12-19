@@ -15,7 +15,7 @@ use common::{
 };
 use local_network::{Folder, Net, PEOPLE, copy_files, wait_until};
 use sc_primitives::constants::{BLOCK_TIME_TARGET_SECS, GENESIS_TIMESTAMP};
-use scarecrow_wallet::engine::{Engine, Setup, TroubleKind};
+use scarecrow_wallet::engine::{Engine, KeyCopy, Setup, TroubleKind};
 use scarecrow_wallet::node::NodeClient;
 use scarecrow_wallet::records::{Entry, Kind, Records};
 use scarecrow_wallet::settings::{OwnNode, Settings};
@@ -188,6 +188,56 @@ async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
             .map(|unlock| unlock.amount)
             .sum::<u64>(),
         balance.locked
+    );
+    // The console shows the amounts, and with amounts hidden it doesn't.
+    let shown = engine.console("balance", 0).await.unwrap();
+    assert!(
+        shown.contains(&scarecrow_wallet::export::straw(balance.locked, false)),
+        "{shown}"
+    );
+    let paid = engine.console("history", 0).await.unwrap();
+    engine
+        .change_settings(Settings {
+            hide_amounts: true,
+            ..engine.settings()
+        })
+        .unwrap();
+    for line in ["balance", "history"] {
+        let hidden = engine.console(line, 0).await.unwrap();
+        assert!(
+            !hidden.contains(&scarecrow_wallet::export::straw(balance.locked, false)),
+            "{hidden}"
+        );
+        assert!(hidden.contains("•••••"), "{hidden}");
+        assert!(
+            hidden.ends_with("The eye on Home shows them again."),
+            "{hidden}"
+        );
+    }
+    let history = engine.console("history", 0).await.unwrap();
+    assert_eq!(
+        history.lines().count(),
+        paid.lines().count() + 1,
+        "the same lines, without their amounts"
+    );
+    let own = engine_address(PHRASE, 0);
+    let account = engine.console(&format!("account {own}"), 0).await.unwrap();
+    assert!(
+        account.starts_with("That is this wallet's own address."),
+        "{account}"
+    );
+    engine
+        .change_settings(Settings {
+            hide_amounts: false,
+            ..engine.settings()
+        })
+        .unwrap();
+    assert!(
+        engine
+            .console(&format!("account {own}"), 0)
+            .await
+            .unwrap()
+            .contains('{')
     );
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
     let today = now.unwrap().as_secs() / 86_400 * 86_400;
@@ -1075,12 +1125,37 @@ async fn a_backup_brings_back_what_the_words_cannot() {
     );
 
     // A full copy is the key file as it is, and it is not one of the five.
-    let copy = engine.copy_key_file().unwrap();
+    // It goes only where it is sent, never by itself into the backup folder.
+    assert!(engine.copy_key_file("", false).is_err());
+    let stick = folder.0.join("stick");
+    std::fs::create_dir_all(&stick).unwrap();
+    let KeyCopy::Saved { path: copy } = engine
+        .copy_key_file(&stick.display().to_string(), false)
+        .unwrap()
+    else {
+        panic!("saved")
+    };
+    assert!(std::path::Path::new(&copy).starts_with(stick.canonicalize().unwrap()));
     assert_eq!(
         std::fs::read(copy).unwrap(),
         std::fs::read(folder.0.join("wallet.dat")).unwrap()
     );
     assert_eq!(engine.backup_view().files.len(), 5);
+    // A folder kept in a cloud is named, and nothing is saved until asked again.
+    let cloud = folder.0.join("Dropbox");
+    std::fs::create_dir_all(&cloud).unwrap();
+    let place = cloud.display().to_string();
+    assert_eq!(
+        engine.copy_key_file(&place, false).unwrap(),
+        KeyCopy::InCloud {
+            cloud: "Dropbox".into()
+        }
+    );
+    assert_eq!(std::fs::read_dir(&cloud).unwrap().count(), 0);
+    assert!(matches!(
+        engine.copy_key_file(&place, true).unwrap(),
+        KeyCopy::Saved { .. }
+    ));
 
     for engine in [engine, other, stranger] {
         engine.end().await;

@@ -12,7 +12,7 @@ use zeroize::Zeroizing;
 use crate::about::{Checksum, Update, VERSION};
 use crate::backup::Summary;
 use crate::engine::{
-    BackupView, Engine, PaperAnswer, Review, Sent, Trouble, TroubleKind, folder_of,
+    BackupView, Engine, KeyCopy, PaperAnswer, Review, Sent, Trouble, TroubleKind, folder_of,
 };
 use crate::export;
 use crate::pages::{self, Page};
@@ -396,10 +396,10 @@ pub fn restore_backup(app: App<'_>, path: String) -> Result<Summary, Trouble> {
         .restore_backup(std::path::Path::new(path.trim()))
 }
 
-/// The key file as it is, into the backup folder.
+/// The key file as it is, into a folder chosen for it.
 #[tauri::command]
-pub fn copy_key_file(app: App<'_>) -> Result<String, Trouble> {
-    app.copy_key_file()
+pub fn copy_key_file(app: App<'_>, folder: String, anyway: bool) -> Result<KeyCopy, Trouble> {
+    app.copy_key_file(&folder, anyway)
 }
 
 /// The places of three words to check on the paper. The words never go out.

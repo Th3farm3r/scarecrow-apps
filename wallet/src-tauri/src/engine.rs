@@ -33,7 +33,7 @@ mod network;
 mod news;
 mod time_left;
 mod trial;
-pub use backups::{BackupView, FileView, PAPER_AGAIN, PaperAnswer, folder_of};
+pub use backups::{BackupView, FileView, KeyCopy, PAPER_AGAIN, PaperAnswer, folder_of};
 pub use field::{BaleView, FieldTip, WindowView};
 pub use network::{BanView, PeerView, TrafficView};
 pub use news::Tell;

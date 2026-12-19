@@ -22,6 +22,14 @@ const COMMANDS: [string, string, string][] = [
 
 type Line = { key: number; asked?: string; answer?: string; wrong?: boolean };
 
+/** No command has more than this many parts; see the native side's console. */
+const MOST_PARTS = 3;
+
+/** The parts of a line, between spaces, commas or semicolons. */
+export function partsOf(line: string): number {
+  return line.split(/[\s,;]+/).filter(Boolean).length;
+}
+
 export function Commands() {
   const [lines, setLines] = useState<Line[]>([]);
   const [text, setText] = useState("");
@@ -44,9 +52,10 @@ export function Commands() {
     if (!asked) return;
     setText("");
     setBack(0);
-    // Twelve words or more may be a recovery phrase: it is neither shown nor
-    // kept, and the native side refuses it.
-    const words = asked.split(/\s+/).length >= 12 && /^[a-z\s]+$/.test(asked);
+    // No command has more than three parts. A longer line may be a recovery
+    // phrase, numbered or with commas: whatever is in it, it is neither shown
+    // nor kept, and the native side refuses it.
+    const words = partsOf(asked) > MOST_PARTS;
     if (!words)
       setPast((past) => [asked, ...past.filter((one) => one !== asked)].slice(0, 50));
     if (asked === "clear") return setLines([]);
@@ -55,7 +64,7 @@ export function Commands() {
       const key = counted.current;
       setLines((lines) => [...lines, { ...line, key }].slice(-200));
     };
-    add({ asked: words ? "(many words, not repeated here)" : asked });
+    add({ asked: words ? "(a long line, not repeated here)" : asked });
     try {
       add({ answer: await native.console(asked) });
     } catch (error) {

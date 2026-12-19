@@ -278,10 +278,25 @@ impl Engine {
         Ok(contents.summary())
     }
 
-    /// A copy of the key file as it is, saved by hand.
-    pub fn copy_key_file(&self) -> Result<String, Trouble> {
-        let path = backup::copy_keys(&self.backup_folder(), self.vault.path(), now())?;
-        Ok(path.display().to_string())
+    /// A copy of the key file as it is, saved by hand into a folder chosen
+    /// for it each time: never the backup folder by default, which may be in
+    /// a cloud. A folder kept in a cloud is named, and asked about once more.
+    pub fn copy_key_file(&self, folder: &str, anyway: bool) -> Result<KeyCopy, Trouble> {
+        let Some(folder) = folder_of(folder)? else {
+            return Err(trouble(
+                "Choose the folder for the copy, by its whole path.",
+            ));
+        };
+        let folder = folder.canonicalize().unwrap_or(folder);
+        if !anyway && let Some(cloud) = backup::synced(&folder, &clouds()) {
+            return Ok(KeyCopy::InCloud {
+                cloud: cloud.to_string(),
+            });
+        }
+        let path = backup::copy_keys(&folder, self.vault.path(), now())?;
+        Ok(KeyCopy::Saved {
+            path: path.display().to_string(),
+        })
     }
 
     /// The places of three words to check on the paper.
@@ -353,6 +368,33 @@ impl Engine {
 
 /// A file named in a backup folder the person typed: it must be a folder
 /// that is there.
+/// What became of a full copy of the keys.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case", tag = "kind")]
+pub enum KeyCopy {
+    Saved {
+        path: String,
+    },
+    /// Not saved: the folder is kept in this cloud. Asked once more.
+    InCloud {
+        cloud: String,
+    },
+}
+
+/// The folders the system reports for clouds: on Windows, OneDrive's.
+fn clouds() -> Vec<PathBuf> {
+    if !cfg!(windows) {
+        return Vec::new();
+    }
+    ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"]
+        .iter()
+        .filter_map(std::env::var_os)
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .map(|path| path.canonicalize().unwrap_or(path))
+        .collect()
+}
+
 pub fn folder_of(text: &str) -> Result<Option<PathBuf>, Trouble> {
     let text = text.trim();
     if text.is_empty() {

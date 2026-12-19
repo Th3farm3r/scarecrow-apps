@@ -69,7 +69,7 @@ function Wait-Removed {
 # removal takes both away.
 $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
 $approved = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
-if (-not (Test-Path $approved)) { New-Item -Path $approved | Out-Null }
+if (-not (Test-Path $approved)) { New-Item -Path $approved -Force | Out-Null }
 Set-ItemProperty -Path $run -Name "Scarecrow" -Value "`"$folder\scarecrow-wallet.exe`" --background"
 Set-ItemProperty -Path $approved -Name "Scarecrow" -Type Binary -Value ([byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
 function Test-Start([string]$Path) {

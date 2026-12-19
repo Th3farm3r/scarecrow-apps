@@ -293,6 +293,16 @@ test("node: what it does, and a restart", async () => {
   await first.sees("Answers in");
   await first.choose(/^127\.0\.0\.1:\d+$/);
   await first.choose("Refuse for a day");
+  // A seed is refused only when asked twice.
+  const asked = "This is one of the seeds. Without them, this node may not find others.";
+  await waitFor(async () => {
+    const text = await first.text();
+    return text.includes(asked) || text.includes("You refused it");
+  }, "the refusal or the question");
+  if ((await first.text()).includes(asked)) {
+    await first.shoot("node-peers-seed");
+    await first.choose("Refuse it all the same");
+  }
   await first.sees("You refused it");
   await first.shoot("node-peers");
   for (

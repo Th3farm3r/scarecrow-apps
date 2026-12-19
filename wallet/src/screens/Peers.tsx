@@ -136,6 +136,9 @@ function PeerRow({
   drop: () => void;
   ban: () => void;
 }) {
+  // A seed is refused only when asked twice: without the seeds, a node may
+  // find nobody else.
+  const [asking, setAsking] = useState(false);
   return (
     <li>
       <button type="button" className="peer" aria-expanded={open} onClick={toggle}>
@@ -160,12 +163,36 @@ function PeerRow({
           <small>{peer.agent ?? "Hasn't said what it runs"}</small>
         </span>
       </button>
-      {open && (
+      {open && asking && (
+        <div className="buttons peer-more">
+          <span>
+            This is one of the seeds. Without them, this node may not find others.
+          </span>
+          <button
+            type="button"
+            className="small"
+            onClick={() => {
+              setAsking(false);
+              ban();
+            }}
+          >
+            Refuse it all the same
+          </button>
+          <button type="button" className="small" onClick={() => setAsking(false)}>
+            Keep it
+          </button>
+        </div>
+      )}
+      {open && !asking && (
         <div className="buttons peer-more">
           <button type="button" className="small" onClick={drop}>
             Disconnect
           </button>
-          <button type="button" className="small" onClick={ban}>
+          <button
+            type="button"
+            className="small"
+            onClick={() => (peer.seed ? setAsking(true) : ban())}
+          >
             Refuse for a day
           </button>
           <span className="muted">
@@ -313,8 +340,9 @@ export function Traffic() {
               ))}
             </select>
             <span className="hint">
-              It slows what you give to nodes that are catching up. Your own shares and
-              blocks, and new ones passed on, are never held back.
+              It slows, on average, what you give to nodes that are catching up. One large
+              answer may still go out at full speed, and the next ones wait. Your own
+              shares and blocks, and new ones passed on, are never held back.
             </span>
             <Trouble of={task} />
           </div>

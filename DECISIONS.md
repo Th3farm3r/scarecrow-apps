@@ -742,4 +742,8 @@ The designer's ruling (the wallet before the start, step 4 of 6). Defaults:
   node's four, both ways together, and the rest of the wire.
 - **The upload limit** is a setting of this computer, not in the backup. The
   node forgets it at a restart, so the wallet gives it at each connection.
-
+  It is an average: one large answer may still go out at full speed, and then
+  the next ones wait. The help says so (designer, to-agent/0060).
+- **Refusing a seed** asks once more: "This is one of the seeds. Without
+  them, this node may not find others." It can still be done (designer,
+  to-agent/0060).

@@ -12,7 +12,9 @@ The switch is on Home and on the Mining screen, and the wallet mines to its own 
 scarecrowd --mine --address tscrw1... --threads 4
 ```
 
-Before the test network starts, a node that is switched on waits. It computes nothing and builds its memory 3 minutes before the start, then begins by itself. The wallet shows when, in your time and in UTC. `get_mining_status` gives it as `begins_at`.
+Before the test network starts, a node that is switched on waits. It computes nothing and builds its memory 3 minutes before the start, then begins by itself. The wallet shows when, in your time and in UTC. `get_mining_status` gives it as `begins_at`, which is 59 seconds before the start time.
+
+Your wallet begins to mine 59 seconds before the start time. Nodes accept a share stamped up to a minute ahead of their clocks, so every wallet uses that minute, and nobody gets ahead by changing the program. So the first blocks can show up just before the start.
 
 Use an address from your own wallet. The node refuses an address of a kind that no wallet could sign for, so rewards can't be sent somewhere nobody can spend them. It cannot tell whose address it is, so check it yourself.
 

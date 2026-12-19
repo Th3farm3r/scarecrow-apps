@@ -6,7 +6,7 @@
 // It prints the share of one core that the window's processes take over a
 // minute: on Home, on the field, on the field filling a large window, and
 // with the window hidden. The rule is at most 10% of one core for the field,
-// and nothing while hidden.
+// and nothing while hidden. REAL_PACE=1 feeds it a share every 10 seconds.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
@@ -14,6 +14,9 @@ import { startNetwork } from "../../barn/web/test/barn.mjs";
 import { Place, Wallet } from "./driver.mjs";
 
 const MEASURE = Number(process.env.MEASURE_SECONDS ?? 60);
+/** With REAL_PACE=1, a share comes every 10 seconds while it measures, and a
+ * block whenever their work reaches one: what a field shows on the network. */
+const REAL_PACE = process.env.REAL_PACE === "1";
 const TICKS = 100;
 
 let net;
@@ -108,7 +111,9 @@ async function measure(what) {
   const drawn = await cost();
   const before = ticksOf(root);
   const threads = threadsOf(root);
+  const shares = REAL_PACE ? setInterval(() => net.tell("mine all 1"), 10_000) : null;
   await new Promise((done) => setTimeout(done, MEASURE * 1000));
+  clearInterval(shares);
   const after = ticksOf(root);
   const busiest = [...threadsOf(root)]
     .map(([name, ticks]) => [

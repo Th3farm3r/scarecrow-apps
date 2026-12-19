@@ -46,10 +46,15 @@ const QUIET_MS = 125;
  */
 const TOTAL = 0.08;
 const OWN = 0.05;
-/** Fewer pictures a second than this, and the wind only stutters: the field stands still. */
-const FEWEST = 2;
+/** Fewer pictures a second than this, and the wind looks broken: the field
+ * stands still. A share's glint, a bale and the light still move. */
+const FEWEST = 8;
 /** A still field is drawn when something changed, at most once a second. */
 const STILL_MS = 1000;
+/** When a glint is brightest, in seconds of its 1.6. */
+const GLINT_PEAK = 0.8;
+/** How long the light runs over the crop after a block, in seconds. */
+const WAVE_S = 2.4;
 /** How long the scarecrow's head is held. */
 const HOLD_MS = 2000;
 /** The longest the page sleeps before it looks whether anything changed. */
@@ -216,6 +221,7 @@ export function FieldScreen() {
     let target: Parts = new Map();
     const wide = new Map<number, number>();
     let sparks: Spark[] = [];
+    let glints: Spark[] = [];
     let bird = 0;
     const birdFrom = performance.now() + 6000;
     let stillDrawn = "";
@@ -259,9 +265,15 @@ export function FieldScreen() {
         showSky(() => {});
       }
       const busy = moving || rolling || sparks.length > 0 || (bird > 0 && bird < 1);
+      // A field that stands still for its cost still shows what comes: a bale
+      // rolling in and the light over the crop, as smoothly as the computer
+      // can, about two seconds in two minutes. A share's glint is in the one
+      // picture of that share: moving, a share every ten seconds would cost
+      // more than the field may.
+      const coming = !reduced.matches && (rolling || (ms - blockCame) / 1000 < WAVE_S);
       // A head being held is answered at once, even where the field stands still.
       const wait =
-        held > 0
+        held > 0 || (soft && coming)
           ? BUSY_MS
           : soft
             ? STILL_MS
@@ -299,8 +311,15 @@ export function FieldScreen() {
       if (now) target = now.parts;
       chain.balesAround(whole);
       if (isLive) {
-        for (const miner of newSparks.current.splice(0)) {
+        const fresh = newSparks.current.splice(0);
+        for (const miner of fresh) {
           if (sparks.length < 6) sparks.push({ miner, place: whole, age: 0 });
+        }
+        // Standing still, the newest glints are shown at their brightest.
+        if (fresh.length > 0) {
+          glints = fresh
+            .slice(0, 6)
+            .map((miner) => ({ miner, place: whole, age: GLINT_PEAK }));
         }
       } else newSparks.current.length = 0;
       const newest = chain.blockAt(whole);
@@ -318,7 +337,7 @@ export function FieldScreen() {
         .filter(({ age }) => age < 1.6);
       const far = height - roll;
       roll =
-        calm.matches || roll === 0
+        reduced.matches || roll === 0
           ? height
           : Math.abs(far) > 14
             ? height - Math.sign(far) * 14
@@ -360,8 +379,8 @@ export function FieldScreen() {
         now: calm.matches ? 0 : ms / 1000,
         plots,
         roll,
-        wave: since < 2.4 && !calm.matches ? since : null,
-        sparks: calm.matches ? [] : sparks,
+        wave: since < WAVE_S && !reduced.matches ? since : null,
+        sparks: reduced.matches ? [] : soft ? glints : sparks,
         picked: pickedNow.current,
         // Red goes with the plot as drawn, so that it agrees with its sign.
         over: plots.find(({ from, to }) => to - from > 0.5)?.miner ?? null,
@@ -370,8 +389,8 @@ export function FieldScreen() {
         bird,
       };
       scene.current = picture;
-      // With reduced motion, a picture that would be the same is not drawn again.
-      if (calm.matches) {
+      // Standing still, a picture that would be the same is not drawn again.
+      if (calm.matches && !coming) {
         const key = JSON.stringify([
           whole,
           height,

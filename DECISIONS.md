@@ -869,7 +869,16 @@ From to-agent/0061.
   since somebody at the computer asked for it. On Linux the switch isn't
   shown, and the help says so.
 - **The field stands still below eight pictures a second**, not two. A still
-  field still shows what comes: a share's glint, a bale rolling in, and the
-  light running over the crop after a block, drawn as fast as the computer
-  can while they last, about two seconds in two minutes. With reduced
-  motion, none of that moves, as before.
+  field still shows what comes. After a block, the bale rolls in and the light
+  runs over the crop, drawn as fast as the computer can while they last:
+  about two seconds in two minutes. A share's glint is shown at its brightest
+  in the one picture drawn for that share, and stays until the next. Played
+  out, a glint every ten seconds would cost a computer that draws slowly
+  about 15% of a core: 1.6 seconds of pictures that each take up to 0.3 s
+  there. With reduced motion, none of it moves, as before.
+- **Measured again on this server**, two minutes each, with a share every 10
+  seconds and a block whenever their work reaches one (`REAL_PACE=1`), as the
+  share of one core above Home. With OpenGL in software a picture costs about
+  310 ms and the field stands still: 5.3% at 1280×900 and 6.5% filling
+  1920×1080. With compositing off a picture costs about 25 ms, under eight a
+  second, so it stands still too: 2.8% at both sizes. Hidden: 0.5%.

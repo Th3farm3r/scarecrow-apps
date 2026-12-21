@@ -103,7 +103,8 @@ export type Settings = {
   back_up_after_changes: boolean;
   backup_folder: string | null;
   paper_checked: number | null;
-  hold_backups: boolean;
+  /** Set by the wallet alone: what is sent back is not taken. */
+  restored_at?: number;
   /** What the desktop is told. */
   tell: Tell;
   /** Mining only while nobody uses the computer, where the system can tell. */

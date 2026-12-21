@@ -1041,8 +1041,8 @@ async fn a_backup_brings_back_what_the_words_cannot() {
     assert!(!holds(&bytes, PHRASE.split(' ').nth(1).unwrap().as_bytes()));
 
     // Another computer, where the old files were copied: the same words, a
-    // new wallet, then the file. Until it is brought back, no backup of the
-    // new wallet pushes the old ones out.
+    // new wallet, then the file. Until a backup is made by hand, no backup
+    // of the new wallet pushes the old ones out (Q83).
     let other_folder = Folder::new("backup-other");
     std::fs::create_dir_all(other_folder.0.join("backups")).unwrap();
     copy_files(&backups, &other_folder.0.join("backups"));
@@ -1052,10 +1052,23 @@ async fn a_backup_brings_back_what_the_words_cannot() {
         .await
         .unwrap();
     assert!(other.backup_view().held);
+    let old: Vec<String> = engine
+        .backup_view()
+        .files
+        .into_iter()
+        .map(|file| file.name)
+        .collect();
     for number in 0..6 {
         other.set_label(number, "New").unwrap();
     }
-    assert_eq!(other.backup_view().files.len(), 5);
+    let now: Vec<String> = other
+        .backup_view()
+        .files
+        .into_iter()
+        .map(|file| file.name)
+        .collect();
+    assert!(old.iter().all(|name| now.contains(name)), "{now:?}");
+    assert!(now.len() > old.len());
     let newest = other_folder
         .0
         .join("backups")
@@ -1067,7 +1080,7 @@ async fn a_backup_brings_back_what_the_words_cannot() {
         "peeking changes nothing"
     );
     other.restore_backup(&newest).unwrap();
-    assert!(!other.backup_view().held);
+    assert!(other.backup_view().held, "until a backup by hand");
     let contacts = other.contacts().unwrap();
     assert_eq!(contacts.len(), 1);
     assert_eq!(contacts[0].name, "The well");

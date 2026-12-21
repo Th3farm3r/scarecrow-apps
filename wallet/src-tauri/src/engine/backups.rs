@@ -112,6 +112,7 @@ impl Engine {
         settings.own_node = None;
         settings.backup_folder = None;
         settings.threads = None;
+        settings.restored_at = None;
         settings.hold_backups = false;
         settings.upload_limit = None;
         Ok(Contents {
@@ -129,21 +130,29 @@ impl Engine {
         Ok(self.vault.backup_key()?)
     }
 
-    /// Makes a backup by hand, which also ends a hold after a restore.
+    /// Makes a backup by hand. From then on the backups from before the
+    /// last restore may be pushed out like any other (Q83).
     pub fn back_up_by_hand(&self) -> Result<Option<String>, Trouble> {
         let made = self.back_up()?;
         if made.is_some() {
-            self.hold_backups(false);
+            self.set_restored_at(None);
         }
         Ok(made)
     }
 
-    fn hold_backups(&self, hold: bool) {
+    fn set_restored_at(&self, at: Option<u64>) {
         let mut settings = self.settings();
-        if settings.hold_backups != hold {
-            settings.hold_backups = hold;
+        if settings.restored_at != at {
+            settings.restored_at = at;
             let _ = self.save_settings_quietly(settings);
         }
+    }
+
+    /// The wallet was restored from its words, or lost its records: the
+    /// backups made before now are kept from being pushed out by its own,
+    /// until one is made by hand (Q83).
+    pub(super) fn restored_now(&self) {
+        self.set_restored_at(Some(now()));
     }
 
     /// Settings that a backup does not need to follow: no backup is made.
@@ -169,7 +178,8 @@ impl Engine {
             Err(error) => return Err(error),
         };
         let contents = self.contents()?;
-        let made = backup::write(&self.backup_folder(), &contents, &key);
+        let spare_before = held(&self.settings).restored_at;
+        let made = backup::write(&self.backup_folder(), &contents, &key, spare_before);
         let mut keeping = self.keeping();
         match made {
             Ok(path) => {
@@ -187,7 +197,7 @@ impl Engine {
     /// Something a backup holds has changed.
     pub(super) fn kept_things_changed(&self) {
         let settings = held(&self.settings).clone();
-        if settings.back_up_after_changes && !settings.hold_backups {
+        if settings.back_up_after_changes {
             // A failure shows on the backup tab.
             let _ = self.back_up();
         }
@@ -195,14 +205,14 @@ impl Engine {
 
     /// After an unlock: a change made while locked is backed up now.
     pub(super) fn back_up_if_waiting(&self) {
-        if self.keeping().waiting && !held(&self.settings).hold_backups {
+        if self.keeping().waiting {
             let _ = self.back_up();
         }
     }
 
     pub fn backup_view(&self) -> BackupView {
         let key = self.backup_key().ok();
-        let files = backup::made(&self.backup_folder())
+        let files: Vec<FileView> = backup::made(&self.backup_folder())
             .into_iter()
             .map(|made| FileView {
                 opens: key
@@ -213,11 +223,18 @@ impl Engine {
                 made: made.made,
             })
             .collect();
+        // Backups from before the last restore are in the folder, and kept.
+        let restored_at = held(&self.settings).restored_at;
+        let held_back = restored_at.is_some_and(|at| {
+            files
+                .iter()
+                .any(|file| file.made < at && file.opens != Some(false))
+        });
         let keeping = self.keeping();
         let paper_checked = held(&self.settings).paper_checked;
         BackupView {
             folder: self.backup_folder().display().to_string(),
-            held: held(&self.settings).hold_backups,
+            held: held_back,
             files,
             waiting: keeping.waiting,
             trouble: keeping.trouble.clone(),
@@ -270,7 +287,6 @@ impl Engine {
         settings.only_when_away = from.only_when_away;
         settings.hide_amounts = from.hide_amounts;
         settings.back_up_after_changes = from.back_up_after_changes;
-        settings.hold_backups = false;
         self.change_settings(settings)?;
         self.show_wallet()?;
         self.activity_changed();
@@ -353,16 +369,6 @@ impl Engine {
             settings.paper_checked = Some(now());
             let _ = self.save_settings_quietly(settings);
         }
-    }
-
-    /// After a restore from the words: backups from before in the folder
-    /// are kept from being pushed out.
-    pub(super) fn hold_backups_if_any_from_before(&self) {
-        let Ok(key) = self.backup_key() else { return };
-        let before = backup::made(&self.backup_folder())
-            .iter()
-            .any(|made| backup::read(Path::new(&made.path), &key).is_ok());
-        self.hold_backups(before);
     }
 }
 

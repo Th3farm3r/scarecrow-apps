@@ -147,6 +147,8 @@ pub struct Outgoing<'a> {
 
 pub struct Records {
     connection: Connection,
+    /// The file held records of another schema, which were dropped.
+    dropped: bool,
 }
 
 impl Records {
@@ -156,11 +158,16 @@ impl Records {
         let connection = Connection::open(path)?;
         connection.pragma_update(None, "journal_mode", "WAL")?;
         connection.pragma_update(None, "synchronous", "NORMAL")?;
-        let mut records = Records { connection };
+        let mut records = Records {
+            connection,
+            dropped: false,
+        };
         let version: u32 = records
             .connection
             .pragma_query_value(None, "user_version", |row| row.get(0))?;
         if version != SCHEMA_VERSION {
+            // Version 0 is a new file.
+            records.dropped = version != 0;
             let change = records.connection.transaction()?;
             for table in TABLES {
                 change.execute_batch(&format!("DROP TABLE IF EXISTS {table}"))?;
@@ -171,6 +178,12 @@ impl Records {
         }
         records.connection.execute_batch(KEPT)?;
         Ok(records)
+    }
+
+    /// Whether the file held records of another schema, which were dropped
+    /// when it was opened: labels, contacts and notes with them (Q83).
+    pub fn were_dropped(&self) -> bool {
+        self.dropped
     }
 
     // ---- Addresses ----

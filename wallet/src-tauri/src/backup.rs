@@ -393,8 +393,15 @@ fn write_new_with(
 }
 
 /// Writes a backup beside the old ones, reads it back and compares it, then
-/// keeps the newest [`KEPT`]. A file that is not the same is removed.
-pub fn write(folder: &Path, contents: &Contents, key: &[u8; 32]) -> Result<PathBuf, BackupError> {
+/// keeps the newest [`KEPT`], and every one made before `spare_before`: the
+/// backups from before a restore (DECISIONS.md, Q83). A file that is not the
+/// same is removed.
+pub fn write(
+    folder: &Path,
+    contents: &Contents,
+    key: &[u8; 32],
+    spare_before: Option<u64>,
+) -> Result<PathBuf, BackupError> {
     // Nothing is written that could not be restored.
     check(contents)?;
     let bytes = seal(contents, key)?;
@@ -423,6 +430,7 @@ pub fn write(folder: &Path, contents: &Contents, key: &[u8; 32]) -> Result<PathB
     let own = made(folder)
         .into_iter()
         .filter(|made| Path::new(&made.path) != path)
+        .filter(|made| spare_before.is_none_or(|before| made.made >= before))
         .filter(|made| read(Path::new(&made.path), key).is_ok());
     for old in own.skip(KEPT - 1) {
         let _ = fs::remove_file(&old.path);
@@ -620,9 +628,9 @@ mod tests {
         // Five written while the clock was an hour ahead.
         let ahead = 1_797_631_440 + 3600;
         for step in 0..5 {
-            write(&folder, &contents(ahead + step * 61), &key).unwrap();
+            write(&folder, &contents(ahead + step * 61), &key, None).unwrap();
         }
-        let now = write(&folder, &contents(1_797_631_440), &key).unwrap();
+        let now = write(&folder, &contents(1_797_631_440), &key, None).unwrap();
         assert!(now.exists(), "the new backup stays");
         assert_eq!(made(&folder).len(), KEPT);
     }
@@ -692,11 +700,11 @@ mod tests {
         let start = 1_797_631_440;
         let mut written = Vec::new();
         for step in 0..7 {
-            written.push(write(&folder, &contents(start + step * 61), &key).unwrap());
+            written.push(write(&folder, &contents(start + step * 61), &key, None).unwrap());
         }
         // Two in the same second do not overwrite each other, and the later
         // one is the newer.
-        written.push(write(&folder, &contents(start + 6 * 61), &key).unwrap());
+        written.push(write(&folder, &contents(start + 6 * 61), &key, None).unwrap());
         let kept = made(&folder);
         assert_eq!(kept.len(), KEPT);
         assert_eq!(kept[0].made, start + 6 * 61);
@@ -711,11 +719,34 @@ mod tests {
         );
         // Another wallet's backup with the same kind of name is not counted.
         let other = key_of_other();
-        let stranger = write(&folder, &contents(start - 600), &other).unwrap();
-        write(&folder, &contents(start + 7 * 61), &key).unwrap();
+        let stranger = write(&folder, &contents(start - 600), &other, None).unwrap();
+        write(&folder, &contents(start + 7 * 61), &key, None).unwrap();
         assert!(stranger.exists());
         let back = read(Path::new(&kept[0].path), &key).unwrap();
         assert_eq!(back.summary().notes, 1);
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// Backups made before a restore are never pushed out by those made
+    /// after it (DECISIONS.md, Q83).
+    #[test]
+    fn backups_from_before_a_restore_are_spared() {
+        let folder = folder("spared");
+        let key = key(&[7; 32]);
+        let start = 1_797_631_440;
+        let before: Vec<PathBuf> = (0..5)
+            .map(|step| write(&folder, &contents(start + step * 61), &key, None).unwrap())
+            .collect();
+        let restored = start + 10 * 61;
+        for step in 11..20 {
+            write(&folder, &contents(start + step * 61), &key, Some(restored)).unwrap();
+        }
+        assert!(before.iter().all(|path| path.exists()));
+        assert_eq!(made(&folder).len(), 5 + KEPT);
+        // Without it, the newest five are kept.
+        write(&folder, &contents(start + 20 * 61), &key, None).unwrap();
+        assert!(!before.iter().any(|path| path.exists()));
+        assert_eq!(made(&folder).len(), KEPT);
         fs::remove_dir_all(&folder).unwrap();
     }
 
@@ -723,7 +754,7 @@ mod tests {
     fn a_backup_past_the_limit_is_not_written_and_says_so() {
         let folder = folder("big");
         let key = key(&[7; 32]);
-        write(&folder, &contents(1_797_631_440), &key).unwrap();
+        write(&folder, &contents(1_797_631_440), &key, None).unwrap();
         let mut big = contents(1_797_631_500);
         big.notes = (0..6_000)
             .map(|number| Note {
@@ -731,7 +762,10 @@ mod tests {
                 note: "n".repeat(MOST_NOTE),
             })
             .collect();
-        assert_eq!(write(&folder, &big, &key), Err(BackupError::WouldBeTooBig));
+        assert_eq!(
+            write(&folder, &big, &key, None),
+            Err(BackupError::WouldBeTooBig)
+        );
         assert_eq!(made(&folder).len(), 1, "the older one is as it was");
         assert!(BackupError::WouldBeTooBig.to_string().contains("1 MB"));
         fs::remove_dir_all(&folder).unwrap();

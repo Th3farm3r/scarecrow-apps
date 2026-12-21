@@ -108,7 +108,7 @@ jobs:
           pnpm install --frozen-lockfile --filter '@scarecrow/wallet...'
           pnpm --filter @scarecrow/wallet build
       - name: Lints
-        run: cargo clippy -p scarecrow-wallet -p local-network --all-targets --locked -- -D warnings
+        run: cargo clippy -p scarecrow-wallet -p scarecrow-away -p scarecrow-tied -p local-network --all-targets --locked -- -D warnings
       - name: How long the disks take to flush, as the node does after each share
         env:
           WORK: ${{ runner.temp }}

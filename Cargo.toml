@@ -1,5 +1,5 @@
 [workspace]
-members = ["barn/indexer", "testing/local-network", "wallet/away", "wallet/src-tauri"]
+members = ["barn/indexer", "testing/local-network", "wallet/away", "wallet/src-tauri", "wallet/tied"]
 resolver = "3"
 
 [workspace.package]

@@ -259,10 +259,20 @@ async fn run_once(
         .kill_on_drop(true);
     #[cfg(windows)]
     command.creation_flags(NO_WINDOW);
+    // A wallet that is killed or crashes leaves no node mining (Q84).
+    scarecrow_tied::tie(command.as_std_mut());
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(error) => return Some((Problem::Program, error.to_string())),
     };
+    #[cfg(windows)]
+    if let Some(process) = child.raw_handle()
+        && let Err(error) = scarecrow_tied::tied(process)
+    {
+        // The node runs untied: a wallet that ends without stopping it
+        // still ends it at its next start, by the running file.
+        tracing::warn!("the node could not be tied to the wallet: {error}");
+    }
     if let Some(process) = child.id() {
         let running = RunningNode { process, rpc };
         if let Ok(text) = serde_json::to_string(&running) {

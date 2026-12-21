@@ -4970,6 +4970,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "scarecrow-tied"
+version = "0.1.0-rc.2"
+dependencies = [
+ "libc",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "scarecrow-wallet"
 version = "0.1.0-rc.2"
 dependencies = [
@@ -4988,6 +4996,7 @@ dependencies = [
  "sc-primitives",
  "sc-wallet",
  "scarecrow-away",
+ "scarecrow-tied",
  "serde",
  "serde_json",
  "sha2",

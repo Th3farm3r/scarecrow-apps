@@ -24,6 +24,7 @@ jsonrpsee-ws-client = { workspace = true }
 qrcodegen = "=1.8.0"
 rusqlite = { workspace = true }
 scarecrow-away = { path = "../away" }
+scarecrow-tied = { path = "../tied" }
 sc-crypto = { workspace = true }
 sc-primitives = { workspace = true }
 sc-wallet = { workspace = true }

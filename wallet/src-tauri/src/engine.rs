@@ -353,6 +353,11 @@ impl Engine {
         });
         if engine.vault.exists() {
             engine.paper_checked_now_if_never(false);
+            // Records of another version were dropped, with their labels,
+            // contacts and notes (Q83).
+            if engine.records().were_dropped() {
+                engine.restored_now();
+            }
             // Mining goes on as it was left.
             if engine.folder.join("mining-on").exists() {
                 engine.change(|status| status.mining.on = true);
@@ -459,7 +464,7 @@ impl Engine {
         aside(move || engine.vault.restore(&phrase, &passphrase)).await?;
         self.begin_records(RESTORED_ADDRESSES, true)?;
         self.paper_checked_now_if_never(true);
-        self.hold_backups_if_any_from_before();
+        self.restored_now();
         Ok(())
     }
 
@@ -503,6 +508,8 @@ impl Engine {
             records.note_must_find_addresses(true)?;
             drop(records);
             self.read_again();
+            // Labels, contacts and notes went with them (Q83).
+            self.restored_now();
         }
         self.use_now();
         self.show_wallet()?;
@@ -787,7 +794,9 @@ impl Engine {
     }
 
     pub fn change_settings(&self, new: Settings) -> Result<(), Trouble> {
-        let new = new.within_limits();
+        let mut new = new.within_limits();
+        // Only the wallet sets it (Q83).
+        new.restored_at = held(&self.settings).restored_at;
         if let Some(own) = &new.own_node
             && !own.rpc.ip().is_loopback()
         {

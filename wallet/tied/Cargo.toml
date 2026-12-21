@@ -1,0 +1,20 @@
+[package]
+name = "scarecrow-tied"
+description = "The node the Scarecrow wallet starts ends with the wallet, even when the wallet is killed"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Not the workspace's lints, as in wallet/away: the calls to the system need
+# `unsafe`, and `forbid` could not be lifted there. Every other crate keeps
+# `forbid`.
+[lints.rust]
+unsafe_code = "deny"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "=0.2.191"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }

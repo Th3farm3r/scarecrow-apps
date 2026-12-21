@@ -8,7 +8,7 @@ The wallet with a window leads you through all of it. At its first start it make
 
 ## Backup
 
-The 24 words bring back your straw, every address and everything the chain holds. They don't bring back what's only on your computer: labels, contacts, notes and settings. For those, the wallet writes a backup file after each change, in a Scarecrow folder in your documents. It holds no keys, and only your 24 words open it, so you can keep it anywhere. The newest 5 are kept. To bring one back, restore the wallet from its words, then open Settings, Backup, "Restore from a file". The wallet shows what the file holds before it brings anything back. Until you do, it makes no backup by itself, so the files from before stay as they are.
+The 24 words bring back your straw, every address and everything the chain holds. They don't bring back what's only on your computer: labels, contacts, notes and settings. For those, the wallet writes a backup file after each change, in a Scarecrow folder in your documents. It holds no keys, and only your 24 words open it, so you can keep it anywhere. The newest 5 are kept. To bring one back, restore the wallet from its words, then open Settings, Backup, "Restore from a file". The wallet shows what the file holds before it brings anything back. The backups it makes after a restore never push out the files from before, wherever you keep them, until you press "Back up now".
 
 "Check my paper" asks for three of your words and says only whether they're right. The wallet asks you to look at your paper twice a year.
 

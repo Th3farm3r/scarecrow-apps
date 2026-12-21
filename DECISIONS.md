@@ -203,6 +203,10 @@ and left its node behind, the next start ends that one first, after making sure
 that the process is the node of this folder. A node that ends is started again,
 later each time.
 
+Since group 12 of the audit (Q84), a node also ends with a wallet that is
+killed or crashes, on Linux and Windows: the next start's check stays, for a
+node that could not be tied.
+
 ### Q25. One transfer spends from one address (A4, 2026-12-16)
 
 The chain has accounts, so a transfer takes from one address, while the wallet
@@ -701,7 +705,8 @@ The designer's ruling (the wallet before the start, step 3 of 6). Defaults:
   or one is made by hand. Otherwise the new wallet's nearly empty backups
   would push the old ones out of the newest 5. Only files that open with
   this wallet's words are counted and removed; another wallet's stay.
-  Noting the paper as checked is no reason for a backup.
+  Noting the paper as checked is no reason for a backup. Replaced by Q83:
+  the hold was decided once, for the folder as it was then.
 - **Restoring** reads at most 1 MiB, refuses fields it doesn't know, and
   checks every value as the wallet would have when it kept it. It shows how
   many labels, contacts and notes it brings back before it does. Labels and
@@ -957,3 +962,65 @@ Tested: a wallet of `0.1.0-rc.4` hears of `0.1.0` and of `0.1.0-rc.5`;
 `rc.10` is above `rc.9`; the highest is found in a list out of order; a
 release is not told of a newer pre-release. On rc.4 the first two compared
 equal, and a list was not read.
+
+### Q83. Backups from before a restore are kept wherever they are (2026-12-21)
+
+The audit of rc.4 found (wallet F1) that the hold of Q76 was decided once,
+at the restore, by the backup folder as it was then. On a new computer
+that is the empty one in Documents: a folder chosen next, or the old files
+copied in after the restore, were not held, and the fifth change pushed
+out the last backup from before, with the labels, contacts and notes in
+it. Records that were lost and made again on unlock, and settings that
+could not be read, gave no hold at all.
+
+- **The wallet notes the time of the restore** in its settings
+  (`restored_at`). Backups made before then that open with this wallet's
+  words are never removed by its own backups, in any folder. The newest 5
+  are kept among the others, as before. Backups go on being made, so a
+  change after the restore is never without one.
+- **A backup by hand ends it.** Bringing a backup back no longer does: the
+  others from before may still be wanted, and the screen says that "Back
+  up now" starts afresh.
+- **It counts as a restore** when the wallet is restored from its words,
+  when unlocking finds fewer addresses in the records than the key file
+  counts (the records were lost), when the records were of another
+  version and were dropped, and when `settings.json` is there but cannot
+  be read.
+- **The notice** on the Backup screen is shown while files from before the
+  restore are in the folder, as it is now.
+- **Only the wallet sets the time**: what the interface sends back is not
+  taken, and a backup never carries it. It is written only when set, and
+  the old `hold_backups` is read and never written, so a backup made now
+  still opens in a wallet of rc.4.
+
+Tested: on a new computer, five changes after the restore leave every
+backup from before, in a folder chosen after the restore and in files
+copied into the usual folder after it; then a backup by hand, and five
+more, leave the newest 5. Unreadable settings, then lost records, keep
+them too. On rc.4 the files from before were gone after five changes in
+both tests.
+
+### Q84. A node ends with its wallet (2026-12-21)
+
+The audit of rc.4 found that a wallet killed or crashed left its node
+running, and mining if it was, with nobody to see it until the wallet
+started again. Ruled in to-agent/0083: a Job Object on Windows and
+`PR_SET_PDEATHSIG` on Linux.
+
+- **`wallet/tied`**, a crate of its own, as `wallet/away` is: the system
+  calls need `unsafe`, which every other crate forbids.
+- **Linux:** the node is started with the signal to end (SIGKILL) when the
+  thread that started it ends. The wallet starts the node from its
+  runtime's threads, which live as long as the wallet. If the wallet ended
+  before the node was set up, the node does not start.
+- **Windows:** the node is put in a job, made once for the wallet and never
+  closed, which ends everything in it when its last handle closes: the
+  system closes it when the wallet ends in any way. If the node cannot be
+  put in it, a line says so in the wallet's log and the node runs; the
+  check at the next start (Q24) still ends a node left behind.
+- macOS is not built, and nothing is done there.
+
+Tested: a wallet, run as a process of its own, starts its node and is then
+killed; its node is gone at once. On rc.4 it ran on after 10 s, and the
+test ended it. The Windows side is built and linted for Windows here, as a
+crate; the wallet with it is built and tested on Windows by Packages.

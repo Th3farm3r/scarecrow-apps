@@ -202,8 +202,8 @@ function File({ view, read }: { view: BackupView; read: () => Promise<void> }) {
       {view.held && (
         <p className="notice">
           Backups from before you restored the wallet are in this folder. Bring the newest
-          one back first, below. Until then the wallet makes no backup by itself, so that
-          they stay. Back up now starts afresh.
+          one back, below, if you haven't. The wallet's own backups never push them out.
+          Back up now starts afresh: after it, the newest 5 are kept, as usual.
         </p>
       )}
       {view.waiting && (

@@ -1350,3 +1350,18 @@ Audit item 24, the two additions the designer asked for (to-agent/0090).
   with an author, a JPEG with EXIF, a picture removed but still in the
   history, a machine's IPv6 address, and documentation and loopback ones. On
   rc.4's scripts the four that must fail all passed.
+
+### Q98. The node pinned at its main after the audit (2026-12-21)
+
+The apps now pin the node at `c5febb8`, its `main` with part A of the audit
+(to-agent/0090), instead of rc.4's `6d1b9ef`.
+
+- **The upload limit's text** in the docs' "Run a node" page and beside the
+  wallet's choice says what node Q158 made of it: it is shared fairly among
+  the nodes that ask, whatever they ask for, and each node gets at most
+  256 KiB a second of answers, with a limit or without. Before, it said the
+  limit slowed only the help to nodes catching up.
+- **The handshake's `best_block_work`** and the node's new counters reach
+  neither app: the node's RPC does not serve them, and nothing here reads
+  the handshake or `NodeStats`. The apps compile and pass against the new
+  pin unchanged.

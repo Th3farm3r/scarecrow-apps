@@ -340,9 +340,10 @@ export function Traffic() {
               ))}
             </select>
             <span className="hint">
-              It slows, on average, what you give to nodes that are catching up. One large
-              answer may still go out at full speed, and the next ones wait. Your own
-              shares and blocks, and new ones passed on, are never held back.
+              It is shared fairly among the nodes that ask you for shares and blocks, on
+              average: one large answer may still go out at full speed, and the next ones
+              wait. Each node gets at most 256 KiB a second of answers in any case. Your
+              own shares and blocks, and new ones passed on, are never held back.
             </span>
             <Trouble of={task} />
           </div>

@@ -1132,7 +1132,9 @@ The decisions:
   against its SHA-256. Tauri takes it through `NSIS_PATH`. The file is the
   one Tauri fetched before: its SHA-1 is Tauri's own. Tauri still fetches
   its plugin, `nsis_tauri_utils` 0.6.1, which it checks by SHA-256 itself.
-  The build fails if Tauri fetched NSIS anyway.
+  The build fails if Tauri fetched NSIS anyway. Its unpacked files get the
+  commit's time, as the wallet's own do: the installer keeps each plugin's
+  time, and two builds differed by them once.
 - **Actions** are pinned by the hash of a commit: `actions/checkout`
   v4.4.0, `actions/setup-node` v4.4.0 (the check job on Linux only), and
   `actions/upload-artifact` v4.6.2.

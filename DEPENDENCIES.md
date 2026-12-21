@@ -42,6 +42,7 @@ when it is installed (`pnpm-workspace.yaml`).
 | `windows-sys`, on Windows               | 0.61.2                      | MIT or Apache-2.0  | the wallet                      | For "only when I'm away", in `wallet/away` (Q80), and the node's job, in `wallet/tied` (Q84). Already built for Tauri; no crate is added.                                        |
 | `libc`, on Linux                        | 0.2.191                     | MIT or Apache-2.0  | the wallet                      | Ends the node with a wallet that is killed, in `wallet/tied` (Q84). Already built for Tokio; no crate is added.                                                                  |
 | sha2                                    | 0.11.3                      | MIT or Apache-2.0  | the wallet                      | The checksums on the About screen                                                                                                                                                |
+| dunce                                   | 1.0.5                       | CC0 or Apache-2.0  | the wallet                      | The path shown, without the `\\?\` that Windows puts before a canonical path (Q89).                                                                                              |
 | chacha20poly1305, hkdf, sha3            | 0.11.0, 0.13.0, 0.12.0      | MIT or Apache-2.0  | the wallet                      | Seal the backup file under a key from the 24 words. The node's key file uses the same, at the same versions, so nothing new is built.                                            |
 | ureq, with rustls                       | 3.6.0                       | MIT or Apache-2.0  | the wallet                      | Asks GitHub for the newest release when the button is pressed, and nothing else                                                                                                  |
 | marked                                  | 18.4.1                      | MIT                | the website, the wallet's build | Turns the documentation's Markdown into pages when they are made, and into the wallet's help when it is built. No dependencies, and nothing of it is in the pages or the wallet. |
@@ -62,7 +63,7 @@ Each download is checked against its SHA-256 in `wallet/release`.
 | linuxdeploy                | 1-alpha-20251107-1  | Collects the libraries of the AppImage                                                   |
 | Tauri's GTK script for it  | of Tauri's CLI 2.13 | Collects what GTK loads by itself                                                        |
 | AppImage's `type2-runtime` | 20251108            | The first part of the AppImage, which opens the rest. MIT, with parts of other licences. |
-| NSIS, with Tauri's plugin  | 3.13, 0.6.1         | The Windows installer. Tauri fetches both and compares their checksums.                  |
+| NSIS, with Tauri's plugin  | 3.13, 0.6.1         | The installer. Both are checked by SHA-256: NSIS here (Q88), the plugin by Tauri.        |
 
 The AppImage brings Debian's WebKit, GTK and what they need, unchanged but for
 the paths in them. Many are under the LGPL. Their licences are in the AppImage's

@@ -60,6 +60,9 @@ else
         pnpm --filter @scarecrow/wallet test:e2e
 fi
 
+step "Workflows: actions pinned by hash, release files only from passed runs"
+python3 -I ci/check-workflows.py
+
 step "Anonymity"
 ci/check-anonymity.sh
 

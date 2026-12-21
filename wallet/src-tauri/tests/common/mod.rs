@@ -49,10 +49,13 @@ pub fn wallet_with(folder: &Folder, net: &Net, on_battery: fn() -> bool) -> Arc<
 }
 
 /// Waits until the wallet's status is as it should be, and returns it. The time
-/// is for a slow machine where several wallets sync at once.
+/// is for a slow machine where several wallets sync at once. GitHub's Windows
+/// runners differ by three times from one run to the next, so they get twice
+/// as long (Q89).
 pub async fn wait(engine: &Engine, what: &str, is: impl FnMut(&Status) -> bool) -> Status {
+    let seconds = if cfg!(windows) { 600 } else { 300 };
     let mut status = engine.status();
-    let waiting = tokio::time::timeout(Duration::from_secs(300), status.wait_for(is));
+    let waiting = tokio::time::timeout(Duration::from_secs(seconds), status.wait_for(is));
     let found = waiting.await.map(|found| found.unwrap().clone());
     found.unwrap_or_else(|_| panic!("{what}: {:#?}", *engine.status().borrow()))
 }

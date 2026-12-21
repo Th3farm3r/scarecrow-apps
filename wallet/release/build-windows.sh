@@ -80,14 +80,32 @@ cp "$node_files/scarecrowd.exe" "wallet/release-files/scarecrowd-$target.exe"
 wallet/release/check-paths.sh "$built/scarecrow-wallet.exe" "$node_files/scarecrowd.exe"
 # The installer holds the time of each file.
 find wallet/release-files LICENSE-* "$built/scarecrow-wallet.exe" -type f -exec touch -d "@$SOURCE_DATE_EPOCH" {} +
+# NSIS, fixed by its SHA-256 (Q88). Tauri would fetch the same file and check
+# it by SHA-1 only. Given NSIS_PATH, it takes this one. Its plugin, which it
+# still fetches, it checks by SHA-256 itself.
+curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$root/nsis.zip" \
+    https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip
+echo "ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8  $root/nsis.zip" | sha256sum --check --quiet
+python -I -m zipfile -e "$(windows "$root/nsis.zip")" "$(windows "$root")"
+NSIS_PATH=$(windows "$root/nsis-3.13")
+export NSIS_PATH
+# Tauri keeps what it fetches here. A folder that appears now means that it
+# did not take ours.
+fetched=$(cygpath --unix "$LOCALAPPDATA")/tauri/NSIS-3.13
+there_before=
+[ ! -e "$fetched" ] || there_before=yes
 # Without the mark that Tauri would write into the program, its checksum stays
 # the one of what was built.
 installer() {
     (cd wallet && pnpm tauri bundle --bundles nsis --ci --no-binary-patching --target $target \
         --config release/windows/bundle.json)
 }
-# Tauri fetches NSIS here, and gives up at the first error of the server.
+# Tauri fetches NSIS's plugin here, and gives up at the first error of the server.
 installer || { sleep 60; installer; } || { sleep 300; installer; }
+[ -n "$there_before" ] || [ ! -e "$fetched" ] || {
+    echo "Tauri fetched NSIS itself, checked by SHA-1 only, and did not take the one checked here" >&2
+    exit 1
+}
 version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
 name=scarecrow-wallet-$version-windows-x86_64-setup.exe
 cp "$built"/bundle/nsis/*-setup.exe "$out/$name"

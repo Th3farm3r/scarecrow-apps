@@ -477,8 +477,9 @@ async fn mining_switched_on_before_the_start_waits_for_it() {
             .unwrap()
             .as_secs()
     };
-    // The stand-in counts its 90 seconds, which leave room for a slow sync, from its own start, which is
-    // between these two moments.
+    // The stand-in counts its seconds, which leave room for a slow sync, from its own start, which is
+    // between these two moments. A slow Windows runner may sync for minutes (Q89).
+    let starts_in: u64 = if cfg!(windows) { 240 } else { 90 };
     let started = now();
     let engine = Engine::start(scarecrow_wallet::engine::Setup {
         folder: folder.0.clone(),
@@ -487,7 +488,7 @@ async fn mining_switched_on_before_the_start_waits_for_it() {
             "--seed".into(),
             net.listen_address(0),
             "--starts-in".into(),
-            "90".into(),
+            starts_in.to_string(),
         ],
         on_battery: || false,
         idle: || None,
@@ -504,7 +505,7 @@ async fn mining_switched_on_before_the_start_waits_for_it() {
     .await;
     let begins = waiting.mining.begins_at.unwrap();
     assert!(
-        (started + 90..=switched + 91).contains(&begins),
+        (started + starts_in..=switched + starts_in + 1).contains(&begins),
         "{begins}, started {started}, switched {switched}"
     );
     assert!(waiting.mining.on && waiting.mining.running);
@@ -1151,7 +1152,9 @@ async fn a_backup_brings_back_what_the_words_cannot() {
     else {
         panic!("saved")
     };
-    assert!(std::path::Path::new(&copy).starts_with(stick.canonicalize().unwrap()));
+    // As people write it: on Windows without the \\?\ of a canonical path.
+    assert!(!copy.starts_with(r"\\?\"), "{copy}");
+    assert!(std::path::Path::new(&copy).starts_with(dunce::canonicalize(&stick).unwrap()));
     assert_eq!(
         std::fs::read(copy).unwrap(),
         std::fs::read(folder.0.join("wallet.dat")).unwrap()

@@ -305,7 +305,9 @@ impl Engine {
                 "Choose the folder for the copy, by its whole path.",
             ));
         };
-        let folder = folder.canonicalize().unwrap_or(folder);
+        // On Windows a canonical path begins with \\?\, which "Saved as" would
+        // show: dunce leaves it out wherever Windows allows (Q89).
+        let folder = dunce::canonicalize(&folder).unwrap_or(folder);
         if !anyway && let Some(cloud) = backup::synced(&folder, &clouds()) {
             return Ok(KeyCopy::InCloud {
                 cloud: cloud.to_string(),
@@ -374,8 +376,6 @@ impl Engine {
     }
 }
 
-/// A file named in a backup folder the person typed: it must be a folder
-/// that is there.
 /// What became of a full copy of the keys.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
@@ -403,6 +403,8 @@ fn clouds() -> Vec<PathBuf> {
         .collect()
 }
 
+/// A folder the person typed, by its whole path: it must be there. Nothing
+/// typed is `None`.
 pub fn folder_of(text: &str) -> Result<Option<PathBuf>, Trouble> {
     let text = text.trim();
     if text.is_empty() {

@@ -1105,3 +1105,59 @@ its page: the AppImage, the `.deb`, the installer, `PROGRAMS-SHA256SUMS` and
 Not changed here: the bot's `/release` still posts `SHA256SUMS` from GitHub
 without checking `SHA256SUMS.sig` (operations F3). That is asked in the
 report.
+
+### Q88. The Windows build's inputs are checked, and its files are kept only from passed runs (2026-12-21)
+
+The audit (to-agent/0082, items 18 and 19; operations F1 and F2):
+
+- The Windows job kept its files with `if: always()`, before the builds
+  were compared. The Linux job kept them before the comparison and the
+  installs.
+- `actions/setup-node` gave the Node.js that runs Vite, from the runner's
+  cache or GitHub's mirror, unchecked.
+- Tauri fetched NSIS and checked it by SHA-1 only.
+- The actions were pinned by tag, which can be moved.
+
+The decisions:
+
+- **Files kept last.** Each job keeps its release files in its last steps,
+  after the comparison, the installs and the installer's test. The pictures
+  are kept from any run, under `pictures-installer-<commit>`. Packages runs
+  only by hand, never on a pull request.
+- **Node.js** on Windows comes from `ci/install-node.sh`: the zip of the
+  version in `.nvmrc`, from nodejs.org, checked against its SHA-256 in the
+  script, as `build-inside.sh` checks the Linux one. Both Windows jobs use
+  it. The script refuses a `.nvmrc` that names another version.
+- **NSIS** 3.13 is fetched by `wallet/release/build-windows.sh` and checked
+  against its SHA-256. Tauri takes it through `NSIS_PATH`. The file is the
+  one Tauri fetched before: its SHA-1 is Tauri's own. Tauri still fetches
+  its plugin, `nsis_tauri_utils` 0.6.1, which it checks by SHA-256 itself.
+  The build fails if Tauri fetched NSIS anyway.
+- **Actions** are pinned by the hash of a commit: `actions/checkout`
+  v4.4.0, `actions/setup-node` v4.4.0 (the check job on Linux only), and
+  `actions/upload-artifact` v4.6.2.
+- `ci/check-workflows.py`, the node's, is in the whole check. On rc.4 it
+  failed on every action, on both Windows jobs' Node.js, and on the Linux
+  and Windows uploads.
+
+Not changed: the Visual Studio version still cannot be pinned (the node's
+Q129). The audit's other advice, a second Windows build on a machine of the
+Farmer's before he signs, is his to decide.
+
+### Q89. Four small things agreed after rc.3 (2026-12-21)
+
+To-agent/0065 and 0066 agreed them for after rc.3, and to-agent/0087 asked
+for them now.
+
+- **Longer waits on Windows.** On GitHub's Windows runners the same tests
+  take from 1 to 3 times as long, by the machine. There the shared `wait`
+  gives 600 s, not 300 s. The test of the miner switched on before the start
+  starts the stand-in 240 s ahead, not 90 s, so that a slow sync still
+  leaves the start ahead.
+- **The processor.** The Windows test job prints the runner's processor and
+  memory before its tests.
+- **"Saved as"** shows the key copy's path without the `\\?\` of a canonical
+  Windows path. `dunce::canonicalize` gives the plain path wherever Windows
+  allows one. The engine's test checks it.
+- **A comment back in place.** The comment on `folder_of` had come to sit
+  above `KeyCopy`.

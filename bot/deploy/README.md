@@ -93,7 +93,10 @@ systemctl enable --now scarecrow-bot-source
 runuser -u scarecrow-bot -- curl -s https://checkip.amazonaws.com
 ```
 
-It must print `51.222.73.158`. If it prints anything else, stop here. Then:
+It must print `51.222.73.158`. If it prints anything else, stop here. The bot
+also binds that address itself, from `BOT_SOURCE_ADDRESS` in
+`scarecrow-bot.service`: if it is not on the machine, the bot stops and says so
+in its log (Q92). Then:
 
 ```
 systemctl enable --now scarecrow-bot
@@ -133,6 +136,15 @@ moment is not news.
   tar -C /opt/scarecrow-bot --no-same-owner -xzf bot-<version>.tar.gz
   ln -sfn bot-<version> /opt/scarecrow-bot/current
   systemctl restart scarecrow-bot
+  ```
+
+  If its release notes say that the units changed, install them first:
+
+  ```
+  install -m 644 /opt/scarecrow-bot/current/bot/deploy/scarecrow-bot.service \
+      /opt/scarecrow-bot/current/bot/deploy/scarecrow-bot-source.service /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl restart scarecrow-bot-source scarecrow-bot
   ```
 
 - **Stop it at once:** `systemctl stop scarecrow-bot`. Nothing else depends on

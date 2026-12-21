@@ -58,6 +58,8 @@ export class Discord {
   readonly sent: Sent[] = [];
   readonly kicked: string[] = [];
   readonly deleted: string[] = [];
+  /** The addresses that the bot's requests and its gateway came from. */
+  readonly from = new Set<string>();
   /** Every request that would change something, for the test of the trial. */
   readonly changes: string[] = [];
   readonly answers = new Map<string, string>();
@@ -490,8 +492,9 @@ export class Discord {
     return [500, { message: `the test's Discord has no ${method} ${path}` }];
   }
 
-  async start() {
+  async start(host = "127.0.0.1") {
     const server = createServer(async (request: IncomingMessage, response) => {
+      this.from.add(request.socket.remoteAddress ?? "");
       let text = "";
       for await (const part of request) text += part;
       const url = new URL(request.url ?? "", "http://discord");
@@ -511,10 +514,13 @@ export class Discord {
       response.end(answer === null ? undefined : JSON.stringify(answer));
     });
     const sockets = new WebSocketServer({ server });
-    sockets.on("connection", (socket) => this.hears(socket));
-    server.listen(0, "127.0.0.1");
+    sockets.on("connection", (socket, request) => {
+      this.from.add(request.socket.remoteAddress ?? "");
+      this.hears(socket);
+    });
+    server.listen(0, host);
     await once(server, "listening");
-    this.base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
+    this.base = `http://${host}:${(server.address() as AddressInfo).port}/api`;
     this.close = async () => {
       for (const socket of sockets.clients) socket.terminate();
       server.closeAllConnections();

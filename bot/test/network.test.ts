@@ -7,7 +7,6 @@ import { startBarn } from "../../barn/web/test/barn.mjs";
 import { type Bench, MINUTE, startBench, until } from "./bench.ts";
 
 const HOUR = 60 * MINUTE;
-const CHECKSUMS = `${"ab".repeat(32)}  scarecrow-0.2.0-linux-x86_64.tar.gz`;
 
 interface TestBarn {
   base: string;
@@ -144,24 +143,25 @@ test("a deep reorganization is told, and every 1,000th block", async () => {
   );
 });
 
-test("a release is told once, with its checksums", async () => {
+test("a release is told once, by its links alone", async () => {
   const repository = "Th3farm3r/scarecrow";
   const page = "https://github.com/Th3farm3r/scarecrow/releases/tag/v0.2.0";
-  bench.releases.set(repository, {
-    repository,
-    version: "v0.2.0",
-    page,
-    checksums: CHECKSUMS,
-  });
+  bench.releases.set(repository, { repository, version: "v0.2.0", page });
   const before = news().length;
   await bench.bot.lookForReleases();
   await bench.bot.lookForReleases();
   const told = news().slice(before);
   assert.equal(told.length, 1);
   assert.ok(told[0]?.startsWith(`New release of ${repository}: v0.2.0`));
-  assert.ok(told[0]?.includes(CHECKSUMS));
-  const answer = await command("release");
-  assert.ok(answer.includes(CHECKSUMS) && answer.includes("f963574d19af7a99"));
+  // The bot checks no signature, so it vouches for no checksum: the page
+  // that lists them, and the page that says how to check them.
+  for (const answer of [told[0] as string, await command("release")]) {
+    assert.ok(
+      answer.includes(page) && answer.includes("https://donotbuystraw.com/docs/download"),
+    );
+    assert.doesNotMatch(answer, /[0-9a-f]{64} {2}/);
+    assert.doesNotMatch(answer, /```/);
+  }
 });
 
 test("a summary at midnight, once", async () => {

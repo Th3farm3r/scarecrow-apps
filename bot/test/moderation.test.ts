@@ -207,6 +207,37 @@ test(
 );
 
 test(
+  "spam with a recovery phrase in it is moderated as usual, and the log shows no phrase",
+  withBench({}, async (bench) => {
+    const { discord } = bench;
+    const bad = discord.join("Bea");
+    await until("held", () => discord.isHeld(bad));
+    await bench.pass(11 * MINUTE);
+    const phrase =
+      "legal winner thank year wave sausage worth useful legal winner thank yellow";
+    const spammed = discord.write(
+      bad,
+      "general",
+      `Support desk: https://example.com ${phrase}`,
+    );
+    await logged(bench, /first message with a link/);
+    await until("it is gone", () => discord.deleted.includes(spammed));
+    assert.ok(discord.timedOut(bad) !== null, "and the rules' timeout");
+    // The log quotes what it deleted in an embed, for `/undo`.
+    const quoted = discord.sent
+      .filter((one) => one.channel === "mod-log")
+      .map(({ content, embed }) => `${content} ${embed ?? ""}`);
+    assert.ok(
+      quoted.every((one) => !one.includes("sausage")),
+      "the log holds no phrase",
+    );
+    assert.ok(
+      quoted.some((one) => one.includes("https://example.com [a recovery phrase]")),
+    );
+  }),
+);
+
+test(
   "spam: a second time after more than a day is a first time again",
   withBench({}, async (bench) => {
     const { discord } = bench;

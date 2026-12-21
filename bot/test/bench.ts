@@ -41,6 +41,8 @@ export interface Asked {
 /** Plays the model: a test says what it answers. */
 export class Model {
   readonly asked: Asked[] = [];
+  /** The addresses that the bot's questions came from. */
+  readonly from = new Set<string>();
   answer: (asked: Asked) => string = () => "Yes. Run `scarecrowd --mine`.";
   /** What it says to a question, letter by letter. A bare word is a fixed answer. */
   raw: (asked: Asked) => string = (asked) => {
@@ -59,8 +61,9 @@ export class Model {
   base = "";
   stop = async () => {};
 
-  async start() {
+  async start(host = "127.0.0.1") {
     const server = createServer(async (request, response) => {
+      this.from.add(request.socket.remoteAddress ?? "");
       let text = "";
       for await (const part of request) text += part;
       const body = JSON.parse(text);
@@ -91,9 +94,9 @@ export class Model {
         }),
       );
     });
-    server.listen(0, "127.0.0.1");
+    server.listen(0, host);
     await once(server, "listening");
-    this.base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    this.base = `http://${host}:${(server.address() as AddressInfo).port}`;
     this.stop = async () => {
       server.closeAllConnections();
       server.close();
@@ -113,6 +116,8 @@ export interface Options {
   start?: number;
   /** Whether the test network has started. It has, unless a test says not. */
   started?: boolean;
+  /** Where the test's Discord and model listen. */
+  host?: string;
 }
 
 /** 2026-12-16, a Wednesday, at noon. */
@@ -125,9 +130,9 @@ export async function startBench(options: Options = {}) {
   const insults = join(folder, "insults.txt");
   cpSync(join(root, "bot/insults.txt"), insults);
   const discord = new Discord(options.permissions);
-  await discord.start();
+  await discord.start(options.host);
   const model = new Model();
-  await model.start();
+  await model.start(options.host);
   const clock = { time: options.start ?? NOON };
   const now = () => clock.time;
   const config: Config = {

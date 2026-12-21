@@ -19,9 +19,10 @@ import { Away, type Barn, type Status } from "./barn.ts";
 import { Commands, commandList } from "./commands.ts";
 import type { Config } from "./config.ts";
 import type { Topic } from "./knowledge.ts";
+import { ownLinksOnly } from "./links.ts";
 import { Moderation, type Place } from "./moderation.ts";
 import { CHAIN_FACTS, Network } from "./network.ts";
-import { holdsPhrase } from "./phrase.ts";
+import { hidePhrase, holdsPhrase } from "./phrase.ts";
 import type { Release } from "./releases.ts";
 import { weekly } from "./reports.ts";
 import { Pace, type Patterns, Spam } from "./rules.ts";
@@ -90,6 +91,8 @@ export class Bot {
   private readonly looked = new Map<string, number>();
   private readonly asked = new Map<string, { times: number[]; told: boolean }>();
   private readonly heard = new Map<string, Said[]>();
+  /** When each member was last told about a phrase they posted. */
+  private readonly phraseTold = new Map<string, number>();
   private readonly releases = new Map<string, Release | null>();
   private readonly timers: NodeJS.Timeout[] = [];
   private moderation: Moderation | undefined;
@@ -336,24 +339,18 @@ export class Bot {
       return;
     if (!(channel instanceof TextChannel)) return;
 
-    // First of all, because every minute counts. It goes nowhere else from here.
-    if (holdsPhrase(message.content)) {
-      const helper = message.guild?.roles.cache.find(
-        (role) => role.name === config.roles.helper,
-      );
-      await message.reply({
-        content: phraseAlert(String(helper ?? "A Helper")),
-        allowedMentions: { repliedUser: true, roles: helper ? [helper.id] : [] },
-        failIfNotExists: false,
-      });
-      return;
-    }
+    // First of all, because every minute counts (Q90). The message goes, the
+    // member and the Helpers are told at most once an hour, and the rules
+    // below see it with the phrase out of sight. Nothing answers it.
+    const phrase = holdsPhrase(message.content);
+    if (phrase) await this.phrasePosted(message, channel);
+    const content = phrase ? hidePhrase(message.content) : message.content;
 
     const member =
       message.member ?? (await message.guild?.members.fetch(message.author.id));
     if (!member) return;
     const before = this.heard.get(channel.id) ?? [];
-    const said = { author: member.displayName, text: message.content.slice(0, 1000) };
+    const said = { author: member.displayName, text: content.slice(0, 1000) };
     const isPublic = channel.name !== config.channels.log;
 
     if (isPublic && !moderation.isExempt(member)) {
@@ -363,7 +360,7 @@ export class Bot {
           id: message.id,
           channel: channel.id,
           member: member.id,
-          text: message.content,
+          text: content,
           mentions:
             message.mentions.users.size +
             message.mentions.roles.size +
@@ -373,7 +370,7 @@ export class Bot {
         now(),
       );
       store.wrote(member.id);
-      const cause = { id: message.id, channel, text: message.content };
+      const cause = { id: message.id, channel, text: content };
       if (finding) {
         await moderation.spam(member, cause, finding);
         return;
@@ -381,13 +378,37 @@ export class Bot {
       // Few messages are ever judged: those with a listed word, and those of
       // somebody who writes very fast. Members flag the others.
       const fast = isNew && this.pace.tooFast(member.id, now());
-      if (fast || this.parts.insults.match(message.content)) {
-        if (await this.judge(message, channel, member, before)) return;
+      if (fast || this.parts.insults.match(content)) {
+        if (await this.judge(message, channel, member, before, content)) return;
       }
     }
-    if (!isNew) return;
+    if (!isNew || phrase) return;
     this.heard.set(channel.id, [...before, said].slice(-EARLIER));
     await this.maybeAnswer(message, channel, member, before);
+  }
+
+  /** A recovery phrase was posted: it goes, and its owner and the Helpers are told. */
+  private async phrasePosted(message: Message, channel: TextChannel) {
+    const { config, now } = this.parts;
+    if (config.act) {
+      // Only its owner could want it kept, and a Helper may have been faster.
+      await message.delete().catch((error) => {
+        console.error(`a message with a recovery phrase was not deleted: ${error}`);
+      });
+    }
+    const member = message.author.id;
+    for (const [who, time] of this.phraseTold) {
+      if (time <= now() - HOUR) this.phraseTold.delete(who);
+    }
+    if (this.phraseTold.has(member)) return;
+    this.phraseTold.set(member, now());
+    const helper = message.guild?.roles.cache.find(
+      (role) => role.name === config.roles.helper,
+    );
+    await channel.send({
+      content: phraseAlert(`<@${member}>`, String(helper ?? "A Helper"), config.act),
+      allowedMentions: { users: [member], roles: helper ? [helper.id] : [] },
+    });
   }
 
   /** Has the model judge a message. Says whether it broke a rule. */
@@ -396,9 +417,10 @@ export class Bot {
     channel: TextChannel,
     member: GuildMember,
     earlier: Said[],
+    content = hidePhrase(message.content),
   ): Promise<boolean> {
     const { config, now, thinker } = this.parts;
-    const text = message.content.slice(0, 1000);
+    const text = content.slice(0, 1000);
     // Whoever appeals may be angry, and is heard by people alone.
     if (text.trim() === "" || channel.name === config.channels.appeals) return false;
     for (const [id, time] of this.looked) {
@@ -412,7 +434,7 @@ export class Bot {
       return null;
     });
     if (!verdict || verdict.breaks === "nothing") return false;
-    const cause = { id: message.id, channel, text: message.content };
+    const cause = { id: message.id, channel, text: content };
     await this.moderation?.judged(member, cause, verdict);
     return true;
   }
@@ -512,8 +534,11 @@ export class Bot {
         return;
       }
       store.count(now(), { questions: 1, refusals: answer.kind === "refusal" ? 1 : 0 });
-      // The model must never repeat a phrase, whatever it was told.
-      const text = holdsPhrase(answer.text) ? TROUBLE : answer.text;
+      // The model must never repeat a phrase, whatever it was told, nor say
+      // what the scam patterns catch. Its links go to the project alone (Q91).
+      const kept = ownLinksOnly(answer.text);
+      const text =
+        holdsPhrase(answer.text) || this.parts.patterns.match(kept) ? TROUBLE : kept;
       await reply(text);
       store.answered(message.id, channel.id, text, now());
       const own = { author: "Scarecrow bot", text: text.slice(0, 1000) };

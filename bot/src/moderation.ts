@@ -8,6 +8,7 @@ import {
   type TextChannel,
 } from "discord.js";
 import type { Config } from "./config.ts";
+import { ownLinksOnly } from "./links.ts";
 import {
   CEILING,
   type Finding,
@@ -304,7 +305,8 @@ export class Moderation {
       timeout: "That is 30 minutes of quiet.",
       kick: "That was the third time today. The way out is this way.",
     }[kind];
-    const said = `${notice} ${ending}`.trim();
+    // The model wrote the notice: its links go to the project alone (Q91).
+    const said = `${ownLinksOnly(notice)} ${ending}`.trim();
     await this.act(
       {
         kind,

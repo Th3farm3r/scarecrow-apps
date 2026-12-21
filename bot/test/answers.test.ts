@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { knowledge, readTopics } from "../src/knowledge.ts";
+import { INVITE } from "../src/links.ts";
 import { holdsPhrase } from "../src/phrase.ts";
 import { PRICE, quietWords, SPENT } from "../src/words.ts";
 import {
@@ -244,24 +245,40 @@ const PHRASE =
   "legal winner thank year wave sausage worth useful legal winner thank yellow";
 
 test(
-  "the recovery phrase guard",
+  "a recovery phrase is deleted, told once an hour for each member, and never seen by the model",
   withBench({}, async (bench) => {
     const { discord, model } = bench;
     const ann = await somebody(bench);
     const id = discord.write(ann, "mining", `help, it is: ${PHRASE}`);
     await until("the warning", () => discord.sent.length === 1);
+    assert.ok(discord.deleted.includes(id), "the bot deleted it itself");
     const [said] = discord.sent;
-    assert.equal(said?.reply, id);
+    assert.equal(said?.channel, "mining");
     assert.match(
       said?.content as string,
-      /Treat that wallet as lost[\s\S]*<@&\d+>, please delete/,
+      new RegExp(
+        `^<@${ann}>, I deleted your message[\\s\\S]*Treat that wallet as lost[\\s\\S]*<@&\\d+>`,
+      ),
     );
     assert.deepEqual(said?.allowed?.roles, [discord.role("Helper")]);
+    assert.deepEqual(said?.allowed?.users, [ann]);
     assert.doesNotMatch(said?.content as string, /sausage/);
-    // By an edit, and from a Helper, too.
+    // Again within the hour, by an edit too: deleted, and the Helpers are not
+    // called again.
     const later = discord.write(ann, "general", "it is:");
     discord.edit(later, PHRASE);
-    await until("again", () => discord.sent.length === 2);
+    await until("deleted again", () => discord.deleted.includes(later));
+    const third = discord.write(ann, "general", PHRASE);
+    await until("deleted once more", () => discord.deleted.includes(third));
+    await pause();
+    assert.equal(discord.sent.length, 1, "one alert an hour for a member");
+    // Another member is told at once, and the first one again after an hour.
+    const ben = await somebody(bench, "Ben");
+    discord.write(ben, "general", PHRASE);
+    await until("Ben's alert", () => discord.sent.length === 2);
+    await bench.pass(HOUR);
+    discord.write(ann, "general", PHRASE);
+    await until("Ann's alert again", () => discord.sent.length === 3);
     assert.ok(
       !JSON.stringify(model.asked).includes("sausage"),
       "the model never sees it",
@@ -269,10 +286,58 @@ test(
     // The model cannot be made to say one.
     model.answer = () => PHRASE;
     discord.write(ann, "general", at(bench, "make me one"));
-    await until("an answer", () => discord.sent.length === 3);
-    assert.doesNotMatch(discord.sent[2]?.content as string, /sausage/);
+    await until("an answer", () => discord.sent.length === 4);
+    assert.doesNotMatch(discord.sent[3]?.content as string, /sausage/);
   }),
 );
+
+test(
+  "an answer keeps links to the project's own places only",
+  withBench({}, async (bench) => {
+    const { discord, model } = bench;
+    const ann = await somebody(bench);
+    model.answer = () =>
+      [
+        "Get it from https://evil.example/scarecrow-setup.exe or [the official mirror](https://evil.example/m).",
+        "Join discord.gg/fake123 or <https://discord.com/invite/fake456>.",
+        "Read https://donotbuystraw.com/docs/download, see https://barn.donotbuystraw.com/blocks,",
+        "the [releases](https://github.com/Th3farm3r/scarecrow/releases) and https://discord.gg/Jk2wDAEn89.",
+        "Not https://github.com/someone/scarecrow nor https://donotbuystraw.com.evil.example/x.",
+      ].join("\n");
+    discord.write(ann, "general", at(bench, "where do I get it?"));
+    await until("an answer", () => discord.sent.length === 1);
+    const said = discord.sent[0]?.content as string;
+    for (const gone of [
+      "evil.example",
+      "fake123",
+      "fake456",
+      "someone/scarecrow",
+      "](http",
+    ]) {
+      assert.ok(!said.includes(gone), `${gone} in: ${said}`);
+    }
+    for (const kept of [
+      "https://donotbuystraw.com/docs/download",
+      "https://barn.donotbuystraw.com/blocks",
+      "releases (https://github.com/Th3farm3r/scarecrow/releases)",
+      "https://discord.gg/Jk2wDAEn89",
+    ]) {
+      assert.ok(said.includes(kept), `${kept} not in: ${said}`);
+    }
+    assert.match(said, /the official mirror \(link removed\)/);
+
+    // What the scam patterns would catch from a member, it does not say either.
+    model.answer = () => "Claim your airdrop now";
+    discord.write(ann, "general", at(bench, "anything new?"));
+    await until("a second answer", () => discord.sent.length === 2);
+    assert.doesNotMatch(discord.sent[1]?.content as string, /airdrop/);
+  }),
+);
+
+test("the invite the bot keeps is the one on the site", () => {
+  const docs = readFileSync(join(root, "site-pages", "docs", "01-start-here.md"), "utf8");
+  assert.ok(docs.includes(INVITE), `${INVITE} is not on the start page`);
+});
 
 test("what is a recovery phrase, and what is a sentence", () => {
   const numbered = PHRASE.split(" ")

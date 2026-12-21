@@ -90,7 +90,6 @@ test("before the start, a warning and the midnight summary are not told, and a r
     repository,
     version: "v0.2.0",
     page: "https://github.com/Th3farm3r/scarecrow/releases/tag/v0.2.0",
-    checksums: `${"ab".repeat(32)}  scarecrow-0.2.0-linux-x86_64.tar.gz`,
   });
   const before = news().length;
   await bench.bot.lookForReleases();

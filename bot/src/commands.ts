@@ -56,7 +56,11 @@ export const commandList = (topics: Topic[]) => {
         },
       ],
     },
-    { name: "release", description: "The newest release, and how to check it", contexts },
+    {
+      name: "release",
+      description: "The newest release's page, and how to check it",
+      contexts,
+    },
     {
       name: "undo",
       description: "For Helpers: undo something the bot did",
@@ -203,11 +207,12 @@ export class Commands {
     if (all.length === 0) {
       return `There is no release yet. The release key is \`${RELEASE_KEY}\`.`;
     }
+    // Links alone: the bot checks no signature, so it vouches for no checksum
+    // (Q91). The page lists them, and the download page says how to check them.
     return fit(
       [
         ...all.map(
-          ({ repository, version, page, checksums }) =>
-            `**${repository} ${version}**\n${page}\n\`\`\`\n${checksums}\n\`\`\``,
+          ({ repository, version, page }) => `**${repository} ${version}**\n${page}`,
         ),
         `Release key: \`${RELEASE_KEY}\`\nHow to check a file: https://donotbuystraw.com/docs/download`,
       ].join("\n"),

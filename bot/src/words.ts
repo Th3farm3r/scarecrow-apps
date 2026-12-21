@@ -18,8 +18,10 @@ export const NOT_FOUND = "The Barn knows nothing by that name.";
 export const tooMany = (minutes: number) =>
   `You've had five answers this hour. Ask again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}. The documentation is here: ${DOCS}`;
 
-export const phraseAlert = (helper: string) =>
-  `That looks like a recovery phrase, and it is public now. Treat that wallet as lost: make a new one, and send what is left to it. ${helper}, please delete the message.`;
+export const phraseAlert = (member: string, helper: string, deleted: boolean) =>
+  deleted
+    ? `${member}, I deleted your message: it looked like a recovery phrase. Others may have seen it. Treat that wallet as lost: make a new one, and send what is left to it. ${helper}, for your information.`
+    : `${member}, that looks like a recovery phrase, and it is public now. Treat that wallet as lost: make a new one, and send what is left to it. ${helper}, please delete the message.`;
 
 /** An amount in wisps, as straw. */
 export function straw(wisps: string | number): string {

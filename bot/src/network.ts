@@ -29,9 +29,10 @@ type Told = Record<
   { cause: string; level: string; peak: number; stands: boolean }
 >;
 
-export const releaseWords = ({ repository, version, page, checksums }: Release) =>
+// Links alone: the bot checks no signature, so it vouches for no checksum (Q91).
+export const releaseWords = ({ repository, version, page }: Release) =>
   fit(
-    `New release of ${repository}: ${version}\n${page}\n\`\`\`\n${checksums}\n\`\`\`Check the list's signature before you run anything: https://donotbuystraw.com/docs/download`,
+    `New release of ${repository}: ${version}\n${page}\nCheck the list's signature before you run anything: https://donotbuystraw.com/docs/download`,
   );
 
 /** What the bot remembers of a chain. None of it may outlive a rehearsal. */

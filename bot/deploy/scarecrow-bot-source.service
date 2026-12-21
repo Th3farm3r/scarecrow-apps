@@ -3,11 +3,16 @@ Description=The Scarecrow bot's connections leave from the project's address
 Documentation=https://github.com/Th3farm3r/scarecrow-apps
 After=network-online.target nftables.service ufw.service
 Wants=network-online.target
+# A restart or a reload of the firewall, which may flush every table, loads
+# this one again (Q92).
+PartOf=nftables.service
+ReloadPropagatedFrom=nftables.service
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/sbin/nft -f /etc/scarecrow-bot/source.nft
+ExecReload=/usr/sbin/nft -f /etc/scarecrow-bot/source.nft
 
 [Install]
 WantedBy=multi-user.target

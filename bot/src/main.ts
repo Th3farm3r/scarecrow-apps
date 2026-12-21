@@ -9,6 +9,7 @@ import { readConfig } from "./config.ts";
 import { knowledge, readTopics } from "./knowledge.ts";
 import { newestRelease } from "./releases.ts";
 import { Patterns } from "./rules.ts";
+import { bindSource, sourceAddress, sourceProblem } from "./source.ts";
 import { Store } from "./store.ts";
 import { Thinker } from "./thinker.ts";
 
@@ -18,6 +19,27 @@ function needed(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is not set`);
   return value;
+}
+
+// Before anything can connect: the project's address, or nothing (Q92).
+async function fromOwnAddress() {
+  const address = sourceAddress(process.env);
+  if (!address) return;
+  const stop = async () => {
+    const problem = await sourceProblem(address);
+    if (!problem) return;
+    console.error(problem);
+    process.exit(1);
+  };
+  await stop();
+  bindSource(address);
+  setInterval(stop, 60_000).unref();
+}
+try {
+  await fromOwnAddress();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
 }
 
 const token = needed("DISCORD_TOKEN");

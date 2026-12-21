@@ -3,8 +3,6 @@ export interface Release {
   repository: string;
   version: string;
   page: string;
-  /** The list of checksums, as it was published. */
-  checksums: string;
 }
 
 interface Answer {
@@ -31,10 +29,9 @@ export async function newestRelease(
   const response = await get(`${github}/repos/${repository}/releases/latest`);
   if (!response) return null;
   const { tag_name, html_url, assets } = (await response.json()) as Answer;
-  const list = assets.find((asset) => asset.name === "SHA256SUMS");
-  // A release without its list is not finished yet.
-  if (!list) return null;
-  const checksums = (await (await get(list.browser_download_url))?.text())?.trim();
-  if (!checksums) return null;
-  return { repository, version: tag_name, page: html_url, checksums };
+  // A release without its list and the list's signature is not finished yet.
+  // Neither is read: the bot tells of the page, not of its checksums (Q91).
+  const names = new Set(assets.map((asset) => asset.name));
+  if (!names.has("SHA256SUMS") || !names.has("SHA256SUMS.sig")) return null;
+  return { repository, version: tag_name, page: html_url };
 }

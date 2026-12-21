@@ -1163,3 +1163,60 @@ for them now.
   allows one. The engine's test checks it.
 - **A comment back in place.** The comment on `folder_of` had come to sit
   above `KeyCopy`.
+
+### Q90. The bot deletes a recovery phrase, and moderates the rest (2026-12-21)
+
+Audit item 20, ruled in to-agent/0082.
+
+Before, a message with a recovery phrase got an alert that asked a Helper to
+delete it, and nothing else was done with it. So the phrase stayed up until a
+Helper came. And because the bot looked no further, a phrase was a way past the
+rules: spam with twelve list words in it was neither deleted nor logged.
+
+- **Deleted.** With `act` on, the bot deletes the message itself. In the trial
+  mode it still only asks a Helper to.
+- **Told once an hour.** The member and the Helpers are told at most once an
+  hour for each member, also when the phrase comes again or by an edit.
+- **Then moderated as usual,** with each run of 12 or more list words put out
+  of sight as `[a recovery phrase]`. That is all the rules, the model's judge
+  and the log ever see. The bot does not answer such a message.
+
+### Q91. The bot's words link only to the project, and name no checksum (2026-12-21)
+
+Audit item 21, ruled in to-agent/0082, and to-agent/0088 §1.
+
+- **Its own places only.** In the model's answers and in the judge's notices,
+  a link stays only if it goes to `donotbuystraw.com` or one of its
+  subdomains, to the project's two repositories on GitHub, or to the invite on
+  the start page. Other links become `(link removed)`; a masked link keeps its
+  words. An invite without `https://` is removed as well. An answer that the
+  scam patterns would catch from a member is not sent.
+- **No checksums.** `/release` and the news of a release give the release's
+  page and the download page, which says how to check the files. The bot
+  checks no signature, so it vouches for no checksum. It still tells of a
+  release only once both `SHA256SUMS` and `SHA256SUMS.sig` are on its page,
+  but reads neither.
+
+### Q92. The bot sends from the project's address or not at all (2026-12-21)
+
+Audit item 22, ruled in to-agent/0082 and 0083.
+
+Before, only the firewall's rule (`scarecrow-bot-source.nft`) moved the bot's
+connections to the project's address. If the rule was gone, after a reload of
+the firewall for example, the bot went on from the server's main address.
+
+- **The bot binds the address itself.** `BOT_SOURCE_ADDRESS`, set in
+  `scarecrow-bot.service` to the address in the rule, is the local address of
+  every connection it makes, but those to the Barn on 127.0.0.1. With
+  `NODE_ENV=production` it does not start without it. It looks names up for
+  IPv4 alone, and no IPv6 connection can be made from that address.
+- **It stops when the address is gone.** At the start and once a minute it
+  checks that the address is on the machine. If not, it writes the reason in
+  its log and stops. A connection could not leave from elsewhere meanwhile:
+  the address it is bound to is not there.
+- **The rule comes back with the firewall.** `scarecrow-bot-source.service`
+  is `PartOf=` and `ReloadPropagatedFrom=` `nftables.service`, so a restart or
+  a reload of the firewall loads the rule again. The rule stays as the second
+  layer.
+
+The units changed, so this version is installed with them (`deploy/README.md`).

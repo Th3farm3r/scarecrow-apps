@@ -1,5 +1,5 @@
 ; The installer script of Tauri 2.13.0 (tauri-bundler, MIT or Apache-2.0), with
-; two changes. With a new Tauri, make the same changes to its script, in
+; three changes. With a new Tauri, make the same changes to its script, in
 ; crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi.
 ; 1. The uninstaller cannot delete the wallet's folder, and its last page says
 ;    where that is. Tauri's own offers to delete "application data", which
@@ -9,6 +9,10 @@
 ;    value whenever /UPDATE was missing, also when a newer installer removes
 ;    the old version first, in place, so that every update by hand switched
 ;    the start with the computer off.
+; 3. Installing over the wallet, and removing it, also stop the node in its
+;    folder, after the wallet: one the wallet left, or one started by hand,
+;    would go on mining, and its program could be neither replaced nor
+;    removed (DECISIONS.md, Q85).
 
 Target {{installer_target}}
 Unicode {{unicode}}
@@ -420,6 +424,8 @@ Section Install
   !endif
 
   !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  ; Scarecrow: the node, after the wallet, which would start it again (Q85).
+  !insertmacro CheckIfAppIsRunning "$INSTDIR\scarecrowd.exe" "${PRODUCTNAME}"
 
   ; Copy main executable
   File "${MAINBINARYSRCPATH}"
@@ -567,6 +573,8 @@ Section Uninstall
   !endif
 
   !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  ; Scarecrow: the node, after the wallet, which would start it again (Q85).
+  !insertmacro CheckIfAppIsRunning "$INSTDIR\scarecrowd.exe" "${PRODUCTNAME}"
 
   ; Delete the app directory and its content from disk
   ; Copy main executable

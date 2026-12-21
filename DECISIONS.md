@@ -1024,3 +1024,26 @@ Tested: a wallet, run as a process of its own, starts its node and is then
 killed; its node is gone at once. On rc.4 it ran on after 10 s, and the
 test ended it. The Windows side is built and linted for Windows here, as a
 crate; the wallet with it is built and tested on Windows by Packages.
+
+### Q85. Installing and removing stop the node too (2026-12-21)
+
+The audit of rc.4 found (wallet F2) that the installer and the uninstaller
+looked only for the wallet's own program. They ended the wallet without
+letting it stop its node, so `scarecrowd.exe` went on mining. Installing
+could then not write over it, and silently left the old node beside the
+new wallet or stopped. Removing left the node running and its program in
+place, without a word.
+
+- **Both look for `scarecrowd.exe` in the program's folder** too, with
+  Tauri's own check, which asks the system which programs run from a file.
+  Silent, as updates run, they end it; with their pages, they ask first,
+  as they do for the wallet. A third change to Tauri's script
+  (`wallet/release/windows/installer.nsi`), noted at its top.
+- **The node is looked for after the wallet:** a wallet that still runs
+  would start its node again. Since Q84 the node ends with the wallet
+  anyway; this also covers a node started by hand from the program's
+  folder, and one left by a wallet that could not tie it.
+- **Proved in the Windows job** (`try-installer.ps1`): an update while the
+  wallet runs with its node, an update while a node started by hand runs,
+  and a removal while one runs. After each, no program runs from the
+  folder, and after the removal the node's program is gone too.

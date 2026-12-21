@@ -404,11 +404,14 @@ async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
         .restore(secret(&other_phrase), secret("the third one"))
         .await
         .unwrap();
+    // The address after the last one used is found once the node has read
+    // the chain, in a pass of its own: the balance may come first.
+    let next = engine_address(&other_phrase, 1);
     let status = wait(&again, "the restored wallet catches up", |status| {
-        synced(status) && status.balance == balance
+        synced(status) && status.balance == balance && status.address.as_ref() == Some(&next)
     })
     .await;
-    assert_eq!(status.address, Some(engine_address(&other_phrase, 1)));
+    assert_eq!(status.address, Some(next));
     assert_eq!(all_activity(&again), history);
     again.end().await;
 }
@@ -646,15 +649,17 @@ async fn a_transfer_outlives_the_node_and_a_reorganization() {
     assert_sums(&folder).await;
 
     // A longer branch replaces blocks of this wallet's chain. What it shows
-    // is the new branch, as the node has it.
-    let before = engine.status().borrow().node.height;
+    // is the new branch, as the node has it. The height is the network
+    // node's: the wallet's status may be a block behind when the branch
+    // begins.
     tokio::task::block_in_place(|| {
         net.connect(1, false);
         net.connect(2, false);
         net.mine_blocks(0, &PEOPLE[1], 2, &[0]);
     });
+    let short = net.height(0);
     wait(&engine, "the short branch", |status| {
-        synced(status) && status.node.height == before + 2
+        synced(status) && status.node.height == short
     })
     .await;
     tokio::task::block_in_place(|| {

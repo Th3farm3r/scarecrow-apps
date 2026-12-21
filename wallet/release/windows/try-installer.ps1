@@ -90,7 +90,7 @@ for ($second = 0; Test-Path "$folder\scarecrow-wallet.exe"; $second++) {
 Assert-Stopped "a removal while a node started by hand ran"
 if (Test-Path "$folder\scarecrowd.exe") { throw "the node's program outlived the removal" }
 Install-Over "nothing ran"
-Remove-Item -Recurse -Force "$env:TEMP\scarecrow-lone-node"
+Remove-Item -Recurse -Force "$env:TEMP\scarecrow-lone-node" -ErrorAction SilentlyContinue
 
 # A file where the keys are. No installer looks into it.
 $keys = "$data\testnet\wallet.dat"

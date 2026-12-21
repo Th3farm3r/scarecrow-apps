@@ -124,6 +124,7 @@ async fn lost_settings_or_records_keep_the_backups_from_before() {
     let folder = Folder::new("backups-lost");
     let (engine, made) = wallet_with_five_backups(&folder, &net).await;
     engine.end().await;
+    drop(engine);
     let backups = folder.0.join("backups");
 
     // Settings that cannot be read.
@@ -136,10 +137,18 @@ async fn lost_settings_or_records_keep_the_backups_from_before() {
     engine.back_up_by_hand().unwrap();
     assert!(!engine.backup_view().held);
     engine.end().await;
+    // Windows deletes no file that is open: the records close with the
+    // engine.
+    drop(engine);
 
     // Records that are lost.
     for name in ["records.db", "records.db-wal", "records.db-shm"] {
-        let _ = std::fs::remove_file(folder.0.join(name));
+        match std::fs::remove_file(folder.0.join(name)) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                panic!("{name} could not be removed: {error}")
+            }
+            _ => {}
+        }
     }
     let engine = wallet(&folder, &net);
     engine.unlock(secret("a passphrase")).await.unwrap();

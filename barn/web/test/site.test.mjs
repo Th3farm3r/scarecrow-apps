@@ -247,9 +247,11 @@ test("pages share the API's limit, one for each address", async () => {
   const refused = all.filter(([, response]) => response.status === 429);
   assert.ok(refused.length >= 10, `${refused.length} refused`);
   assert.ok(all.every(([, response]) => [200, 429].includes(response.status)));
-  // A page is refused now, and says so.
-  const late = await page();
-  assert.equal(late.status, 429);
+  // Pages are refused now, and say so. The bucket fills again at 2 a
+  // second, so of ten asked at once, one or two may pass.
+  const after = await Promise.all(Array.from({ length: 10 }, page));
+  const late = after.find((response) => response.status === 429);
+  assert.ok(late, after.map((response) => response.status).join(" "));
   assert.ok(Number(late.headers.get("retry-after")) >= 1);
   assert.match(await late.text(), /at most 120 pages and answers a minute/i);
   // Another address is not.

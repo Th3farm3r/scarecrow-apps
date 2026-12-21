@@ -1363,5 +1363,9 @@ The apps now pin the node at `c5febb8`, its `main` with part A of the audit
   limit slowed only the help to nodes catching up.
 - **The handshake's `best_block_work`** and the node's new counters reach
   neither app: the node's RPC does not serve them, and nothing here reads
-  the handshake or `NodeStats`. The apps compile and pass against the new
-  pin unchanged.
+  the handshake or `NodeStats`.
+- **The local test network** gives each node a loopback address of its own,
+  127.A.B.1 in a /24 of its own, and dials from it, as the node's own tests
+  do. With all three on 127.0.0.1, the node's limits on connections for each
+  address group (node Q152, Q155) kept them from connecting, and every test
+  of the Barn and the bot that starts a network failed.

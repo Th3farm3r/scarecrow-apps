@@ -1,6 +1,8 @@
 //! A network of real nodes on this machine, for the tests of the apps.
 //!
-//! The nodes listen on 127.0.0.1, on ports the system picks. They mine with
+//! Each node listens on a loopback address of its own, 127.A.B.1, on a port
+//! the system picks, and dials from it: each stands for a machine in a /24
+//! of its own, as the node's limits on connections expect. They mine with
 //! a stand-in for RandomX and share a clock that moves on with the work
 //! mined, so thousands of blocks take seconds.
 
@@ -288,6 +290,14 @@ impl Drop for Net {
     }
 }
 
+/// A loopback address that no other node of this program has, each in a /24
+/// of its own.
+fn fresh_ip() -> String {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let next = NEXT.fetch_add(1, Ordering::SeqCst);
+    format!("127.{}.{}.1", 1 + next / 256, next % 256)
+}
+
 fn start_node(mut config: Config, clock: &Arc<TestClock>) -> NodeHandle {
     config.tick = Duration::from_millis(100);
     config.pow_workers = 1;
@@ -329,7 +339,7 @@ impl Net {
                 folder.as_ref().map(|folder| folder.0.clone()),
                 seeds.collect(),
             );
-            config.listen = vec!["/ip4/127.0.0.1/tcp/0".parse().unwrap()];
+            config.listen = vec![format!("/ip4/{}/tcp/0", fresh_ip()).parse().unwrap()];
             nodes.push(start_node(config, &clock));
             folders.extend(folder);
         }

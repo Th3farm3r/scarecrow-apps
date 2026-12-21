@@ -3,7 +3,7 @@ members = ["barn/indexer", "testing/local-network", "wallet/away", "wallet/src-t
 resolver = "3"
 
 [workspace.package]
-version = "0.1.0-rc.2"
+version = "0.1.0-rc.5"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/Th3farm3r/scarecrow-apps"
@@ -14,15 +14,15 @@ publish = false
 #
 # The node's crates are pinned to a commit until the node has a release tag:
 # see Q1 in DECISIONS.md.
-sc-chain = { git = "https://github.com/Th3farm3r/scarecrow", rev = "c5febb8751cb326566c9823e027d050145e2e284" }
-sc-crypto = { git = "https://github.com/Th3farm3r/scarecrow", rev = "c5febb8751cb326566c9823e027d050145e2e284" }
-sc-net = { git = "https://github.com/Th3farm3r/scarecrow", rev = "c5febb8751cb326566c9823e027d050145e2e284" }
-sc-node = { git = "https://github.com/Th3farm3r/scarecrow", rev = "c5febb8751cb326566c9823e027d050145e2e284" }
-sc-sharechain = { git = "https://github.com/Th3farm3r/scarecrow", rev = "c5febb8751cb326566c9823e027d050145e2e284" }
-sc-pow = { git = "https://github.com/Th3farm3r/scarecrow", rev = "c5febb8751cb326566c9823e027d050145e2e284" }
-sc-private-file = { git = "https://github.com/Th3farm3r/scarecrow", rev = "c5febb8751cb326566c9823e027d050145e2e284" }
-sc-wallet = { git = "https://github.com/Th3farm3r/scarecrow", rev = "c5febb8751cb326566c9823e027d050145e2e284" }
-sc-primitives = { git = "https://github.com/Th3farm3r/scarecrow", rev = "c5febb8751cb326566c9823e027d050145e2e284" }
+sc-chain = { git = "https://github.com/Th3farm3r/scarecrow", rev = "ed318c9e836dd8d6ddb22d1657f803f5b46f20bd" }
+sc-crypto = { git = "https://github.com/Th3farm3r/scarecrow", rev = "ed318c9e836dd8d6ddb22d1657f803f5b46f20bd" }
+sc-net = { git = "https://github.com/Th3farm3r/scarecrow", rev = "ed318c9e836dd8d6ddb22d1657f803f5b46f20bd" }
+sc-node = { git = "https://github.com/Th3farm3r/scarecrow", rev = "ed318c9e836dd8d6ddb22d1657f803f5b46f20bd" }
+sc-sharechain = { git = "https://github.com/Th3farm3r/scarecrow", rev = "ed318c9e836dd8d6ddb22d1657f803f5b46f20bd" }
+sc-pow = { git = "https://github.com/Th3farm3r/scarecrow", rev = "ed318c9e836dd8d6ddb22d1657f803f5b46f20bd" }
+sc-private-file = { git = "https://github.com/Th3farm3r/scarecrow", rev = "ed318c9e836dd8d6ddb22d1657f803f5b46f20bd" }
+sc-wallet = { git = "https://github.com/Th3farm3r/scarecrow", rev = "ed318c9e836dd8d6ddb22d1657f803f5b46f20bd" }
+sc-primitives = { git = "https://github.com/Th3farm3r/scarecrow", rev = "ed318c9e836dd8d6ddb22d1657f803f5b46f20bd" }
 
 # The client is used without TLS: it talks to a node on the same machine.
 jsonrpsee = { version = "=0.26.2", default-features = false }

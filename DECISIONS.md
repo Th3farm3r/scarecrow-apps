@@ -323,7 +323,8 @@ before installing is the one that counts, and the docs should say so.
 ### Q40. "Check for updates" (A5, 2026-12-16)
 
 Default: one request to GitHub's public API for the newest release, only when the
-button is pressed. It carries `scarecrow-wallet` as the name of the program, no
+button is pressed. (Q82 changed this: the list of releases, pre-releases
+with them, compared as SemVer compares versions.) It carries `scarecrow-wallet` as the name of the program, no
 version and nothing about the computer. The wallet downloads nothing: it links to
 the page of the releases.
 
@@ -926,3 +927,33 @@ From to-agent/0061.
   the temporary folder, and only then are the values removed. The Windows
   check on GitHub covers all three.
 - **The terminal miner** is in the node, Q144 there.
+
+### Q82. "Check for updates" on a release candidate (2026-12-21)
+
+The audit of rc.4 found (gaps F1): the wallet dropped what followed a hyphen,
+so `0.1.0-rc.4`, `0.1.0-rc.5` and `0.1.0` compared equal, and asked
+GitHub's `/releases/latest`, which never gives a release marked as a
+pre-release. A tester left on a release candidate was told "This is the
+newest release" after the release, or "Nothing has been released yet".
+
+- **The wallet asks for the list of releases** (`/releases?per_page=30`,
+  the newest 30, pre-releases with them) and takes the highest version in
+  it, whatever the list's order. Still one request, on the button only,
+  with nothing but the program's name.
+- **Versions compare as SemVer's do:** by their numbers, then a release
+  above its own pre-releases, which compare part by part, numbers as
+  numbers (`rc.10` above `rc.9`) and below text. What follows a `+` does
+  not count.
+- **Pre-releases count only for a wallet that is one,** as a tester's is.
+  A wallet of a release is told only of newer releases, and one where
+  only pre-releases exist hears that nothing has been released yet.
+- **A tag that is no version** is passed over, unless no tag is a version:
+  then the newest is shown as it is, as before, to be looked at.
+
+The Discord bot still reads `/releases/latest`: it announces releases, not
+release candidates.
+
+Tested: a wallet of `0.1.0-rc.4` hears of `0.1.0` and of `0.1.0-rc.5`;
+`rc.10` is above `rc.9`; the highest is found in a list out of order; a
+release is not told of a newer pre-release. On rc.4 the first two compared
+equal, and a list was not read.

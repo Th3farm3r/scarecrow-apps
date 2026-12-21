@@ -859,7 +859,7 @@ impl Engine {
     /// Asks GitHub for the newest release. Only the person's press of a button
     /// leads here.
     pub async fn check_for_updates(&self) -> Result<about::Update, Trouble> {
-        aside(|| about::newest_release(about::LATEST_RELEASE))
+        aside(|| about::newest_release(about::RELEASES))
             .await
             .map_err(|error| {
                 trouble(format!(

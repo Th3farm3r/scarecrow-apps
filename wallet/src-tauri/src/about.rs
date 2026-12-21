@@ -2,6 +2,7 @@
 //! newer release. That is asked of GitHub when the person presses the button,
 //! and never otherwise.
 
+use std::cmp::Ordering;
 use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -11,8 +12,10 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-pub const LATEST_RELEASE: &str =
-    "https://api.github.com/repos/Th3farm3r/scarecrow-apps/releases/latest";
+/// The newest releases, pre-releases with them: `/releases/latest` never
+/// gives a pre-release (DECISIONS.md, Q82).
+pub const RELEASES: &str =
+    "https://api.github.com/repos/Th3farm3r/scarecrow-apps/releases?per_page=30";
 
 /// A program's file and its SHA-256, to compare with a release's signed list.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -69,16 +72,113 @@ struct Release {
     tag_name: String,
 }
 
-/// `v1.2.3` as numbers. What follows a hyphen does not count.
-fn numbers(version: &str) -> Option<Vec<u64>> {
-    let version = version.trim_start_matches('v');
-    let version = version.split('-').next().unwrap_or_default();
-    version.split('.').map(|part| part.parse().ok()).collect()
+/// One part of a pre-release, such as `rc` or `4` in `rc.4`.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Identifier {
+    /// Compared as a number, and below any text.
+    Number(u64),
+    Text(String),
 }
 
-/// Asks `url` for the newest release. It is told nothing but that a wallet
-/// asks.
+/// A version as SemVer orders them: by its numbers, then a release above
+/// its own pre-releases, which compare part by part.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Version {
+    numbers: Vec<u64>,
+    pre_release: Vec<Identifier>,
+}
+
+impl Version {
+    /// `v1.2.3`, `1.2.3-rc.4` or `1.2.3+build`: what follows a `+` does not
+    /// count. None for anything else.
+    fn parse(text: &str) -> Option<Version> {
+        let text = text.trim_start_matches('v');
+        let text = text.split('+').next().unwrap_or_default();
+        let (numbers, pre_release) = match text.split_once('-') {
+            Some((numbers, pre_release)) => (numbers, Some(pre_release)),
+            None => (text, None),
+        };
+        let numbers = numbers
+            .split('.')
+            .map(|part| part.parse().ok())
+            .collect::<Option<Vec<u64>>>()?;
+        let pre_release = match pre_release {
+            None => Vec::new(),
+            Some(parts) => parts
+                .split('.')
+                .map(|part| {
+                    if part.is_empty() {
+                        None
+                    } else if part.bytes().all(|byte| byte.is_ascii_digit()) {
+                        part.parse().ok().map(Identifier::Number)
+                    } else {
+                        Some(Identifier::Text(part.to_string()))
+                    }
+                })
+                .collect::<Option<Vec<_>>>()?,
+        };
+        Some(Version {
+            numbers,
+            pre_release,
+        })
+    }
+
+    fn is_pre_release(&self) -> bool {
+        !self.pre_release.is_empty()
+    }
+}
+
+impl Ord for Version {
+    fn cmp(&self, other: &Version) -> Ordering {
+        self.numbers.cmp(&other.numbers).then_with(|| {
+            match (self.is_pre_release(), other.is_pre_release()) {
+                (false, false) => Ordering::Equal,
+                (false, true) => Ordering::Greater,
+                (true, false) => Ordering::Less,
+                (true, true) => self.pre_release.cmp(&other.pre_release),
+            }
+        })
+    }
+}
+
+impl PartialOrd for Version {
+    fn partial_cmp(&self, other: &Version) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+/// Whether the release tagged `tag` is newer than the version `own`. A tag
+/// that is no version counts as newer, to be looked at.
+fn is_newer(tag: &str, own: &str) -> bool {
+    Version::parse(tag)
+        .zip(Version::parse(own))
+        .is_none_or(|(tag, own)| tag > own)
+}
+
+/// The newest release for a wallet of version `own`, among those of an
+/// answer, newest first: the highest version, pre-releases counting only
+/// for a wallet that is one itself, as a tester's is. A list of tags that
+/// are no versions gives its first, as something to look at.
+fn newest_of(tags: &[String], own: &str) -> Option<String> {
+    let tester = Version::parse(own).is_none_or(|own| own.is_pre_release());
+    let highest = tags
+        .iter()
+        .filter_map(|tag| Version::parse(tag).map(|version| (version, tag)))
+        .filter(|(version, _)| tester || !version.is_pre_release())
+        .max_by(|a, b| a.0.cmp(&b.0))
+        .map(|(_, tag)| tag.clone());
+    let any_version = tags.iter().any(|tag| Version::parse(tag).is_some());
+    highest.or_else(|| (!any_version).then(|| tags.first().cloned()).flatten())
+}
+
+/// Asks `url` for the newest releases. It is told nothing but that a
+/// wallet asks.
 pub fn newest_release(url: &str) -> Result<Update, String> {
+    newest_release_for(url, VERSION)
+}
+
+/// [`newest_release`] for a wallet of version `own`.
+pub fn newest_release_for(url: &str, own: &str) -> Result<Update, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(20)))
         .http_status_as_error(false)
@@ -100,15 +200,14 @@ pub fn newest_release(url: &str) -> Result<Update, String> {
         .body_mut()
         .read_to_string()
         .map_err(|error| error.to_string())?;
-    let release: Release = serde_json::from_str(&text).map_err(|error| error.to_string())?;
-    // A name that is no version is shown as it is, as something to look at.
-    let is_newer = numbers(&release.tag_name)
-        .zip(numbers(VERSION))
-        .is_none_or(|(newest, own)| newest > own);
-    Ok(Update {
-        newest: Some(release.tag_name),
-        is_newer,
-    })
+    let releases: Vec<Release> = serde_json::from_str(&text).map_err(|error| error.to_string())?;
+    let tags: Vec<String> = releases
+        .into_iter()
+        .map(|release| release.tag_name)
+        .collect();
+    let newest = newest_of(&tags, own);
+    let is_newer = newest.as_deref().is_some_and(|tag| is_newer(tag, own));
+    Ok(Update { newest, is_newer })
 }
 
 #[cfg(test)]
@@ -134,8 +233,8 @@ mod tests {
     #[test]
     fn it_tells_of_a_newer_release_and_says_nothing_of_the_computer() {
         let (url, asked) = server(
-            "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 48\r\n\r\n\
-             {\"tag_name\": \"v9.10.0\", \"name\": \"another field\"}",
+            "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 50\r\n\r\n\
+             [{\"tag_name\": \"v9.10.0\", \"name\": \"another field\"}]",
         );
         let update = newest_release(&url).unwrap();
         assert_eq!(update.newest.as_deref(), Some("v9.10.0"));
@@ -162,15 +261,33 @@ mod tests {
             server("HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
         assert_eq!(newest_release(&url).unwrap().newest, None);
         let (url, _asked) =
+            server("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\n[]");
+        assert_eq!(newest_release(&url).unwrap().newest, None);
+        let (url, _asked) =
             server("HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
         assert!(newest_release(&url).unwrap_err().contains("403"));
     }
 
     #[test]
-    fn versions_are_compared_as_numbers() {
-        assert!(numbers("v0.10.0") > numbers("0.9.9"));
-        assert_eq!(numbers("v1.2.3-test"), numbers("1.2.3"));
-        assert_eq!(numbers("latest"), None);
+    fn the_newest_is_chosen_for_testers_and_for_others() {
+        let tags = |tags: &[&str]| tags.iter().map(|tag| tag.to_string()).collect::<Vec<_>>();
+        let list = tags(&["v0.2.0-rc.1", "v0.1.0", "v0.1.0-rc.5", "latest"]);
+        // A tester is told of release candidates; others only of releases.
+        assert_eq!(
+            newest_of(&list, "0.1.0-rc.5").as_deref(),
+            Some("v0.2.0-rc.1")
+        );
+        assert_eq!(newest_of(&list, "0.1.0").as_deref(), Some("v0.1.0"));
+        assert_eq!(newest_of(&tags(&["v0.1.0-rc.5"]), "0.1.0"), None);
+        assert_eq!(newest_of(&tags(&[]), "0.1.0"), None);
+        assert_eq!(
+            newest_of(&tags(&["latest"]), "0.1.0").as_deref(),
+            Some("latest")
+        );
+        assert!(is_newer("latest", "0.1.0"));
+        assert_eq!(Version::parse("1.2.3+build"), Version::parse("v1.2.3"));
+        assert_eq!(Version::parse("1.2.3-"), None);
+        assert_eq!(Version::parse("1.2.3-rc..4"), None);
     }
 
     #[test]
@@ -184,5 +301,36 @@ mod tests {
             Some("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
         );
         assert_eq!(sums[1].sha256, None);
+    }
+
+    /// The audit's case (gaps F1): what followed a hyphen did not count, so
+    /// `0.1.0-rc.4`, `0.1.0-rc.5` and `0.1.0` were one version, and a tester
+    /// left on a release candidate was told it was the newest after the
+    /// release. Now pre-releases compare as SemVer's do (DECISIONS.md, Q82).
+    #[test]
+    fn pre_releases_are_compared_as_semver_compares_them() {
+        assert!(is_newer("v0.1.0", "0.1.0-rc.4"));
+        assert!(is_newer("v0.1.0-rc.5", "0.1.0-rc.4"));
+        assert!(is_newer("v0.1.0-rc.10", "0.1.0-rc.9"));
+        assert!(is_newer("v0.10.0", "0.9.9"));
+        assert!(!is_newer("v0.1.0-rc.4", "0.1.0-rc.4"));
+        assert!(!is_newer("v0.1.0-rc.5", "0.1.0"));
+        assert!(!is_newer("v0.1.0", "0.1.0"));
+    }
+
+    /// The audit's case (gaps F1): `/releases/latest` never gives a release
+    /// marked as a pre-release, so a tester on one was told that nothing had
+    /// been released. Now the wallet reads the list of releases, and takes
+    /// the highest version in it, whatever the list's order.
+    #[test]
+    fn a_tester_on_a_release_candidate_is_told_of_the_newer_ones() {
+        let (url, _asked) = server(
+            "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 108\r\n\r\n\
+             [{\"tag_name\": \"v0.1.0-rc.10\", \"prerelease\": true}, \
+             {\"tag_name\": \"v0.1.0-rc.4\"}, {\"tag_name\": \"v0.1.0-rc.9\"}]",
+        );
+        let update = newest_release_for(&url, "0.1.0-rc.4").unwrap();
+        assert_eq!(update.newest.as_deref(), Some("v0.1.0-rc.10"));
+        assert!(update.is_newer);
     }
 }

@@ -44,7 +44,7 @@ async fn five_changes(engine: &Engine, label: &str) {
 async fn wallet_with_five_backups(folder: &Folder, net: &Net) -> (Arc<Engine>, Vec<String>) {
     let engine = wallet(folder, net);
     engine
-        .restore(secret(PHRASE), secret("pass"))
+        .restore(secret(PHRASE), secret("a passphrase"))
         .await
         .unwrap();
     five_changes(&engine, "Old").await;
@@ -82,7 +82,7 @@ async fn backups_from_before_a_restore_stay_in_a_folder_chosen_after_it() {
     let new = Folder::new("backups-new");
     let other = wallet(&new, &net);
     other
-        .restore(secret(PHRASE), secret("other"))
+        .restore(secret(PHRASE), secret("another one"))
         .await
         .unwrap();
     let chosen = elsewhere(&new, &old.0.join("backups"));
@@ -129,7 +129,7 @@ async fn lost_settings_or_records_keep_the_backups_from_before() {
     // Settings that cannot be read.
     std::fs::write(folder.0.join("settings.json"), "{ not json").unwrap();
     let engine = wallet(&folder, &net);
-    engine.unlock(secret("pass")).await.unwrap();
+    engine.unlock(secret("a passphrase")).await.unwrap();
     five_changes(&engine, "Settings").await;
     assert!(all_there(&backups, &made), "{:?}", names(&backups));
     // A backup by hand ends that, so that what follows starts afresh.
@@ -142,7 +142,7 @@ async fn lost_settings_or_records_keep_the_backups_from_before() {
         let _ = std::fs::remove_file(folder.0.join(name));
     }
     let engine = wallet(&folder, &net);
-    engine.unlock(secret("pass")).await.unwrap();
+    engine.unlock(secret("a passphrase")).await.unwrap();
     five_changes(&engine, "Records").await;
     assert!(all_there(&backups, &made), "{:?}", names(&backups));
     engine.end().await;

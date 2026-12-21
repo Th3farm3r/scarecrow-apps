@@ -45,6 +45,8 @@ const FIND_ADDRESSES: &str = "find addresses";
 pub enum RecordsError {
     Database(rusqlite::Error),
     Node(NodeError),
+    /// The file could not be made, or made private.
+    File(std::io::Error),
 }
 
 impl std::fmt::Display for RecordsError {
@@ -52,6 +54,7 @@ impl std::fmt::Display for RecordsError {
         match self {
             RecordsError::Database(error) => write!(f, "The wallet's records: {error}."),
             RecordsError::Node(error) => error.fmt(f),
+            RecordsError::File(error) => write!(f, "The wallet's records: {error}."),
         }
     }
 }
@@ -155,6 +158,14 @@ impl Records {
     /// Opens the records, and makes them if they are not there or of another
     /// version.
     pub fn open(path: &Path) -> Result<Records, RecordsError> {
+        // For its owner alone, as SQLite's own files beside it then are
+        // (Q86).
+        crate::private::own_file(path).map_err(RecordsError::File)?;
+        for beside in ["-wal", "-shm"] {
+            let mut name = path.as_os_str().to_owned();
+            name.push(beside);
+            crate::private::own_file_if_there(Path::new(&name)).map_err(RecordsError::File)?;
+        }
         let connection = Connection::open(path)?;
         connection.pragma_update(None, "journal_mode", "WAL")?;
         connection.pragma_update(None, "synchronous", "NORMAL")?;

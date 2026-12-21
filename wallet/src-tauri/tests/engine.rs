@@ -162,7 +162,7 @@ async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
     assert!(engine.set_mining(true).is_err());
 
     engine
-        .restore(secret(PHRASE), secret("first"))
+        .restore(secret(PHRASE), secret("the first one"))
         .await
         .unwrap();
     // Once the search for used addresses is over, nothing is read again.
@@ -265,7 +265,7 @@ async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
     // A second wallet, made from nothing.
     let other_folder = Folder::new("whole-life-other");
     let other = wallet(&other_folder, &net);
-    let other_phrase = create(&other, "second").await;
+    let other_phrase = create(&other, "the second one").await;
     let to = other.status().borrow().address.clone().unwrap();
     wait(&other, "the second wallet syncs", synced).await;
 
@@ -378,7 +378,7 @@ async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
     );
     assert!(holds(&log, to.as_bytes()));
     // Nothing that was written or said holds a phrase, a key or a passphrase.
-    for (phrase, passphrase) in [(PHRASE, "first"), (&other_phrase, "second")] {
+    for (phrase, passphrase) in [(PHRASE, "the first one"), (&other_phrase, "the second one")] {
         let words: Vec<&str> = phrase.split(' ').collect();
         let entropy = sc_wallet::phrase::from_phrase(phrase).unwrap();
         let secrets = vec![
@@ -401,7 +401,7 @@ async fn a_wallet_is_made_receives_sends_and_comes_back_from_its_phrase() {
     let again_folder = Folder::new("whole-life-again");
     let again = wallet(&again_folder, &net);
     again
-        .restore(secret(&other_phrase), secret("third"))
+        .restore(secret(&other_phrase), secret("the third one"))
         .await
         .unwrap();
     let status = wait(&again, "the restored wallet catches up", |status| {
@@ -446,7 +446,7 @@ async fn a_miner_that_waits_for_the_network_says_why() {
         backups: folder.0.join("backups"),
     })
     .unwrap();
-    create(&engine, "pass").await;
+    create(&engine, "a passphrase").await;
     wait(&engine, "synced", synced).await;
     engine.set_mining(true).unwrap();
     let waiting = wait(&engine, "it waits for the network", |status| {
@@ -494,7 +494,7 @@ async fn mining_switched_on_before_the_start_waits_for_it() {
         backups: folder.0.join("backups"),
     })
     .unwrap();
-    create(&engine, "pass").await;
+    create(&engine, "a passphrase").await;
     wait(&engine, "synced", synced).await;
     let switched = now();
     engine.set_mining(true).unwrap();
@@ -547,7 +547,7 @@ async fn it_refuses_what_cannot_be_sent_and_says_why() {
     let early = engine.review(&to, "1").await.unwrap_err();
     assert_eq!(early.kind, TroubleKind::Node);
     engine
-        .restore(secret(PHRASE), secret("pass"))
+        .restore(secret(PHRASE), secret("a passphrase"))
         .await
         .unwrap();
     let status = wait(&engine, "straw to send", |status| {
@@ -580,7 +580,7 @@ async fn it_refuses_what_cannot_be_sent_and_says_why() {
     assert_eq!(engine.send("").await.unwrap_err().kind, TroubleKind::Locked);
     let wrong = engine.unlock(secret("wrong")).await.unwrap_err();
     assert_eq!(wrong.kind, TroubleKind::WrongPassphrase);
-    engine.unlock(secret("pass")).await.unwrap();
+    engine.unlock(secret("a passphrase")).await.unwrap();
     assert_eq!(engine.review(&to, "1").await.unwrap(), review);
     engine.send("").await.unwrap();
 
@@ -611,7 +611,7 @@ async fn a_transfer_outlives_the_node_and_a_reorganization() {
     let folder = Folder::new("outlives-wallet");
     let engine = wallet(&folder, &net);
     engine
-        .restore(secret(PHRASE), secret("pass"))
+        .restore(secret(PHRASE), secret("a passphrase"))
         .await
         .unwrap();
     wait(&engine, "straw to send", |status| {
@@ -694,7 +694,7 @@ async fn only_when_away_it_mines_after_five_minutes_alone_and_mining_goes_on_aft
         backups: folder.0.join("backups"),
     };
     let engine = Engine::start(setup()).unwrap();
-    create(&engine, "pass").await;
+    create(&engine, "a passphrase").await;
     engine
         .change_settings(Settings {
             only_when_away: true,
@@ -746,7 +746,7 @@ async fn the_miner_runs_only_when_it_should() {
     let net = Net::prepared("miner");
     let folder = Folder::new("miner-wallet");
     let engine = wallet_with(&folder, &net, || BATTERY.load(Ordering::SeqCst));
-    create(&engine, "pass").await;
+    create(&engine, "a passphrase").await;
     // Switched on before the node is ready: it waits, and says for what.
     engine.set_mining(true).unwrap();
     wait(&engine, "it waits for the node", |status| {
@@ -784,7 +784,7 @@ async fn the_miner_runs_only_when_it_should() {
     // mines for the new one.
     restart(&engine, &folder).await;
     wait(&engine, "it mines again", |status| status.mining.running).await;
-    engine.unlock(secret("pass")).await.unwrap();
+    engine.unlock(secret("a passphrase")).await.unwrap();
     let new = engine.new_address().await.unwrap();
     assert_eq!(new.number, 1);
     wait(&engine, "it mines for the new address", |status| {
@@ -807,7 +807,7 @@ async fn the_miner_runs_only_when_it_should() {
     assert!(!locked());
     engine.lock_if_due(later(15), moment);
     assert!(locked());
-    engine.unlock(secret("pass")).await.unwrap();
+    engine.unlock(secret("a passphrase")).await.unwrap();
     engine.lock_if_due(later(1), Duration::from_secs(60));
     assert!(locked());
 
@@ -836,7 +836,7 @@ async fn the_miner_runs_only_when_it_should() {
     }
     let engine = wallet(&folder, &net);
     assert_eq!(engine.status().borrow().address, None);
-    engine.unlock(secret("pass")).await.unwrap();
+    engine.unlock(secret("a passphrase")).await.unwrap();
     wait(&engine, "the payouts are back", |status| {
         synced(status) && status.balance.as_ref().is_some_and(|it| it.locked > 0)
     })
@@ -853,7 +853,7 @@ async fn it_can_use_a_node_that_runs_already() {
     let rpc = free_port();
     let own = OtherNode::start(&node_folder.0, rpc, &net.listen_address(0));
     let engine = wallet(&folder, &net);
-    create(&engine, "pass").await;
+    create(&engine, "a passphrase").await;
     let settings = |rpc: std::net::SocketAddr| Settings {
         own_node: Some(OwnNode {
             data_dir: node_folder.0.clone(),
@@ -917,7 +917,7 @@ async fn a_node_that_lost_power_is_followed_back_and_on() {
         })
         .unwrap();
     engine
-        .restore(secret(PHRASE), secret("pass"))
+        .restore(secret(PHRASE), secret("a passphrase"))
         .await
         .unwrap();
     let is_at =
@@ -986,7 +986,7 @@ async fn a_backup_brings_back_what_the_words_cannot() {
     let folder = Folder::new("backup-wallet");
     let engine = wallet(&folder, &net);
     engine
-        .restore(secret(PHRASE), secret("pass"))
+        .restore(secret(PHRASE), secret("a passphrase"))
         .await
         .unwrap();
     let backups = folder.0.join("backups");
@@ -1018,7 +1018,7 @@ async fn a_backup_brings_back_what_the_words_cannot() {
     assert!(view.waiting);
     assert!(view.files.iter().all(|file| file.opens.is_none()));
     assert_eq!(view.files.len(), 2);
-    engine.unlock(secret("pass")).await.unwrap();
+    engine.unlock(secret("a passphrase")).await.unwrap();
     let view = engine.backup_view();
     assert!(!view.waiting);
     assert_eq!(view.files.len(), 3);
@@ -1048,7 +1048,7 @@ async fn a_backup_brings_back_what_the_words_cannot() {
     copy_files(&backups, &other_folder.0.join("backups"));
     let other = wallet(&other_folder, &net);
     other
-        .restore(secret(PHRASE), secret("other"))
+        .restore(secret(PHRASE), secret("another one"))
         .await
         .unwrap();
     assert!(other.backup_view().held);
@@ -1096,7 +1096,7 @@ async fn a_backup_brings_back_what_the_words_cannot() {
     // Other words do not open it.
     let stranger_folder = Folder::new("backup-stranger");
     let stranger = wallet(&stranger_folder, &net);
-    create(&stranger, "pass").await;
+    create(&stranger, "a passphrase").await;
     let refused = stranger.peek_backup(&newest).unwrap_err();
     assert!(
         refused.message.contains("another wallet"),
@@ -1139,7 +1139,10 @@ async fn a_backup_brings_back_what_the_words_cannot() {
 
     // A full copy is the key file as it is, and it is not one of the five.
     // It goes only where it is sent, never by itself into the backup folder.
+    // It is made unlocked, when the wallet knows its passphrase is long
+    // enough (Q86).
     assert!(engine.copy_key_file("", false).is_err());
+    engine.unlock(secret("a passphrase")).await.unwrap();
     let stick = folder.0.join("stick");
     std::fs::create_dir_all(&stick).unwrap();
     let KeyCopy::Saved { path: copy } = engine

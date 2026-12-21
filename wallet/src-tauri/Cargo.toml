@@ -27,6 +27,7 @@ scarecrow-away = { path = "../away" }
 scarecrow-tied = { path = "../tied" }
 sc-crypto = { workspace = true }
 sc-primitives = { workspace = true }
+sc-private-file = { workspace = true }
 sc-wallet = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

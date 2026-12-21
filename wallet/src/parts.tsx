@@ -217,11 +217,19 @@ export function Mark() {
   );
 }
 
-/** Passphrase and the same again. `ok` is the passphrase once both agree. */
+/** The fewest characters of a new passphrase, as the native side counts them (Q86). */
+export const MIN_PASSPHRASE_CHARS = 8;
+
+/**
+ * Passphrase and the same again. `ok` is the passphrase once both agree and it
+ * has at least {@link MIN_PASSPHRASE_CHARS} characters.
+ */
 export function usePassphrase(label = "Passphrase") {
   const [first, setFirst] = useState("");
   const [second, setSecond] = useState("");
   const differ = second !== "" && first !== second;
+  // Characters, not UTF-16 units, as Rust's `chars` counts them.
+  const short = first !== "" && [...first].length < MIN_PASSPHRASE_CHARS;
   const fields = (
     <>
       <Field
@@ -229,7 +237,12 @@ export function usePassphrase(label = "Passphrase") {
         type="password"
         value={first}
         onChange={setFirst}
-        hint="A short sentence that only you know works well. It locks the wallet on this computer."
+        wrong={short}
+        hint={
+          short
+            ? `At least ${MIN_PASSPHRASE_CHARS} characters: anyone with a copy of the key file can try short ones until one fits.`
+            : `At least ${MIN_PASSPHRASE_CHARS} characters. A short sentence that only you know works well. It locks the wallet on this computer.`
+        }
       />
       <Field
         label="The same again"
@@ -245,7 +258,11 @@ export function usePassphrase(label = "Passphrase") {
     setFirst("");
     setSecond("");
   };
-  return { fields, ok: first !== "" && first === second ? first : undefined, clear };
+  return {
+    fields,
+    ok: first !== "" && !short && first === second ? first : undefined,
+    clear,
+  };
 }
 
 /** The 24 words in order, and a button to hide them. */

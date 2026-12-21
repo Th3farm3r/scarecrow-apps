@@ -125,11 +125,8 @@ pub fn save(folder: &Path, name: &str, table: &str) -> std::io::Result<PathBuf> 
         } else {
             folder.join(format!("{name} ({number}).csv"))
         };
-        match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-        {
+        // The whole history: for its owner alone (Q86).
+        match sc_private_file::create(&path) {
             Ok(mut file) => {
                 file.write_all(table.as_bytes())?;
                 file.sync_all()?;

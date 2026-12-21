@@ -14,6 +14,7 @@ pub mod node;
 pub mod notify;
 pub mod pages;
 pub mod power;
+pub mod private;
 pub mod rates;
 pub mod records;
 pub mod settings;

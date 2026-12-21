@@ -63,7 +63,7 @@ pub fn addresses_of(phrase: &str, count: u32) -> Vec<Address> {
     let made = MADE.fetch_add(1, Ordering::Relaxed);
     let folder = Folder::new(&format!("addresses-of-{made}"));
     let vault = Vault::new(folder.file("wallet.dat"));
-    vault.restore(phrase, "pass").unwrap();
+    vault.restore(phrase, "a passphrase").unwrap();
     vault
         .addresses(0..count)
         .unwrap()

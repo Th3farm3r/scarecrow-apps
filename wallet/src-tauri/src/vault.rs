@@ -31,12 +31,31 @@ pub enum VaultError {
     NotConfirmed,
     /// The passphrase is empty.
     EmptyPassphrase,
+    /// A new passphrase is shorter than [`MIN_PASSPHRASE_CHARS`].
+    ShortPassphrase,
+    /// A copy of the key file needs a passphrase of
+    /// [`MIN_PASSPHRASE_CHARS`] or more, and this wallet's is shorter.
+    ShortForACopy,
     /// The passphrase is wrong.
     WrongPassphrase,
     /// The phrase cannot be one.
     Phrase(PhraseError),
     /// The key file could not be read or written.
     File(String),
+}
+
+/// The fewest characters of a new passphrase (DECISIONS.md, Q86). A wallet
+/// whose passphrase is shorter, from before, still unlocks with it.
+pub const MIN_PASSPHRASE_CHARS: usize = 8;
+
+fn long_enough(passphrase: &str) -> Result<(), VaultError> {
+    if passphrase.is_empty() {
+        return Err(VaultError::EmptyPassphrase);
+    }
+    if passphrase.chars().count() < MIN_PASSPHRASE_CHARS {
+        return Err(VaultError::ShortPassphrase);
+    }
+    Ok(())
 }
 
 impl fmt::Display for VaultError {
@@ -49,6 +68,17 @@ impl fmt::Display for VaultError {
                 write!(f, "Confirm the words of the recovery phrase first.")
             }
             VaultError::EmptyPassphrase => write!(f, "Type a passphrase."),
+            VaultError::ShortPassphrase => write!(
+                f,
+                "A passphrase needs at least {MIN_PASSPHRASE_CHARS} characters: anyone with a \
+                 copy of the key file can try short ones until one fits."
+            ),
+            VaultError::ShortForACopy => write!(
+                f,
+                "Change the passphrase first, in Settings: a copy needs one of at least \
+                 {MIN_PASSPHRASE_CHARS} characters, as anyone with the copy can try short ones \
+                 until one fits."
+            ),
             VaultError::WrongPassphrase => write!(f, "That passphrase is not right."),
             VaultError::Phrase(PhraseError::WrongLength(words)) => write!(
                 f,
@@ -99,6 +129,9 @@ struct NewWallet {
 struct Keys {
     open: Option<Entropy>,
     new: Option<NewWallet>,
+    /// The wallet was unlocked with a passphrase shorter than
+    /// [`MIN_PASSPHRASE_CHARS`], from before they were refused.
+    short: bool,
 }
 
 /// The words of a new wallet, and the places of those to ask for, from 1.
@@ -215,10 +248,12 @@ impl Vault {
         addresses: u32,
         passphrase: &str,
     ) -> Result<(), VaultError> {
+        long_enough(passphrase)?;
         self.write(&entropy, addresses, passphrase, false)?;
         *self.keys() = Keys {
             open: Some(entropy),
             new: None,
+            short: false,
         };
         Ok(())
     }
@@ -260,8 +295,23 @@ impl Vault {
         if addresses > contents.addresses {
             self.write(&contents.entropy, addresses, passphrase, true)?;
         }
-        self.keys().open = Some(contents.entropy);
+        let mut keys = self.keys();
+        keys.open = Some(contents.entropy);
+        keys.short = long_enough(passphrase).is_err();
         Ok(addresses)
+    }
+
+    /// Whether a copy of the key file may be made: the wallet is unlocked,
+    /// and its passphrase is long enough (Q86).
+    pub fn may_copy(&self) -> Result<(), VaultError> {
+        let keys = self.keys();
+        if keys.open.is_none() {
+            return Err(VaultError::Locked);
+        }
+        if keys.short {
+            return Err(VaultError::ShortForACopy);
+        }
+        Ok(())
     }
 
     /// Wipes everything decrypted from memory.
@@ -275,8 +325,11 @@ impl Vault {
     }
 
     pub fn change_passphrase(&self, old: &str, new: &str) -> Result<(), VaultError> {
+        long_enough(new)?;
         let contents = self.read(old)?;
-        self.write(&contents.entropy, contents.addresses, new, true)
+        self.write(&contents.entropy, contents.addresses, new, true)?;
+        self.keys().short = false;
+        Ok(())
     }
 
     /// The recovery phrase, for whoever knows the passphrase.

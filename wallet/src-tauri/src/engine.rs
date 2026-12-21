@@ -128,7 +128,7 @@ impl From<RecordsError> for Trouble {
     fn from(error: RecordsError) -> Trouble {
         match error {
             RecordsError::Node(error) => error.into(),
-            RecordsError::Database(_) => trouble(error.to_string()),
+            RecordsError::Database(_) | RecordsError::File(_) => trouble(error.to_string()),
         }
     }
 }
@@ -314,7 +314,8 @@ async fn aside<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> 
 impl Engine {
     /// Opens the wallet in its folder and starts the node.
     pub fn start(setup: Setup) -> Result<Arc<Engine>, Trouble> {
-        std::fs::create_dir_all(&setup.folder)
+        // Only its owner may open it (Q86).
+        crate::private::own_folder(&setup.folder)
             .map_err(|error| trouble(format!("The wallet's folder cannot be made: {error}.")))?;
         let settings = Settings::load(&setup.folder.join("settings.json"));
         let sidecar = Sidecar::new(Plan {

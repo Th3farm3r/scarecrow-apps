@@ -1047,3 +1047,39 @@ place, without a word.
   wallet runs with its node, an update while a node started by hand runs,
   and a removal while one runs. After each, no program runs from the
   folder, and after the removal the node's program is gone too.
+
+### Q86. The wallet's files are its owner's, and passphrases have 8 characters (2026-12-21)
+
+The audit of rc.4 found (wallet F3, F8) that on Linux the wallet's folder
+was 0755, `records.db` 0644, and key copies, backups and the export took
+the system's defaults, 0644 or 0664. Where home folders are open, as on
+Debian 11 and older, other accounts could read every address, label,
+contact and note, and a key copy. Only `wallet.dat` was private. Any
+passphrase of one character was taken, and a key copy can be tried
+offline: Argon2id at 64 MiB does not save one like `straw1`.
+
+- **The wallet's folder gets 0700 at every start** on Linux, so a folder
+  made by an earlier version is closed too, and `records.db` 0600 (made
+  empty before SQLite opens it, so its `-wal` and `-shm` files get the
+  same). `src-tauri/src/private.rs`.
+- **Key copies, backups and the export** are made by the node's
+  `sc_private_file`, as `wallet.dat` is: 0600 on Unix, and on Windows an
+  access list with their owner alone. A folder the wallet makes for
+  backups gets 0700; a folder that was there, as one chosen for a key
+  copy, stays as it is.
+- **A new passphrase needs 8 characters**, counted as characters, not
+  bytes, when the wallet is made, restored, or its passphrase changed, with
+  the reason: anyone with a copy of the key file can try short ones until
+  one fits. The fields say so as they are typed. A wallet from before
+  still unlocks with a shorter one, but makes no key copy until its
+  passphrase is changed. A key copy is now made unlocked, so that the
+  wallet knows: the Backup screen asks to unlock first, as its other
+  actions do. `scarecrow-cli` asks the same of a new passphrase, in the
+  node's `sc-wallet`.
+
+Tested: a wallet started in a folder left 0755 with a `records.db` of
+0644 ends with 0700 and 0600; its key copy, a backup and the backup
+folder it made are 0600 and 0700. A restore with `straw1` is refused with
+the reason; a wallet with a passphrase of one character unlocks, is
+refused a key copy, and makes one after a change of passphrase. On rc.4
+every mode was open to others, as above, and `straw1` was taken.

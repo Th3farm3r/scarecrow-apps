@@ -306,11 +306,16 @@ function File({ view, read }: { view: BackupView; read: () => Promise<void> }) {
 /** The key file as it is, into a folder chosen each time: never the backup
  * folder by default, which may be in a cloud. */
 function FullCopy() {
+  const { status, unlock } = useWallet();
   const [folder, setFolder] = useState("");
   const [answer, setAnswer] = useState<KeyCopy>();
   const task = useTask();
+  // Unlocked, the wallet knows whether its passphrase is long enough (Q86).
   const save = (anyway: boolean) =>
-    task.run(async () => setAnswer(await native.copyKeyFile(folder, anyway)));
+    task.run(async () => {
+      if (status.wallet === "locked" && !(await unlock())) return;
+      setAnswer(await native.copyKeyFile(folder, anyway));
+    });
   return (
     <form
       className="form"

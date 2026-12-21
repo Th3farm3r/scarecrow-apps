@@ -20,6 +20,7 @@ sc-net = { git = "https://github.com/Th3farm3r/scarecrow", rev = "6d1b9ef9ee1565
 sc-node = { git = "https://github.com/Th3farm3r/scarecrow", rev = "6d1b9ef9ee1565e4711d88cc47ae335c64134fc1" }
 sc-sharechain = { git = "https://github.com/Th3farm3r/scarecrow", rev = "6d1b9ef9ee1565e4711d88cc47ae335c64134fc1" }
 sc-pow = { git = "https://github.com/Th3farm3r/scarecrow", rev = "6d1b9ef9ee1565e4711d88cc47ae335c64134fc1" }
+sc-private-file = { git = "https://github.com/Th3farm3r/scarecrow", rev = "6d1b9ef9ee1565e4711d88cc47ae335c64134fc1" }
 sc-wallet = { git = "https://github.com/Th3farm3r/scarecrow", rev = "6d1b9ef9ee1565e4711d88cc47ae335c64134fc1" }
 sc-primitives = { git = "https://github.com/Th3farm3r/scarecrow", rev = "6d1b9ef9ee1565e4711d88cc47ae335c64134fc1" }
 

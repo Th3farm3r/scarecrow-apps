@@ -298,6 +298,8 @@ impl Engine {
     /// for it each time: never the backup folder by default, which may be in
     /// a cloud. A folder kept in a cloud is named, and asked about once more.
     pub fn copy_key_file(&self, folder: &str, anyway: bool) -> Result<KeyCopy, Trouble> {
+        // A copy is for a passphrase that is long enough (Q86).
+        self.vault.may_copy()?;
         let Some(folder) = folder_of(folder)? else {
             return Err(trouble(
                 "Choose the folder for the copy, by its whole path.",

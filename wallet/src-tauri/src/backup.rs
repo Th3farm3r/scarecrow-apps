@@ -360,7 +360,7 @@ fn write_new_with(
     time: u64,
     fill: impl FnOnce(&mut fs::File) -> std::io::Result<()>,
 ) -> Result<PathBuf, BackupError> {
-    fs::create_dir_all(folder)?;
+    crate::private::new_folders(folder)?;
     let base = format!("{prefix}{}", stamp(time));
     for count in 1..100 {
         let name = if count == 1 {
@@ -369,11 +369,8 @@ fn write_new_with(
             format!("{base}.{count}{suffix}")
         };
         let path = folder.join(name);
-        match fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-        {
+        // For its owner alone (Q86).
+        match sc_private_file::create(&path) {
             Ok(mut file) => {
                 // A half-written file, as on a full disk, is not left behind.
                 if let Err(error) = fill(&mut file) {

@@ -1220,3 +1220,41 @@ the firewall for example, the bot went on from the server's main address.
   layer.
 
 The units changed, so this version is installed with them (`deploy/README.md`).
+
+### Q93. The Barn's and the bot's packs are built in the release container (2026-12-21)
+
+Audit item 23, ruled in to-agent/0082.
+
+Before, `barn/deploy/pack.sh` and `bot/deploy/pack.sh` built on the machine
+they ran on, with its Node.js, pnpm store and Cargo, and nothing checked the
+pack. rc.4's packs held that machine's folders: the indexer the folder of
+Cargo's sources (158 times), the site the folder it was built in
+(`outputFileTracingRoot`, `repoRoot`, `appDir`), and the bot pnpm's store
+(`node_modules/.modules.yaml`). Both packs go to the public server.
+
+- **Built in the wallet's container,** the same image by its digest, with the
+  same Node.js by its SHA-256 (`deploy/pack.sh`, `deploy/pack-inside.sh`). The
+  two old commands stay and hand over to it. Every folder of the build is
+  under `/scarecrow-pack-build`; Rust's and C's paths are replaced as for the
+  wallet.
+- **What Next.js writes down** of the folder it was built in becomes
+  `/opt/scarecrow-barn/current/web`, where the pack puts those files on the
+  server. pnpm's notes for a later install (`.modules.yaml`) are left out:
+  Node.js reads nothing from them.
+- **Checked,** by `deploy/check-pack.sh`, before the pack is kept:
+  - in every file, the libraries' included: no `/scarecrow-pack-build`;
+  - in our files: no home folder, `/root`, `/tmp`, Windows user's folder, or
+    Cargo's or rustup's folders. The libraries' own files, as published, are
+    left out of this one: some give such paths as examples (Node.js's types,
+    Next.js). A file pnpm writes into a library's folder, such as a command
+    in `.bin`, is ours;
+  - the indexer with `wallet/release/check-paths.sh`, as the wallet's
+    programs;
+  - Node.js by the official program's SHA-256: it holds the folders of the
+    machine Node.js was built on, not ours.
+
+  `ci/check-packs.sh`, in the whole check, tries `check-pack.sh` on small
+  packs of known contents, and holds the image and Node.js to the wallet's.
+
+Not done: building the packs twice for the same bytes. Next.js names each build
+by chance (its build ID), so the Barn's pack would differ anyway.

@@ -63,6 +63,9 @@ fi
 step "Workflows: actions pinned by hash, release files only from passed runs"
 python3 -I ci/check-workflows.py
 
+step "Packs for the server: no paths of the machine that built them"
+sh ci/check-packs.sh
+
 step "Anonymity"
 ci/check-anonymity.sh
 

@@ -164,6 +164,10 @@ which end up in the programs and change their bytes.
 install a package on a clean system and start it. GitHub Actions runs all of
 them when the workflow "Packages" is started by hand.
 
+`barn/deploy/pack.sh` and `bot/deploy/pack.sh` make the packs for the server, in
+`target`, in the same container. A pack is kept only if `deploy/check-pack.sh`
+finds no path of the machine that built it.
+
 `wallet/release/list.sh` joins the checksums of both builds into the one list
 that is signed, with the key of the node's releases.
 

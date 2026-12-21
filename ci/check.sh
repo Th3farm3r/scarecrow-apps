@@ -68,6 +68,7 @@ sh ci/check-packs.sh
 
 step "Anonymity"
 ci/check-anonymity.sh
+sh ci/check-anonymity-cases.sh
 
 step "Licences and sources"
 cargo deny check bans licenses sources

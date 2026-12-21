@@ -87,6 +87,10 @@ curl --fail --silent --show-error --location --retry 5 --retry-all-errors --outp
     https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip
 echo "ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8  $root/nsis.zip" | sha256sum --check --quiet
 python -I -m zipfile -e "$(windows "$root/nsis.zip")" "$(windows "$root")"
+# The installer keeps the time of each file it takes from NSIS, its plugins
+# among them. Unpacked, they have the time of the unpacking, which differs from
+# one build to the next: they get the commit's time, as the wallet's own files.
+find "$root/nsis-3.13" -type f -exec touch -d "@$SOURCE_DATE_EPOCH" {} +
 NSIS_PATH=$(windows "$root/nsis-3.13")
 export NSIS_PATH
 # Tauri keeps what it fetches here. A folder that appears now means that it

@@ -77,7 +77,7 @@ export function MiningScreen() {
                 ["Your part of the payout window", partOf(mining.part)],
                 ["Shares found since it started", count(mining.shares_found)],
                 ["Blocks found since it started", count(mining.blocks_found)],
-                ["Paid today, locked 7 days", `${brief(mining.paid_today)} straw`],
+                ["Paid today, locked 7 to 8 days", `${brief(mining.paid_today)} straw`],
               ]}
             />
           )}

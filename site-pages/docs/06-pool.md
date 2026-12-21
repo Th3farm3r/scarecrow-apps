@@ -22,4 +22,4 @@ Two miners sometimes find shares at almost the same moment, and only one can be 
 
 - **Steady pay for small miners.** Alone, a small CPU might wait months for a block. In the pool it is paid in almost every block.
 - **Nothing to trust.** Every node checks every share and every payout. There is no operator who could leave with the coins.
-- **Hard to cheat.** A share only counts if it builds on the shared chain and on real blocks. Shares mined in secret and released later earn nothing.
+- **Hard to cheat.** A share only counts if it builds on the shared chain and on real blocks. Shares mined in secret and released later lose to the chain everyone else built, unless their miner has more than half of all the work: then that chain wins, as in any proof of work. A share that comes a few seconds late can still earn 80% as an uncle.

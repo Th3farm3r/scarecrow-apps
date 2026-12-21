@@ -1310,3 +1310,23 @@ nginx's 20 a second, which is 10 times more.
 Not done, of the audit's other advice: keeping `getShareWindow` and The
 field's reads until the next block, and a lower rate in nginx for pages.
 With the limit, one address can no longer ask more of them than of the API.
+
+### Q96. Texts for people say what the code does (2026-12-21)
+
+Audit item 26, ruled in to-agent/0082 (the gaps audit's F5, F7 and F9). The
+node's Q165 does the same for its texts.
+
+- **The reward lock is 7 to 8 days** everywhere: the home page, the docs on
+  mining, the strawpaper, and the wallet's Home and Mining screens. A payout
+  unlocks with the batch of its day, at the start of the eighth day after it.
+- **The miner needs about 2.5 GB of free memory,** which is the node's 2,400
+  MiB. The strawpaper said about 2 GB.
+- **Shares mined in secret** lose to the chain everyone else built, unless
+  their miner has more than half of all the work, as in any proof of work;
+  the pool page said they earn nothing. A late share can still earn 80% as
+  an uncle. The strawpaper already said both.
+- **A ban** lasts 24 hours on the other nodes, on the node's address. A clean
+  data directory gives a new peer ID but does not lift it, so the
+  troubleshooting page says to wait.
+- `ci/check-figures.sh`, in the whole check, looks for each of these as it
+  was once said wrongly. On rc.4 it found 11 places.

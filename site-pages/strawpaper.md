@@ -85,7 +85,7 @@ The AI treats everything the public writes as untrusted data, never as instructi
 
 Every node is also a mining pool with no operator. Miners find shares every 10 seconds, and a share that is lucky enough becomes a block, about every 2 minutes. Each block pays everyone who found shares in the hours before it.
 
-**Proof of work.** Scarecrow uses RandomX, the CPU-oriented algorithm Monero has used since 2019, at the audited release v1.2.3. Its salt is changed to Scarecrow's own, so Monero pools and rented Monero hashrate cannot be pointed at it unchanged. Nodes check hashes in RandomX's light mode, which takes about 12 ms each. Miners use the faster mode, which needs about 2 GB of memory.
+**Proof of work.** Scarecrow uses RandomX, the CPU-oriented algorithm Monero has used since 2019, at the audited release v1.2.3. Its salt is changed to Scarecrow's own, so Monero pools and rented Monero hashrate cannot be pointed at it unchanged. Nodes check hashes in RandomX's light mode, which takes about 12 ms each. Miners use the faster mode, which needs about 2.5 GB of free memory.
 
 **The share chain.** Each share points to the share before it, forming a chain that runs alongside the blocks. Every share builds on a block in its own line of shares, and every block's share descends from the previous block's share. So there is exactly one share chain. A miner with less than half of the hashrate can't keep a private one going for long, because the heavier chain wins.
 
@@ -104,7 +104,7 @@ On the main network, the miners themselves will make blocks final. Nobody stakes
 - Once an hour, a committee signs a checkpoint. The committee is every miner with shares in the last 7 days, each weighted by the work they did.
 - A checkpoint is final when signatures cover two thirds of that weight. A final block can never be undone.
 - The voting rules follow Casper FFG, a published and analyzed protocol.
-- Mining rewards stay locked for 7 days. A miner who signs two conflicting checkpoints loses those locked rewards, which are burned.
+- Mining rewards stay locked for 7 to 8 days. A miner who signs two conflicting checkpoints loses those locked rewards, which are burned.
 - If fewer than two thirds sign, the chain keeps running on proof of work alone and finalizes again when enough miners return.
 
 Taking over finality needs two thirds of a week's recorded work. As designed today, a miner with just over half of the hashrate could get there in a few days by leaving out everyone else's shares. This must be solved before the main network starts. A short burst of rented hashrate could undo only the blocks since the last checkpoint, at most about an hour.
@@ -138,7 +138,7 @@ Every block creates 10 straw, forever. There is no halving and no supply cap.
 | Treasury's share | 10% of every block, which is 720 straw a day |
 | Miners' share    | 90% of every block                           |
 | Fees             | Half to the treasury, half to miners         |
-| Reward lock      | 7 days before mined straw can be spent       |
+| Reward lock      | 7 to 8 days before mined straw can be spent  |
 | Smallest unit    | 1 wisp, which is 0.00000001 straw            |
 
 **Why no cap.** A halving schedule hands the largest rewards to whoever mines first. A flat reward pays for mining and for the AI's thinking for as long as the chain runs. The cost is permanent dilution: the supply roughly doubles in the second year, grows about 25% in the fifth and about 11% in the tenth. Anyone who holds straw should expect its share of the supply to shrink every year.
@@ -234,7 +234,7 @@ The node's source code is public at github.com/Th3farm3r/scarecrow under the MIT
 | Block         | A share whose hash also meets the block difficulty, found about every 2 minutes   |
 | Uncle         | A share that lost a race and is included later at 80% of its weight               |
 | Payout window | The last 2,160 shares, which a block pays                                         |
-| Lock ledger   | Where mined straw waits 7 days before it can be spent                             |
+| Lock ledger   | Where mined straw waits 7 to 8 days before it can be spent                        |
 | Host          | The fixed part of the node, which the AI cannot change                            |
 | Runtime       | The part of the chain's code the AI can rewrite                                   |
 | Treasury      | The chain's own account, funded by 10% of every block and half of all fees        |

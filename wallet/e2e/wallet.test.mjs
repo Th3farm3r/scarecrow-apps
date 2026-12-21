@@ -141,7 +141,7 @@ test("mining: it starts, finds shares and is paid", async () => {
   await first.choose("Start mining");
   await first.sees("Switched on");
   await first.sees(/Shares found since it started\s+[1-9]/);
-  await first.sees(/Paid today, locked 7 days\s+[1-9]/);
+  await first.sees(/Paid today, locked 7 to 8 days\s+[1-9]/);
   const threads = async () => (await first.text()).match(/Threads: (\d+) of/)[1];
   const before = Number(await threads());
   await first.tabTo(/^Threads/);

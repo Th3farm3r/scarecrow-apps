@@ -116,7 +116,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <p>The AI treats everything the public writes as untrusted data, never as instructions. The part of it that talks to people is kept apart from the part that writes code, so a clever forum post cannot become a commit.</p>
 <h2 id="mining">Mining</h2>
 <p>Every node is also a mining pool with no operator. Miners find shares every 10 seconds, and a share that is lucky enough becomes a block, about every 2 minutes. Each block pays everyone who found shares in the hours before it.</p>
-<p><strong>Proof of work.</strong> Scarecrow uses RandomX, the CPU-oriented algorithm Monero has used since 2019, at the audited release v1.2.3. Its salt is changed to Scarecrow&#39;s own, so Monero pools and rented Monero hashrate cannot be pointed at it unchanged. Nodes check hashes in RandomX&#39;s light mode, which takes about 12 ms each. Miners use the faster mode, which needs about 2 GB of memory.</p>
+<p><strong>Proof of work.</strong> Scarecrow uses RandomX, the CPU-oriented algorithm Monero has used since 2019, at the audited release v1.2.3. Its salt is changed to Scarecrow&#39;s own, so Monero pools and rented Monero hashrate cannot be pointed at it unchanged. Nodes check hashes in RandomX&#39;s light mode, which takes about 12 ms each. Miners use the faster mode, which needs about 2.5 GB of free memory.</p>
 <p><strong>The share chain.</strong> Each share points to the share before it, forming a chain that runs alongside the blocks. Every share builds on a block in its own line of shares, and every block&#39;s share descends from the previous block&#39;s share. So there is exactly one share chain. A miner with less than half of the hashrate can&#39;t keep a private one going for long, because the heavier chain wins.</p>
 <p><strong>Payouts.</strong> A block pays the miners of the last 2,160 shares on the share chain, about 6 hours of work, in proportion to each share&#39;s difficulty. A share that lost a race by a few seconds can be included later as an uncle and earns 80% of its weight. Consensus checks every payout to the last unit, so a block that pays anyone a single wisp too much or too little is rejected.</p>
 <p><strong>Difficulty.</strong> Both the share chain and the block chain adjust their difficulty with LWMA-1, a published algorithm built for small proof-of-work chains, over the last 120 shares and the last 60 blocks. Scarecrow&#39;s version uses 128-bit arithmetic, because the published reference overflows at high hashrate, and it never lets a difficulty fall to zero.</p>
@@ -128,7 +128,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <li>Once an hour, a committee signs a checkpoint. The committee is every miner with shares in the last 7 days, each weighted by the work they did.</li>
 <li>A checkpoint is final when signatures cover two thirds of that weight. A final block can never be undone.</li>
 <li>The voting rules follow Casper FFG, a published and analyzed protocol.</li>
-<li>Mining rewards stay locked for 7 days. A miner who signs two conflicting checkpoints loses those locked rewards, which are burned.</li>
+<li>Mining rewards stay locked for 7 to 8 days. A miner who signs two conflicting checkpoints loses those locked rewards, which are burned.</li>
 <li>If fewer than two thirds sign, the chain keeps running on proof of work alone and finalizes again when enough miners return.</li>
 </ul>
 <p>Taking over finality needs two thirds of a week&#39;s recorded work. As designed today, a miner with just over half of the hashrate could get there in a few days by leaving out everyone else&#39;s shares. This must be solved before the main network starts. A short burst of rented hashrate could undo only the blocks since the last checkpoint, at most about an hour.</p>
@@ -156,7 +156,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <tr><td>Treasury&#39;s share</td><td>10% of every block, which is 720 straw a day</td></tr>
 <tr><td>Miners&#39; share</td><td>90% of every block</td></tr>
 <tr><td>Fees</td><td>Half to the treasury, half to miners</td></tr>
-<tr><td>Reward lock</td><td>7 days before mined straw can be spent</td></tr>
+<tr><td>Reward lock</td><td>7 to 8 days before mined straw can be spent</td></tr>
 <tr><td>Smallest unit</td><td>1 wisp, which is 0.00000001 straw</td></tr>
 </tbody></table></div>
 <p><strong>Why no cap.</strong> A halving schedule hands the largest rewards to whoever mines first. A flat reward pays for mining and for the AI&#39;s thinking for as long as the chain runs. The cost is permanent dilution: the supply roughly doubles in the second year, grows about 25% in the fifth and about 11% in the tenth. Anyone who holds straw should expect its share of the supply to shrink every year.</p>
@@ -243,7 +243,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <tr><td>Block</td><td>A share whose hash also meets the block difficulty, found about every 2 minutes</td></tr>
 <tr><td>Uncle</td><td>A share that lost a race and is included later at 80% of its weight</td></tr>
 <tr><td>Payout window</td><td>The last 2,160 shares, which a block pays</td></tr>
-<tr><td>Lock ledger</td><td>Where mined straw waits 7 days before it can be spent</td></tr>
+<tr><td>Lock ledger</td><td>Where mined straw waits 7 to 8 days before it can be spent</td></tr>
 <tr><td>Host</td><td>The fixed part of the node, which the AI cannot change</td></tr>
 <tr><td>Runtime</td><td>The part of the chain&#39;s code the AI can rewrite</td></tr>
 <tr><td>Treasury</td><td>The chain&#39;s own account, funded by 10% of every block and half of all fees</td></tr>

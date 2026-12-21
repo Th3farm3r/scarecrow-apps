@@ -137,7 +137,7 @@ function BalancePanel({ status }: { status: Status }) {
       ) : (
         balance && (
           <p className="muted">
-            Nothing is locked. Mining rewards wait 7 days before you can spend them.
+            Nothing is locked. Mining rewards wait 7 to 8 days before you can spend them.
           </p>
         )
       )}

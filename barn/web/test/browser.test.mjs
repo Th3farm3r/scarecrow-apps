@@ -116,11 +116,16 @@ test("a short ID shows whole, inside the window, and is copied whole", async () 
   await page.goto(barn.base + pages[2]);
   for (const id of await page.locator(".id").all()) {
     await id.scrollIntoViewIfNeeded();
-    await id.hover();
     const whole = id.locator(".id-full");
-    // It shows on hover; until it is drawn it has no box.
-    await whole.waitFor({ state: "visible" });
-    const box = await whole.boundingBox();
+    // It shows on hover; until it is drawn it has no box. A new block may
+    // draw the page again in between, and the hover goes with the old row:
+    // then it hovers again.
+    let box = null;
+    for (let tries = 0; !box && tries < 5; tries += 1) {
+      await id.hover();
+      await whole.waitFor({ state: "visible" });
+      box = await whole.boundingBox();
+    }
     assert.ok(box.x >= 0 && box.x + box.width <= 700, JSON.stringify(box));
     assert.ok(box.y >= 0 && box.y + box.height <= 700, JSON.stringify(box));
     await id.getByRole("button").click();

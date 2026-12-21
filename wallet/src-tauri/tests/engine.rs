@@ -1135,6 +1135,8 @@ async fn a_backup_brings_back_what_the_words_cannot() {
     else {
         panic!("saved")
     };
+    // Test only: as people write it, without the \\?\ of a canonical path.
+    assert!(!copy.starts_with(r"\\?\"), "{copy}");
     assert!(std::path::Path::new(&copy).starts_with(stick.canonicalize().unwrap()));
     assert_eq!(
         std::fs::read(copy).unwrap(),

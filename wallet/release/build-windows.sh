@@ -80,6 +80,10 @@ cp "$node_files/scarecrowd.exe" "wallet/release-files/scarecrowd-$target.exe"
 wallet/release/check-paths.sh "$built/scarecrow-wallet.exe" "$node_files/scarecrowd.exe"
 # The installer holds the time of each file.
 find wallet/release-files LICENSE-* "$built/scarecrow-wallet.exe" -type f -exec touch -d "@$SOURCE_DATE_EPOCH" {} +
+# Test only: a folder that appears here means that Tauri fetched NSIS itself.
+fetched=$(cygpath --unix "$LOCALAPPDATA")/tauri/NSIS-3.13
+there_before=
+[ ! -e "$fetched" ] || there_before=yes
 # Without the mark that Tauri would write into the program, its checksum stays
 # the one of what was built.
 installer() {
@@ -88,6 +92,10 @@ installer() {
 }
 # Tauri fetches NSIS here, and gives up at the first error of the server.
 installer || { sleep 60; installer; } || { sleep 300; installer; }
+[ -n "$there_before" ] || [ ! -e "$fetched" ] || {
+    echo "Tauri fetched NSIS itself, checked by SHA-1 only, and did not take the one checked here" >&2
+    exit 1
+}
 version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
 name=scarecrow-wallet-$version-windows-x86_64-setup.exe
 cp "$built"/bundle/nsis/*-setup.exe "$out/$name"

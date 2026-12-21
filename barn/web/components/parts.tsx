@@ -1,8 +1,8 @@
 // The pieces the pages are made of.
 
 import { ShortId, TestNetworkBadge } from "@scarecrow/ui";
-import Link from "next/link";
 import type { ReactNode } from "react";
+import Link from "@/components/link";
 import type { BlockSummary, ShareSummary } from "@/lib/chain";
 import { count, many, moment, straw } from "@/lib/words";
 

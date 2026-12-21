@@ -231,9 +231,32 @@ test("the API holds one address to its limit, and no other", async () => {
   });
   assert.ok(Number(refused.headers.get("retry-after")) >= 1);
   assert.equal((await from("203.0.113.8")).status, 200);
-  // Pages are not limited.
-  const page = await barn.get("/", { headers: { "x-real-ip": "203.0.113.7" } });
-  assert.equal(page.status, 200);
+});
+
+test("pages share the API's limit, one for each address", async () => {
+  const who = { headers: { "x-real-ip": "203.0.113.9" } };
+  const page = () => barn.get("/treasury", who);
+  const api = () => barn.get("/api/status", who);
+  // 70 pages and 70 answers at once: each is under 120, together they are
+  // not. Apart, none would be refused.
+  const all = await Promise.all(
+    Array.from({ length: 140 }, (_, i) =>
+      (i % 2 ? page() : api()).then((r) => [i % 2, r]),
+    ),
+  );
+  const refused = all.filter(([, response]) => response.status === 429);
+  assert.ok(refused.length >= 10, `${refused.length} refused`);
+  assert.ok(all.every(([, response]) => [200, 429].includes(response.status)));
+  // A page is refused now, and says so.
+  const late = await page();
+  assert.equal(late.status, 429);
+  assert.ok(Number(late.headers.get("retry-after")) >= 1);
+  assert.match(await late.text(), /at most 120 pages and answers a minute/i);
+  // Another address is not.
+  assert.equal(
+    (await barn.get("/treasury", { headers: { "x-real-ip": "203.0.113.10" } })).status,
+    200,
+  );
 });
 
 test("the event stream tells of each new share and block", async () => {

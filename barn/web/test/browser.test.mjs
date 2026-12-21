@@ -34,8 +34,17 @@ after(async () => {
 });
 
 /** A visitor. What goes wrong in the browser is kept in `wrong`. */
+let visitors = 0;
 async function visit(options = {}) {
-  const visitor = await browser.newContext(options);
+  // Each visitor its own address, as nginx tells it, and so its own limit.
+  visitors += 1;
+  const visitor = await browser.newContext({
+    ...options,
+    extraHTTPHeaders: {
+      "x-real-ip": `198.51.100.${visitors}`,
+      ...options.extraHTTPHeaders,
+    },
+  });
   const page = await visitor.newPage();
   const wrong = [];
   page.on("console", (message) => {
@@ -91,6 +100,31 @@ test("the home page follows the chain by itself", async () => {
     .locator(".height", { hasText: height.toLocaleString("en-US") })
     .waitFor({ timeout: 10_000 });
   assert.deepEqual(wrong, []);
+  await close();
+});
+
+test("a page fetches no other page before it is clicked", async () => {
+  // Fetched ahead, each link would count against the visitor's limit, which
+  // pages share with the API.
+  const { page, close } = await visit();
+  const asked = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    const kind = request.resourceType();
+    if (
+      (kind === "document" || kind === "fetch") &&
+      !/^\/(api|_next)\//.test(url.pathname)
+    ) {
+      asked.push(url.pathname + url.search);
+    }
+  });
+  await page.goto(`${barn.base}/blocks`);
+  await page.locator("a[href^='/block/']").first().hover();
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+  assert.deepEqual(asked, ["/blocks"]);
+  await page.getByRole("link", { name: "The field" }).first().click();
+  await page.waitForURL("**/field");
+  assert.equal(asked.length, 2, asked.join(" "));
   await close();
 });
 

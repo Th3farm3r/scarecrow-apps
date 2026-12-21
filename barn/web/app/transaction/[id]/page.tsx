@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import Link from "@/components/link";
 import { Address, Facts, Panel, Straw, Title, TransactionId } from "@/components/parts";
 import { transaction } from "@/lib/chain";
 import { count, many } from "@/lib/words";

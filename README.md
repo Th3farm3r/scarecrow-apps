@@ -104,7 +104,8 @@ The same data is at `/api`, read-only:
 | `/api/events`             | Server-sent events: `share`, `block`, `warning`, `reorganization`                 |
 
 Amounts are strings of wisps, 100,000,000 to a straw. One address may ask 120
-times a minute.
+times a minute, for pages and answers together. Links fetch nothing before they
+are clicked, so a visitor who reads the pages stays far below that.
 
 Its tests start a local network, the indexer and the built site, and open it in
 Chromium, which `pnpm --filter @scarecrow/barn-web exec playwright-core install

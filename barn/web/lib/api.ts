@@ -1,9 +1,7 @@
 // What every answer of the API has in common.
 
 import { NoRecords } from "./database";
-import { asker, Limiter, PER_MINUTE } from "./limit";
-
-const limiter = new Limiter(PER_MINUTE);
+import { asker, PER_MINUTE, sharedLimiter } from "./limit";
 
 function json(body: unknown, status: number, headers: Record<string, string> = {}) {
   return Response.json(body, {
@@ -17,7 +15,7 @@ export const wrong = (message: string, status = 400, headers?: Record<string, st
 
 /** Refuses whoever asks too often. Null for everyone else. */
 export function tooOften(request: Request): Response | null {
-  const wait = limiter.wait(asker(request.headers));
+  const wait = sharedLimiter().wait(asker(request.headers));
   if (wait === 0) return null;
   return wrong(`at most ${PER_MINUTE} requests a minute: wait ${wait} seconds`, 429, {
     "retry-after": String(wait),

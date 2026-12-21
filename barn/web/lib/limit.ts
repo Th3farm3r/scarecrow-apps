@@ -1,4 +1,4 @@
-// How often one address may ask the API.
+// How often one address may ask the Barn: its pages and its API together.
 
 import { isIPv6 } from "node:net";
 
@@ -29,6 +29,16 @@ export function asker(headers: Headers): string {
     .slice(0, 4)
     .map((group) => group.replace(/^0+(?=.)/, ""))
     .join(":");
+}
+
+/**
+ * The server's one limiter. The pages' proxy and the API are built apart, but
+ * run in one process, so they find it in the same place (Q95).
+ */
+export function sharedLimiter(): Limiter {
+  const place = globalThis as { scarecrowBarnLimiter?: Limiter };
+  place.scarecrowBarnLimiter ??= new Limiter(PER_MINUTE);
+  return place.scarecrowBarnLimiter;
 }
 
 export class Limiter {

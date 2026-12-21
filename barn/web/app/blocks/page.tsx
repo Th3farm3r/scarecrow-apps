@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { BlockTable, Panel, Title } from "@/components/parts";
 import { blocks } from "@/lib/chain";
 

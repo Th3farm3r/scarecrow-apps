@@ -1286,3 +1286,27 @@ on rc.4 with the new cases, it missed 9 of 14.
 Not in this item: IPv6 addresses, metadata inside pictures, and a hook
 before each push. The agent's push scripts already scan a fresh clone with
 the private words before they push.
+
+### Q95. The Barn's pages count against the API's limit (2026-12-21)
+
+Audit item 25, ruled in to-agent/0082 (the operations audit's F8).
+
+Before, only the API held an address to 120 requests a minute. The pages,
+which make the same reads and the same questions to the node, had only
+nginx's 20 a second, which is 10 times more.
+
+- **One limit for both.** The pages' proxy and the API take from the same
+  bucket for each address: 120 a minute, pages and answers together. A page
+  refused gets 429, with `retry-after` and a line that says how long to
+  wait. The proxy and the API are built apart by Next.js but run in one
+  process, so the limiter is kept in one place of that process.
+- **Links fetch nothing ahead.** Next.js fetches the pages that the links on
+  a page point to, which would have counted against the visitor: the list of
+  blocks alone has dozens. The Barn's links now fetch on a click, through
+  `components/link.tsx`, which a test holds every link to. The pages work
+  without scripts anyway.
+- The browser tests give each visitor an address of its own, as nginx does.
+
+Not done, of the audit's other advice: keeping `getShareWindow` and The
+field's reads until the next block, and a lower rate in nginx for pages.
+With the limit, one address can no longer ask more of them than of the API.

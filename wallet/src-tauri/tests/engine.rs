@@ -932,7 +932,9 @@ async fn a_node_that_lost_power_is_followed_back_and_on() {
     let before = net.height(0);
     wait(&engine, "the chain is read", is_at(before)).await;
 
-    // What will be left on its disk.
+    // What will be left on its disk. The stand-in's clock is far ahead, so
+    // to it every block is old, and the newest may wait up to 5 s for the
+    // disk (node Q136): a node that loses power may lose them.
     drop(node);
     wait(&engine, "the node is gone", gone).await;
     let left = Folder::new("power-left");
@@ -964,7 +966,9 @@ async fn a_node_that_lost_power_is_followed_back_and_on() {
     copy_files(&left.0, &node_folder.0);
     let node = start();
     wait(&engine, "the wallet went back", |status| {
-        status.node.read_to == Some(before)
+        status.node.state != NodeState::Failed
+            && status.node.height <= before
+            && status.node.read_to == Some(status.node.height)
     })
     .await;
     assert_eq!(transfer(&engine).height, None);

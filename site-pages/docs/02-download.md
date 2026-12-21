@@ -11,11 +11,11 @@ Download releases only from the project's GitHub pages, and check them before yo
 
 The wallet holds its own node and miner. The programs for the terminal are for servers and for people who work in a terminal. On Windows they run in PowerShell: a double click opens a window that only says so.
 
-Beside them, each release has `SHA256SUMS`, a list of checksums, and `SHA256SUMS.sig`, the Farmer's signature on that list.
+Beside them, each release has `SHA256SUMS`, a list of the checksums of every file on its page, and `SHA256SUMS.sig`, the Farmer's signature on that list.
 
 ## Check it
 
-1. Download the file you want, the list and the signature into one folder.
+1. Download the file you want, the list and the signature into one folder. The check needs `scarecrow-release`, which is in both archives of the programs for the terminal. For the wallet, download the archive for your system too, with its own list and signature, into a second folder: both lists are called `SHA256SUMS`.
 
 2. Check that the file matches the list:
 
@@ -25,19 +25,27 @@ Beside them, each release has `SHA256SUMS`, a list of checksums, and `SHA256SUMS
 
    It must print `OK` beside the file's name. On Windows, in PowerShell, `Get-FileHash <file>` shows the checksum. Compare it with the line in the list. Large and small letters are the same.
 
-3. Check that the Farmer signed the list. `scarecrow-release` does that. Write the public key to a file, and give it both:
-
-   ```
-   echo f963574d19af7a991b276ad858e82902ef9d4ecf49b90a7e2c1fb6ea086000a1 > scarecrow-release.pub
-   scarecrow-release verify scarecrow-release.pub SHA256SUMS
-   ```
-
-   It must print `Good signature.` It looks for the signature in `SHA256SUMS.sig`.
-
-4. Unpack the archive and put `scarecrowd` and `scarecrow-cli` somewhere on your path:
+3. Check that the Farmer signed the list. `scarecrow-release` does that. Unpack the archive, write the public key to a file, and give it both. On Linux:
 
    ```
    tar -xzf scarecrow-<version>-linux-x86_64.tar.gz
+   echo f963574d19af7a991b276ad858e82902ef9d4ecf49b90a7e2c1fb6ea086000a1 > scarecrow-release.pub
+   scarecrow-<version>-linux-x86_64/scarecrow-release verify scarecrow-release.pub SHA256SUMS
+   ```
+
+   On Windows, in PowerShell:
+
+   ```
+   Expand-Archive scarecrow-<version>-windows-x86_64.zip .
+   echo f963574d19af7a991b276ad858e82902ef9d4ecf49b90a7e2c1fb6ea086000a1 > scarecrow-release.pub
+   .\scarecrow-<version>-windows-x86_64\scarecrow-release.exe verify scarecrow-release.pub SHA256SUMS
+   ```
+
+   It must print `Good signature.` It looks for the signature in `SHA256SUMS.sig`. For the wallet, run the last line again in the wallet's folder, with the path of `scarecrow-release` in the other folder.
+
+4. For the programs for the terminal on Linux, put `scarecrowd` and `scarecrow-cli` somewhere on your path:
+
+   ```
    sudo install scarecrow-<version>-linux-x86_64/scarecrowd scarecrow-<version>-linux-x86_64/scarecrow-cli /usr/local/bin/
    ```
 
@@ -49,7 +57,7 @@ f963574d19af7a991b276ad858e82902ef9d4ecf49b90a7e2c1fb6ea086000a1
 
 Compare it in at least two places: this page, the repository's README and the announcement of the test network's start. Someone who changed one place could not change them all.
 
-The signature is SLH-DSA, a post-quantum scheme that relies only on hash functions. A check is only as trustworthy as the program doing it. For the strongest check, build `scarecrow-release` yourself from the source code at the release's tag, instead of using the copy inside the archive you are checking:
+The signature is SLH-DSA, a post-quantum scheme that relies only on hash functions. A check is only as trustworthy as the program doing it. The copy inside an archive checks the list that names that archive, so a forger who replaced both could make it say yes. For the strongest check, build `scarecrow-release` yourself from the source code at the release's tag, or keep a copy that you checked with an earlier release:
 
 ```
 cargo run --locked --release -p sc-release -- verify release/scarecrow-release.pub <folder>/SHA256SUMS

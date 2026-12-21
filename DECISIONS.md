@@ -1083,3 +1083,25 @@ folder it made are 0600 and 0700. A restore with `straw1` is refused with
 the reason; a wallet with a passphrase of one character unlocks, is
 refused a key copy, and makes one after a change of passphrase. On rc.4
 every mode was open to others, as above, and `straw1` was taken.
+
+### Q87. The download page says how to check a release on Windows (2026-12-21)
+
+The audit (to-agent/0082, item 16) found that the page asked Windows users
+to check a signature with a program they did not have. The node's Q162 puts
+`scarecrow-release.exe` in the node's Windows archive, and that archive in
+the node's signed list. The wallet's own list already named every file on
+its page: the AppImage, the `.deb`, the installer, `PROGRAMS-SHA256SUMS` and
+`BUILT-WITH-windows.txt`.
+
+- Step 1 tells wallet users to download the node's archive for their system
+  too, into a folder of its own, because both lists are called `SHA256SUMS`.
+- Step 3 gives the commands for Linux and for Windows PowerShell. The node's
+  `ci/try-verify.ps1` runs those Windows commands, as written, in Windows
+  PowerShell 5.1 on each build.
+- The page says plainly that a verifier inside an archive checks the list
+  that names that archive, and how to do better: build it, or keep one
+  checked before.
+
+Not changed here: the bot's `/release` still posts `SHA256SUMS` from GitHub
+without checking `SHA256SUMS.sig` (operations F3). That is asked in the
+report.

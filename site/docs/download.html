@@ -80,29 +80,33 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <tr><td>The programs for the terminal</td><td><a href="https://github.com/Th3farm3r/scarecrow/releases">scarecrow</a></td><td><code>scarecrow-&lt;version&gt;-linux-x86_64.tar.gz</code>, <code>scarecrow-&lt;version&gt;-windows-x86_64.zip</code></td></tr>
 </tbody></table></div>
 <p>The wallet holds its own node and miner. The programs for the terminal are for servers and for people who work in a terminal. On Windows they run in PowerShell: a double click opens a window that only says so.</p>
-<p>Beside them, each release has <code>SHA256SUMS</code>, a list of checksums, and <code>SHA256SUMS.sig</code>, the Farmer&#39;s signature on that list.</p>
+<p>Beside them, each release has <code>SHA256SUMS</code>, a list of the checksums of every file on its page, and <code>SHA256SUMS.sig</code>, the Farmer&#39;s signature on that list.</p>
 <h2 id="check-it">Check it</h2>
 <ol>
-<li><p>Download the file you want, the list and the signature into one folder.</p>
+<li><p>Download the file you want, the list and the signature into one folder. The check needs <code>scarecrow-release</code>, which is in both archives of the programs for the terminal. For the wallet, download the archive for your system too, with its own list and signature, into a second folder: both lists are called <code>SHA256SUMS</code>.</p>
 </li>
 <li><p>Check that the file matches the list:</p>
 <pre tabindex="0"><code>sha256sum --check --ignore-missing SHA256SUMS</code></pre>
 <p>It must print <code>OK</code> beside the file&#39;s name. On Windows, in PowerShell, <code>Get-FileHash &lt;file&gt;</code> shows the checksum. Compare it with the line in the list. Large and small letters are the same.</p>
 </li>
-<li><p>Check that the Farmer signed the list. <code>scarecrow-release</code> does that. Write the public key to a file, and give it both:</p>
-<pre tabindex="0"><code>echo f963574d19af7a991b276ad858e82902ef9d4ecf49b90a7e2c1fb6ea086000a1 &gt; scarecrow-release.pub
-scarecrow-release verify scarecrow-release.pub SHA256SUMS</code></pre>
-<p>It must print <code>Good signature.</code> It looks for the signature in <code>SHA256SUMS.sig</code>.</p>
-</li>
-<li><p>Unpack the archive and put <code>scarecrowd</code> and <code>scarecrow-cli</code> somewhere on your path:</p>
+<li><p>Check that the Farmer signed the list. <code>scarecrow-release</code> does that. Unpack the archive, write the public key to a file, and give it both. On Linux:</p>
 <pre tabindex="0"><code>tar -xzf scarecrow-&lt;version&gt;-linux-x86_64.tar.gz
-sudo install scarecrow-&lt;version&gt;-linux-x86_64/scarecrowd scarecrow-&lt;version&gt;-linux-x86_64/scarecrow-cli /usr/local/bin/</code></pre>
+echo f963574d19af7a991b276ad858e82902ef9d4ecf49b90a7e2c1fb6ea086000a1 &gt; scarecrow-release.pub
+scarecrow-&lt;version&gt;-linux-x86_64/scarecrow-release verify scarecrow-release.pub SHA256SUMS</code></pre>
+<p>On Windows, in PowerShell:</p>
+<pre tabindex="0"><code>Expand-Archive scarecrow-&lt;version&gt;-windows-x86_64.zip .
+echo f963574d19af7a991b276ad858e82902ef9d4ecf49b90a7e2c1fb6ea086000a1 &gt; scarecrow-release.pub
+.\scarecrow-&lt;version&gt;-windows-x86_64\scarecrow-release.exe verify scarecrow-release.pub SHA256SUMS</code></pre>
+<p>It must print <code>Good signature.</code> It looks for the signature in <code>SHA256SUMS.sig</code>. For the wallet, run the last line again in the wallet&#39;s folder, with the path of <code>scarecrow-release</code> in the other folder.</p>
+</li>
+<li><p>For the programs for the terminal on Linux, put <code>scarecrowd</code> and <code>scarecrow-cli</code> somewhere on your path:</p>
+<pre tabindex="0"><code>sudo install scarecrow-&lt;version&gt;-linux-x86_64/scarecrowd scarecrow-&lt;version&gt;-linux-x86_64/scarecrow-cli /usr/local/bin/</code></pre>
 </li>
 </ol>
 <p>The Farmer&#39;s release public key is:</p>
 <pre tabindex="0"><code>f963574d19af7a991b276ad858e82902ef9d4ecf49b90a7e2c1fb6ea086000a1</code></pre>
 <p>Compare it in at least two places: this page, the repository&#39;s README and the announcement of the test network&#39;s start. Someone who changed one place could not change them all.</p>
-<p>The signature is SLH-DSA, a post-quantum scheme that relies only on hash functions. A check is only as trustworthy as the program doing it. For the strongest check, build <code>scarecrow-release</code> yourself from the source code at the release&#39;s tag, instead of using the copy inside the archive you are checking:</p>
+<p>The signature is SLH-DSA, a post-quantum scheme that relies only on hash functions. A check is only as trustworthy as the program doing it. The copy inside an archive checks the list that names that archive, so a forger who replaced both could make it say yes. For the strongest check, build <code>scarecrow-release</code> yourself from the source code at the release&#39;s tag, or keep a copy that you checked with an earlier release:</p>
 <pre tabindex="0"><code>cargo run --locked --release -p sc-release -- verify release/scarecrow-release.pub &lt;folder&gt;/SHA256SUMS</code></pre>
 <p>Every Linux release is also reproducible: building the tagged source with <code>release/build.sh</code>, or <code>wallet/release/build.sh</code> for the graphical wallet, gives exactly the same bytes.</p>
 <h2 id="install-the-graphical-wallet">Install the graphical wallet</h2>

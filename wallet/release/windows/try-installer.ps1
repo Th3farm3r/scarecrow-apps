@@ -1,6 +1,7 @@
 # Installs the wallet on this Windows machine, starts it, looks whether its
-# window and its node are there, installs it again over itself, and removes it.
-# The keys must outlast all of that.
+# window and its node are there, installs it again over itself, and removes it,
+# also while it runs, or while a node started by hand runs. The keys must
+# outlast all of that.
 #
 #   try-installer.ps1 <installer> <folder for a picture>
 param([string]$Installer, [string]$Pictures)
@@ -42,6 +43,54 @@ $wallet.CloseMainWindow() | Out-Null
 if (-not $wallet.WaitForExit(60000)) { throw "the wallet does not end" }
 Start-Sleep 2
 if (Get-Process scarecrowd -ErrorAction SilentlyContinue) { throw "the node outlived the wallet" }
+
+# Updating or removing while the wallet runs with its node, or while a node
+# started by hand from the program's folder runs, stops them first: no node
+# is left mining with nothing to show it, and its program is replaced or
+# removed (Q85).
+function Get-Node {
+    Get-Process scarecrowd -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -eq "$folder\scarecrowd.exe" }
+}
+function Wait-Node([string]$Whose) {
+    for ($second = 0; -not (Get-Node); $second++) {
+        if ($second -gt 120) { throw "$Whose node did not come up" }
+        Start-Sleep 1
+    }
+}
+function Start-LoneNode {
+    Start-Process -FilePath "$folder\scarecrowd.exe" -WindowStyle Hidden -ArgumentList `
+        "--data-dir", "$env:TEMP\scarecrow-lone-node", "--listen", "127.0.0.1:0", `
+        "--rpc-bind", "127.0.0.1:0", "--seed", "/ip4/127.0.0.1/tcp/1" | Out-Null
+    Wait-Node "the lone"
+}
+function Install-Over([string]$While) {
+    $setup = Start-Process -FilePath $Installer -ArgumentList "/S" -Wait -PassThru
+    if ($setup.ExitCode -ne 0) { throw "the installer ended with $($setup.ExitCode) while $While" }
+}
+function Assert-Stopped([string]$After) {
+    Start-Sleep 2
+    if (Get-Node) { throw "a node from the program's folder runs on after $After" }
+    if (Get-Process scarecrow-wallet -ErrorAction SilentlyContinue) { throw "the wallet runs on after $After" }
+}
+
+Start-Process -FilePath "$folder\scarecrow-wallet.exe" | Out-Null
+Wait-Node "the wallet's"
+Install-Over "the wallet ran"
+Assert-Stopped "an update while the wallet ran"
+Start-LoneNode
+Install-Over "a node started by hand ran"
+Assert-Stopped "an update while a node started by hand ran"
+Start-LoneNode
+Start-Process -FilePath "$folder\uninstall.exe" -ArgumentList "/S" -Wait
+for ($second = 0; Test-Path "$folder\scarecrow-wallet.exe"; $second++) {
+    if ($second -gt 60) { throw "the wallet is still installed" }
+    Start-Sleep 1
+}
+Assert-Stopped "a removal while a node started by hand ran"
+if (Test-Path "$folder\scarecrowd.exe") { throw "the node's program outlived the removal" }
+Install-Over "nothing ran"
+Remove-Item -Recurse -Force "$env:TEMP\scarecrow-lone-node"
 
 # A file where the keys are. No installer looks into it.
 $keys = "$data\testnet\wallet.dat"
@@ -114,4 +163,4 @@ $picture.Save("$Pictures\removed.png")
 Assert-Keys "a removal by hand"
 Remove-Item $keys
 Remove-NetFirewallRule -DisplayName "scarecrow-try"
-Write-Output "The wallet installs, starts with its node, ends, is updated and removed. Its keys stay, and its start with the computer goes with it."
+Write-Output "The wallet installs, starts with its node, ends, is updated and removed, also while it or a node runs. Its keys stay, and its start with the computer goes with it."

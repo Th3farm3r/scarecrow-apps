@@ -7,7 +7,6 @@ use common::{addresses_of, network_mined_by, secret, wallet};
 use local_network::Folder;
 use sc_wallet::keyfile::{self, WalletContents};
 use sc_wallet::phrase::from_phrase;
-use scarecrow_wallet::engine::KeyCopy;
 
 const PHRASE: &str = "legal winner thank year wave sausage worth useful legal winner thank year \
                       wave sausage worth useful legal winner thank year wave sausage worth title";
@@ -22,6 +21,8 @@ const PHRASE: &str = "legal winner thank year wave sausage worth useful legal wi
 async fn the_wallet_s_files_are_for_its_owner_alone() {
     use std::os::unix::fs::PermissionsExt;
     use std::path::Path;
+
+    use scarecrow_wallet::engine::KeyCopy;
 
     fn mode(path: &Path) -> u32 {
         std::fs::metadata(path).unwrap().permissions().mode() & 0o777

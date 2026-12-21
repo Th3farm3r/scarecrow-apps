@@ -283,12 +283,10 @@ test("send: what is wrong is said, and a locked wallet asks to unlock", async ()
   await first.fill("Amount in straw", "1");
   await first.press("Enter");
   await first.sees("You have sent to this address before.");
-  const named = await first.sees("Check before you send");
-  assert.match(
-    named,
-    new RegExp(`The well\\s+${to}`),
-    "the name beside the whole address",
-  );
+  await first.sees("Check before you send");
+  // The names are read after the step is drawn: the name beside the whole
+  // address may come a moment later.
+  await first.sees(new RegExp(`The well\\s+${to}`));
 });
 
 test("activity: everything is there, and leads to the Barn", async () => {

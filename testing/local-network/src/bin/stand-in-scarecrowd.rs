@@ -18,8 +18,8 @@
 //! `--newer-blocks 60` plays a node that has gone on by that many blocks
 //! under rules today's nodes do not know (node Q170).
 //!
-//! `LOCAL_NETWORK_HURRIES` or `--hurries`, with `yes`, lets a minute pass on its clock
-//! every tenth of a second, for what a node does only after half an hour.
+//! `LOCAL_NETWORK_HURRIES` or `--hurries`, with `yes`, lets ten minutes pass on its
+//! clock every second, for what a node does only after half an hour.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -49,8 +49,8 @@ impl Clock for FarAhead {
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
         let hurried = self
             .hurries_since
-            .map_or(0, |since| since.elapsed().as_secs_f64() * 600.0);
-        now.as_secs() + 1000 * 24 * 60 * 60 + hurried as u64
+            .map_or(0, |since| since.elapsed().as_millis() * 6 / 10);
+        now.as_secs() + 1000 * 24 * 60 * 60 + u64::try_from(hurried).unwrap()
     }
 }
 

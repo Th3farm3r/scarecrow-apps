@@ -58,6 +58,9 @@ test(
     assert.equal(discord.sent[0]?.content, "Yes. Run `scarecrowd --mine`.");
     assert.deepEqual(discord.sent[0]?.allowed?.parse, []);
 
+    // The bot notes what it said once Discord has taken it, a moment after
+    // the message is there. Nobody replies within that moment.
+    await pause();
     discord.write(ann, "general", "And then?", discord.sent[0]?.id);
     await until("another", () => discord.sent.length === 2);
     const asked = model.questions.at(-1);

@@ -10,7 +10,7 @@ test("it starts, offers its commands, and only in the server", async () => {
     await bench.start();
     assert.deepEqual(
       bench.discord.commands.map(({ name }) => name),
-      ["status", "block", "address", "warnings", "docs", "release", "undo"],
+      ["start", "status", "block", "address", "warnings", "docs", "release", "undo"],
     );
     for (const command of bench.discord.commands) {
       assert.deepEqual((command as { contexts?: number[] }).contexts, [0]);

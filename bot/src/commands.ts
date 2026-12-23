@@ -30,6 +30,7 @@ export const commandList = (topics: Topic[]) => {
   });
   const contexts = [InteractionContextType.Guild];
   return [
+    { name: "start", description: "A short tour, which only you see", contexts },
     { name: "status", description: "The test network now", contexts },
     {
       name: "block",

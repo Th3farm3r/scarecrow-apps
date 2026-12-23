@@ -1,6 +1,6 @@
 // Starts the bot on a Discord, a model and a Barn of the test's own.
 import { once } from "node:events";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -118,6 +118,8 @@ export interface Options {
   started?: boolean;
   /** Where the test's Discord and model listen. */
   host?: string;
+  /** Whether the button of the tour is still to be posted. Others have it. */
+  tour?: boolean;
 }
 
 /** 2026-12-16, a Wednesday, at noon. */
@@ -150,6 +152,7 @@ export async function startBench(options: Options = {}) {
   let bot: Bot;
   const start = async () => {
     store = new Store(join(folder, "bot.db"));
+    if (!options.tour) store.setFact("tour", "there");
     bot = new Bot({
       config,
       store,
@@ -165,6 +168,7 @@ export async function startBench(options: Options = {}) {
       patterns: new Patterns(patterns),
       insults: new Patterns(insults),
       topics,
+      welcome: readFileSync(join(root, "bot/welcome.md"), "utf8"),
       newestRelease: async (repository) => releases.get(repository) ?? null,
       reports: join(folder, "reports"),
       now,

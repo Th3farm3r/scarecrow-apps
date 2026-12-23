@@ -1,6 +1,7 @@
 // Puts the parts together: what comes from Discord, and in which order it is
 // looked at.
 import {
+  type ButtonInteraction,
   type ChatInputCommandInteraction,
   Client,
   Events,
@@ -28,6 +29,7 @@ import { weekly } from "./reports.ts";
 import { Pace, type Patterns, Spam } from "./rules.ts";
 import { DAY, HOUR, type Store } from "./store.ts";
 import { type Said, Spent, type Thinker } from "./thinker.ts";
+import { postTour, TOUR, TOUR_POST, welcome } from "./welcome.ts";
 import {
   fit,
   helperIsDeaf,
@@ -58,6 +60,8 @@ export interface Parts {
   /** Words that make a message worth a look. */
   insults: Patterns;
   topics: Topic[];
+  /** The text of welcome.md. */
+  welcome: string;
   /** The newest release of a repository. */
   newestRelease: (repository: string) => Promise<Release | null>;
   reports: string;
@@ -231,11 +235,21 @@ export class Bot {
       }
     });
     this.client.on(Events.InteractionCreate, (interaction) => {
-      if (interaction.isChatInputCommand() && here(interaction.guildId)) {
-        this.safely(this.command(interaction));
+      if (!here(interaction.guildId)) return;
+      if (interaction.isButton() && interaction.customId === TOUR) {
+        this.safely(this.showAround(interaction));
       }
+      if (interaction.isChatInputCommand()) this.safely(this.command(interaction));
     });
     this.client.on(Events.Error, (error) => console.error(`Discord: ${error}`));
+
+    const tour = () =>
+      postTour(place.rules, store, async (text) => {
+        console.error(`warning: ${text}`);
+        await place.log.send(text);
+      });
+    // A tour that cannot be posted must not keep the bot from its work.
+    await tour().catch((error) => console.error(`the tour: ${error}`));
 
     // Whoever's time ran out while the bot was away waits no longer.
     await this.moderation.tick();
@@ -247,6 +261,7 @@ export class Bot {
       every(15, () => this.lookAtNetwork());
       every(600, () => this.lookForReleases());
       every(600, () => this.readRules(place.rules));
+      every(600, tour);
     }
     console.log(`ready: ${config.act ? "acting" : "trial, nothing is done to anyone"}`);
   }
@@ -263,6 +278,8 @@ export class Bot {
   private async readRules(channel: TextChannel) {
     const messages = await channel.messages.fetch({ limit: 50 });
     this.rules = [...messages.values()]
+      // The button stands among the rules and is none.
+      .filter(({ content }) => content !== TOUR_POST)
       .reverse()
       .map(({ content }) => content)
       .join("\n\n");
@@ -311,8 +328,30 @@ export class Bot {
     }
   }
 
+  /** The tour, for the eyes of whoever asked. The model has no part in it. */
+  private async showAround(interaction: ChatInputCommandInteraction | ButtonInteraction) {
+    const { guild, user } = interaction;
+    const { status, help, log, ...others } = this.parts.config.channels;
+    // Every channel of the settings but the one that members cannot see.
+    const names = [status, help, ...Object.values(others).flat()];
+    const channels = new Map(
+      [...(guild?.channels.cache.values() ?? [])]
+        .filter(({ name }) => names.includes(name) && name !== log)
+        .map(({ name, id }) => [name, id] as const),
+    );
+    const name = interaction.inCachedGuild()
+      ? interaction.member.displayName
+      : user.displayName;
+    await interaction.reply({
+      content: welcome(this.parts.welcome, name, channels),
+      flags: MessageFlags.Ephemeral,
+      allowedMentions: { parse: [] },
+    });
+  }
+
   private async command(interaction: ChatInputCommandInteraction) {
     const name = interaction.commandName;
+    if (name === "start") return await this.showAround(interaction);
     if (name === "undo") {
       const member = await interaction.guild?.members.fetch(interaction.user.id);
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });

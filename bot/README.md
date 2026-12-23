@@ -10,6 +10,7 @@ cannot ban, writes to nobody in private, and everything it does is in
 | `prompts/`          | Everything the model is told, word for word        |
 | `scam-patterns.txt` | What counts as a scam, one pattern a line          |
 | `insults.txt`       | Words that make the bot look at a message          |
+| `welcome.md`        | The tour that `/start` shows                       |
 | `src/`              | The bot                                            |
 | `test/`             | Its tests, with a Discord and a model of their own |
 | `check/`            | Questions and conversations for the real model     |
@@ -17,6 +18,11 @@ cannot ban, writes to nobody in private, and everything it does is in
 
 The model is never given a way to act. It answers with words, or names the rule
 that a message breaks. What follows from that is decided in `src/moderation.ts`.
+
+`/start` shows new members around: the text of `welcome.md`, which only whoever
+asked can see. A button in the channel of the rules does the same. For that the
+bot needs "Send Messages" in that one channel, and "Pin Messages" there if it is
+to pin the button itself. Without them it says so once in `#mod-log`.
 
 ## Running it
 

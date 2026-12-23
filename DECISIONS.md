@@ -1410,3 +1410,23 @@ divided without rounding, so nearly every share made a group of its own. After
 rc.5's first day and a half the page of the field held 10,304 points, 15.6 MB
 (1.25 MB compressed), and it would have grown for 30 days. Now the group is
 made whole. The test asks for at most 241 points; it found 4,470 before.
+
+### Q102. The bot shows new members around, and still writes to nobody in private (2026-12-23)
+
+`/start` answers with the text of `bot/welcome.md`, and only whoever asked sees
+it. A button "Show me around" in the channel of the rules gives the same. No
+model is asked, and it works for somebody whom raid mode holds, and before the
+network starts.
+
+- **Channel names in the file,** such as `#rules`, become mentions if the
+  settings name the channel. `{name}` is the member's name on the server, with
+  its formatting signs made harmless.
+- **The button is posted once.** The bot keeps its message's ID, and looks for
+  the message if it lost that. If somebody deletes it, it stays away: that was
+  somebody's choice.
+- **Rights:** it needs "Send Messages" in that channel, and "Pin Messages",
+  which Discord has split from "Manage Messages". The bot has neither there. It
+  adds no right itself, says once in `#mod-log` what is missing, and looks again
+  every 10 minutes. Neither is among the rights it must have to start.
+- The button's message stands in the channel of the rules and is no rule: the
+  bot leaves it out when it reads them.

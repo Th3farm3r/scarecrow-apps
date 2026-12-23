@@ -63,6 +63,11 @@ export class Discord {
   /** Every request that would change something, for the test of the trial. */
   readonly changes: string[] = [];
   readonly answers = new Map<string, string>();
+  /** The answers given at once, with what they were told to Discord to be. */
+  readonly replies = new Map<string, { content: string; flags: number }>();
+  readonly pinned: string[] = [];
+  /** What a channel takes away from everyone, the bot too. */
+  readonly denied = new Map<string, bigint>();
   readonly members = new Map<string, Member>();
   readonly messages = new Map<string, Written>();
   /** Who put a flag on which message. */
@@ -254,27 +259,38 @@ export class Discord {
 
   /** Somebody uses a slash command. Returns the key of its answer in `answers`. */
   command(member: string, name: string, options: Record<string, string | number> = {}) {
+    return this.interaction(member, 2, {
+      id: idAt(OLD),
+      name,
+      type: 1,
+      options: Object.entries(options).map(([key, value]) => ({
+        name: key,
+        type: typeof value === "number" ? 4 : 3,
+        value,
+      })),
+    });
+  }
+
+  /** Somebody presses the button `name` of a message. */
+  press(member: string, message: string, name: string) {
+    const data = { component_type: 2, custom_id: name };
+    return this.interaction(member, 3, data, this.messages.get(message));
+  }
+
+  private interaction(member: string, type: number, data: object, on?: Written) {
     const token = `token-${idAt(Date.now())}`;
     this.event("INTERACTION_CREATE", {
       id: idAt(Date.now()),
       application_id: BOT,
-      type: 2,
+      type,
       token,
+      ...(on ? { message: this.messageView(on) } : {}),
       version: 1,
       guild_id: SERVER,
       channel_id: this.channel("general"),
       channel: { id: this.channel("general"), type: 0 },
       member: { ...this.view(this.members.get(member) as Member), permissions: "0" },
-      data: {
-        id: idAt(OLD),
-        name,
-        type: 1,
-        options: Object.entries(options).map(([key, value]) => ({
-          name: key,
-          type: typeof value === "number" ? 4 : 3,
-          value,
-        })),
-      },
+      data,
       locale: "en-US",
       entitlements: [],
       authorizing_integration_owners: {},
@@ -330,7 +346,9 @@ export class Discord {
       type: 0,
       guild_id: SERVER,
       position,
-      permission_overwrites: [],
+      permission_overwrites: this.denied.has(name)
+        ? [{ id: SERVER, type: 0, allow: "0", deny: String(this.denied.get(name)) }]
+        : [],
       nsfw: false,
       parent_id: null,
     }));
@@ -427,7 +445,8 @@ export class Discord {
       const content = String(body.content);
       const reference = body.message_reference as { message_id: string } | undefined;
       const embeds = (body.embeds ?? []) as { description: string }[];
-      this.messages.set(id, { id, channel, author: BOT, content, embeds });
+      const components = body.components ?? [];
+      this.messages.set(id, { id, channel, author: BOT, content, embeds, components });
       const [name] = [...this.channels].find(([, one]) => one === channel) ?? ["?"];
       this.sent.push({
         id,
@@ -440,6 +459,11 @@ export class Discord {
       const view = this.messageView(this.messages.get(id) as Written);
       this.event("MESSAGE_CREATE", { ...view, guild_id: SERVER });
       return [200, view];
+    }
+    match = at(/^\/channels\/\d+\/messages\/pins\/(\d+)$/);
+    if (match) {
+      this.pinned.push(match[1] as string);
+      return [204, null];
     }
     match = at(/^\/channels\/\d+\/messages\/(\d+)\/reactions\/🚩$/);
     if (match) {
@@ -482,7 +506,17 @@ export class Discord {
       this.event("GUILD_MEMBER_UPDATE", { guild_id: SERVER, ...this.view(member) });
       return [204, null];
     }
-    if (at(/^\/interactions\/\d+\/[^/]+\/callback$/)) return [204, null];
+    match = at(/^\/interactions\/\d+\/([^/]+)\/callback$/);
+    if (match) {
+      const data = body.data as { content?: string; flags?: number } | undefined;
+      if (body.type === 4) {
+        this.replies.set(match[1] as string, {
+          content: data?.content ?? "",
+          flags: data?.flags ?? 0,
+        });
+      }
+      return [204, null];
+    }
     match = at(/^\/webhooks\/\d+\/([^/]+)\/messages\/@original$/);
     if (match) {
       this.answers.set(match[1] as string, String(body.content));

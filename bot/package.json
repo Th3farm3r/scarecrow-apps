@@ -10,6 +10,7 @@
     "deploy",
     "scam-patterns.txt",
     "insults.txt",
+    "welcome.md",
     "config.example.json"
   ],
   "scripts": {

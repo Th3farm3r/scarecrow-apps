@@ -66,6 +66,7 @@ const bot = new Bot({
   patterns: new Patterns(process.env.BOT_PATTERNS ?? own("../scam-patterns.txt")),
   insults: new Patterns(process.env.BOT_INSULTS ?? own("../insults.txt")),
   topics,
+  welcome: readFileSync(own("../welcome.md"), "utf8"),
   newestRelease: (repository) => newestRelease("https://api.github.com", repository),
   reports: join(state, "reports"),
   now,

@@ -1377,3 +1377,11 @@ and Q168 (a network's first minute says nothing about a node's clock). The
 wallet takes its clock warning from the node's `clock_warning`, so with this
 pin it no longer tells a miner with a right clock, in the minute before the
 start, that the clock is wrong. Nothing in the apps changes.
+
+### Q101. The chart of the largest miner's part has at most 241 points (2026-12-23)
+
+It was meant to have 240. SQLite got the numbers for its `?` as real ones and
+divided without rounding, so nearly every share made a group of its own. After
+rc.5's first day and a half the page of the field held 10,304 points, 15.6 MB
+(1.25 MB compressed), and it would have grown for 30 days. Now the group is
+made whole. The test asks for at most 241 points; it found 4,470 before.

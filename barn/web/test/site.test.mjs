@@ -136,6 +136,8 @@ test("the field and the treasury agree with the node", async () => {
   assert.ok(Math.abs(parts - 1) < 0.001);
   assert.equal(field.miners_last_day, 3);
   assert.ok(field.largest_over_time.length > 100);
+  // Never a point for each share: the page would grow with the chain.
+  assert.ok(field.largest_over_time.length <= 241, field.largest_over_time.length);
   const page = await barn.page("/field");
   assert.match(page.html, /the least that one miner may hold, not the most/);
   assert.match(page.html, /<svg[^>]*class="chart"/);

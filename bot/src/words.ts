@@ -88,7 +88,7 @@ export function quietWords(
 
 /** The answer about the chain until the test network starts. */
 export const NOT_STARTED =
-  "The test network hasn't started yet. The date will be announced in #announcements at least three days ahead.";
+  "The test network hasn't started yet. It starts on 24 December 2026 at 16:39 UTC.";
 
 export const clearedWords = (warning: { cause: string; level: string; peak: number }) =>
   `Hashrate ${warning.level} cleared. At its highest, ${about(warning.cause, warning.peak).replace(" has ", " had ").replace(" is ", " was ")}.`;

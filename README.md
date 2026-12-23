@@ -1,8 +1,7 @@
 # Scarecrow apps
 
-> **The test network has not started.** This code holds a release candidate for a
-> final rehearsal, whose chain is thrown away after a day. The start will be
-> announced on <https://donotbuystraw.com> at least three days ahead.
+> **The test network starts on 24 December 2026 at 16:39 UTC.** Its straw has no
+> value and will be wiped. Do not buy it from anyone.
 
 The apps of [Scarecrow](https://github.com/Th3farm3r/scarecrow), an
 experimental proof-of-work blockchain. They run on the test network only, and

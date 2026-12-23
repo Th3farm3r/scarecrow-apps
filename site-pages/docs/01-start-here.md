@@ -1,6 +1,6 @@
 # Start here
 
-The test network hasn't started yet, and there is nothing to download yet. The start will be announced on the home page at least three days ahead.
+**The test network's start: 24 December 2026, 16:39 UTC.** A wallet or a node that is installed before then waits, and begins by itself.
 
 Scarecrow is an experimental proof-of-work blockchain that is being built for an AI to run. Its coin is straw. These pages show you how to run a node, keep a wallet, mine and send straw on the test network.
 

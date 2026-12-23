@@ -522,7 +522,7 @@ test("settings: theme, passphrase and phrase", async () => {
   assert.doesNotMatch(readFileSync(entry, "utf8"), /Hidden/);
   await flip();
   await until("no autostart entry", () => !existsSync(entry));
-  assert.equal(await starts(), false);
+  await until("the switch off again", async () => !(await starts()));
   await first.tabTo("Dark");
   await first.press("ArrowDown");
   await until("the light theme", () =>

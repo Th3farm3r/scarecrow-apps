@@ -469,12 +469,26 @@ async fn a_miner_that_waits_for_the_network_says_why() {
 }
 
 /// Once the network has moved on to rules its node does not know, the wallet
-/// says so, and its miner waits (node Q170).
+/// says so (node Q170).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_node_that_is_outdated_is_shown_as_such() {
     let net = network_mined_by("outdated", &[PEOPLE[0].address]);
     let folder = Folder::new("outdated-wallet");
-    let engine = common::wallet(&folder, &net);
+    let engine = Engine::start(scarecrow_wallet::engine::Setup {
+        folder: folder.0.clone(),
+        program: common::stand_in(),
+        // It says so only after half an hour.
+        node_options: vec![
+            "--seed".into(),
+            net.listen_address(0),
+            "--hurries".into(),
+            "yes".into(),
+        ],
+        on_battery: || false,
+        idle: || None,
+        backups: folder.0.join("backups"),
+    })
+    .unwrap();
     create(&engine, "a passphrase").await;
     let before = wait(&engine, "synced", synced).await;
     assert!(!before.node.outdated);

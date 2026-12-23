@@ -56,7 +56,7 @@ In the answer, `best_block` holds the best block's height, `peers` is the number
 
 ## When it says it is outdated
 
-"The network has moved on to rules this version doesn't know. Get the newest release." means that the network's rules changed at a block announced ahead of time, and this version doesn't have the new ones. The node can't follow the chain any more, and its miner waits, because what it mined would be lost. Install the newest version from the [download page](/docs/download). Your keys and your straw stay as they are.
+"The network has moved on to rules this version doesn't know. Get the newest release." means that the network's rules changed at a block announced ahead of time, and this version doesn't have the new ones. The node can't follow the chain any more. What it mines is lost, and after about two hours its miner stops by itself. Install the newest version from the [download page](/docs/download). Your keys and your straw stay as they are.
 
 ## Keep it running
 

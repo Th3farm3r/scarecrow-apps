@@ -66,12 +66,13 @@ export class Wallet {
   /**
    * Starts the wallet called `name`, with the files it has if it ran before.
    * `startsIn` plays a network that starts that many seconds later, and
-   * `waitsFor`, such as `peers:20`, a miner that waits for the network.
+   * `waitsFor`, such as `peers:20`, a miner that waits for the network. With
+   * `hurries`, half an hour passes for the node in three seconds.
    */
-  static async start(place, name, seed, startsIn = 0, waitsFor = "") {
+  static async start(place, name, seed, startsIn = 0, waitsFor = "", hurries = false) {
     const wallet = new Wallet();
     try {
-      await wallet.#open(place, name, seed, startsIn, waitsFor);
+      await wallet.#open(place, name, seed, startsIn, waitsFor, hurries);
     } catch (error) {
       // Left alone, the driver would keep the test from ending.
       await wallet.stop().catch(() => null);
@@ -81,7 +82,7 @@ export class Wallet {
     return wallet;
   }
 
-  async #open(place, name, seed, startsIn, waitsFor) {
+  async #open(place, name, seed, startsIn, waitsFor, hurries) {
     this.place = place;
     this.name = name;
     this.home = join(place.folder, name);
@@ -122,6 +123,7 @@ export class Wallet {
       LOCAL_NETWORK_SEED: seed,
       LOCAL_NETWORK_STARTS_IN: String(startsIn),
       ...(waitsFor ? { LOCAL_NETWORK_WAITS_FOR: waitsFor } : {}),
+      ...(hurries ? { LOCAL_NETWORK_HURRIES: "yes" } : {}),
       TAURI_AUTOMATION: "true",
       TAURI_WEBVIEW_AUTOMATION: "true",
       LIBGL_ALWAYS_SOFTWARE: "1",

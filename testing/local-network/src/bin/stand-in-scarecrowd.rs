@@ -17,12 +17,15 @@
 //!
 //! `--newer-blocks 60` plays a node that has gone on by that many blocks
 //! under rules today's nodes do not know (node Q170).
+//!
+//! `LOCAL_NETWORK_HURRIES` or `--hurries`, with `yes`, lets a minute pass on its clock
+//! every tenth of a second, for what a node does only after half an hour.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use local_network::{FakePow, make_block, make_share, play_newer};
 use sc_net::{Clock, Config, SystemClock, start};
@@ -36,12 +39,18 @@ use sc_pow::ProofOfWork;
 /// minutes.
 const SHARES_IN_A_BLOCK: u64 = 12;
 
-struct FarAhead;
+struct FarAhead {
+    /// When it began to hurry, if it does.
+    hurries_since: Option<Instant>,
+}
 
 impl Clock for FarAhead {
     fn now(&self) -> u64 {
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
-        now.as_secs() + 1000 * 24 * 60 * 60
+        let hurried = self
+            .hurries_since
+            .map_or(0, |since| since.elapsed().as_secs_f64() * 600.0);
+        now.as_secs() + 1000 * 24 * 60 * 60 + hurried as u64
     }
 }
 
@@ -72,6 +81,7 @@ fn run() -> Result<(), String> {
         Err(_) => None,
     };
     let mut newer_blocks: usize = 0;
+    let mut hurries = std::env::var("LOCAL_NETWORK_HURRIES").is_ok_and(|text| text == "yes");
     if let Ok(seed) = std::env::var("LOCAL_NETWORK_SEED") {
         seeds.push(seed.parse().map_err(|_| "a bad seed")?);
     }
@@ -84,6 +94,7 @@ fn run() -> Result<(), String> {
             "--listen" => listen = value.parse().map_err(|_| "a bad address")?,
             "--seed" => seeds.push(value.parse().map_err(|_| "a bad seed")?),
             "--starts-in" => starts_in = value.parse().map_err(|_| "a bad number of seconds")?,
+            "--hurries" => hurries = value == "yes",
             "--newer-blocks" => {
                 newer_blocks = value.parse().map_err(|_| "a bad number of blocks")?;
             }
@@ -102,7 +113,10 @@ fn run() -> Result<(), String> {
     ];
     config.tick = Duration::from_millis(100);
     let pow = Arc::new(|| Box::new(FakePow) as Box<dyn ProofOfWork>);
-    let handle = start(config, pow, Arc::new(FarAhead))
+    let clock = FarAhead {
+        hurries_since: hurries.then(Instant::now),
+    };
+    let handle = start(config, pow, Arc::new(clock))
         .map_err(|error| format!("the node did not start: {error}"))?;
     if newer_blocks > 0 {
         handle.call(move |node| play_newer(node, newer_blocks));

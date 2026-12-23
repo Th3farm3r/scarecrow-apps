@@ -694,7 +694,7 @@ test("after the start, a miner without the network says why it waits, and begins
 
 test("an outdated version says so on every screen, and its miner waits", async () => {
   // A network of its own, which has gone on under rules the wallet's node
-  // does not know.
+  // does not know. It says so after half an hour, which it hurries through.
   const folder = join(place.folder, "newer");
   mkdirSync(folder);
   const newer = spawn(
@@ -705,7 +705,7 @@ test("an outdated version says so on every screen, and its miner waits", async (
   let old;
   try {
     const peer = (await firstLine(newer.stderr)).split(" listens on ")[1];
-    old = await Wallet.start(place, "old", peer, 0, "outdated:600");
+    old = await Wallet.start(place, "old", peer, 0, "outdated:600", true);
     await create(old);
     const words =
       "The network has moved on to rules this version doesn't know. Get the newest release.";

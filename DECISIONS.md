@@ -1388,6 +1388,9 @@ know. The apps pin the node at `529d95f`, which has it.
   rules this version doesn't know. Get the newest release." A test compares
   the two. It comes from `get_info`'s `outdated`, which counts as false when a
   node of the person's own is older and doesn't send it.
+- **Under it, always:** "Download it only from donotbuystraw.com, and check it
+  with the verifier." A notice that sends everybody to a new release is what a
+  scammer would wait for (to-agent/0105). The node's log line stays as it is.
 - **Instead of catching up:** the state reads "Node outdated", and the words
   about fetching the chain are left out, for there is nothing it could fetch.
 - **The miner** goes on at first: the notice comes once the newer chain has been

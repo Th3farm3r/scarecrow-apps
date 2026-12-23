@@ -69,6 +69,10 @@ export const stateOf = (node: NodeStatus) =>
 export const OUTDATED =
   "The network has moved on to rules this version doesn't know. Get the newest release.";
 
+/** Under it, always: such a notice is what a scammer would wait for. */
+export const OUTDATED_FROM =
+  "Download it only from donotbuystraw.com, and check it with the verifier.";
+
 /** The age of a time on the chain. A miner's clock can be ahead of ours. */
 export const ageOf = (time: number) => Math.max(0, Date.now() / 1000 - time);
 

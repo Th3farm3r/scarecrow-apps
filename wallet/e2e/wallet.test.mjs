@@ -709,9 +709,13 @@ test("an outdated version says so on every screen, and its miner waits", async (
     await create(old);
     const words =
       "The network has moved on to rules this version doesn't know. Get the newest release.";
-    for (const screen of ["Home", "Mining", "Node"]) {
+    // Wherever the notice is, the line under it says where to get the release.
+    const from =
+      "Download it only from donotbuystraw.com, and check it with the verifier.";
+    for (const screen of ["Home", "Activity", "Mining", "Node"]) {
       await old.open(screen);
       await old.sees(words, 120);
+      await old.sees(from);
       await old.shoot(`outdated-${screen.toLowerCase()}`);
     }
     await old.sees("Node outdated");

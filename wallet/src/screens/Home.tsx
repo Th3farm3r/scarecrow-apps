@@ -13,6 +13,7 @@ import {
   brief,
   count,
   OUTDATED,
+  OUTDATED_FROM,
   PAUSES,
   partOf,
   pauseOf,
@@ -94,9 +95,10 @@ export function NodeNotice({ status }: { status: Status }) {
         </p>
       )}
       {node.outdated && (
-        <p role="alert" className="notice is-loud">
-          {OUTDATED}
-        </p>
+        <div role="alert" className="notice is-loud">
+          <p>{OUTDATED}</p>
+          <p>{OUTDATED_FROM}</p>
+        </div>
       )}
       {node.clock_warning && (
         <p role="alert" className="notice is-loud">

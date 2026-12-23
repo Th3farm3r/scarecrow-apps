@@ -1369,3 +1369,11 @@ The apps now pin the node at `c5febb8`, its `main` with part A of the audit
   do. With all three on 127.0.0.1, the node's limits on connections for each
   address group (node Q152, Q155) kept them from connecting, and every test
   of the Barn and the bot that starts a network failed.
+
+### Q99. The node pinned at `96f04c2` (2026-12-23)
+
+The node's `main` with Q167 (a release built ahead passes its start check)
+and Q168 (a network's first minute says nothing about a node's clock). The
+wallet takes its clock warning from the node's `clock_warning`, so with this
+pin it no longer tells a miner with a right clock, in the minute before the
+start, that the clock is wrong. Nothing in the apps changes.

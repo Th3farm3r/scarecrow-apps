@@ -1399,3 +1399,11 @@ know. The apps pin the node at `529d95f`, which has it.
 - **The tests:** the local network can play a node that has gone on under newer
   rules (`play_newer`, and the stand-in's `--newer-blocks`). The wallet's real
   screens are checked against it.
+
+### Q101. The chart of the largest miner's part has at most 241 points (2026-12-23)
+
+It was meant to have 240. SQLite got the numbers for its `?` as real ones and
+divided without rounding, so nearly every share made a group of its own. After
+rc.5's first day and a half the page of the field held 10,304 points, 15.6 MB
+(1.25 MB compressed), and it would have grown for 30 days. Now the group is
+made whole. The test asks for at most 241 points; it found 4,470 before.

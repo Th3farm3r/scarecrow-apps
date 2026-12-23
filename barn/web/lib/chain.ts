@@ -390,7 +390,11 @@ export async function field() {
   });
 }
 
-/** The largest miner's part over the last 30 days, at most 240 points. */
+/**
+ * The largest miner's part over the last 30 days, at most 241 points. A number
+ * given for a `?` reaches SQLite as a real one, and so divides without rounding:
+ * the group must be made whole, or each share is a point of its own.
+ */
 function largestOverTime(view: View, now: Tip) {
   const since = now.time - 30 * DAY;
   return view
@@ -398,7 +402,7 @@ function largestOverTime(view: View, now: Tip) {
       `SELECT MAX(time) AS time, MAX(part) AS part FROM measures, (
           SELECT MIN(time) AS first FROM measures WHERE part IS NOT NULL AND time > ?)
        WHERE part IS NOT NULL AND time > ?
-       GROUP BY (time - first) / MAX(60, (? - first) / 240) ORDER BY time`,
+       GROUP BY CAST((time - first) / MAX(60, (? - first) / 240) AS INTEGER) ORDER BY time`,
       since,
       since,
       now.time,

@@ -106,7 +106,13 @@ impl Folder {
     pub fn new(name: &str) -> Folder {
         let path = place().join(name);
         let _ = std::fs::remove_dir_all(&path);
-        std::fs::create_dir_all(&path).unwrap();
+        // Another test that ends may take the empty place away in this moment.
+        // Windows then refuses for a while to make anything in it.
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while let Err(error) = std::fs::create_dir_all(&path) {
+            assert!(Instant::now() < deadline, "{}: {error}", path.display());
+            std::thread::sleep(Duration::from_millis(20));
+        }
         Folder(path)
     }
 

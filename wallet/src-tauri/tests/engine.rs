@@ -468,6 +468,30 @@ async fn a_miner_that_waits_for_the_network_says_why() {
     wait(&engine, "off", |status| !status.mining.running).await;
 }
 
+/// Once the network has moved on to rules its node does not know, the wallet
+/// says so, and its miner waits (node Q170).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_node_that_is_outdated_is_shown_as_such() {
+    let net = network_mined_by("outdated", &[PEOPLE[0].address]);
+    let folder = Folder::new("outdated-wallet");
+    let engine = common::wallet(&folder, &net);
+    create(&engine, "a passphrase").await;
+    let before = wait(&engine, "synced", synced).await;
+    assert!(!before.node.outdated);
+    for node in 0..3 {
+        net.call(node, |node| local_network::play_newer(node, 60));
+    }
+    let after = wait(&engine, "outdated", |status| status.node.outdated).await;
+    assert_eq!(after.node.height, before.node.height);
+}
+
+/// The wallet shows the node's own words.
+#[test]
+fn the_wallet_says_what_an_outdated_node_says() {
+    let words = include_str!("../../src/words.ts");
+    assert!(words.contains(&format!("\"{}\"", local_network::OUTDATED)));
+}
+
 /// Before the network starts, the miner that is switched on waits, and the
 /// wallet shows until when. It begins by itself.
 #[tokio::test(flavor = "multi_thread")]

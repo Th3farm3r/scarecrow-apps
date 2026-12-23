@@ -692,6 +692,44 @@ test("after the start, a miner without the network says why it waits, and begins
   }
 });
 
+test("an outdated version says so on every screen, and its miner waits", async () => {
+  // A network of its own, which has gone on under rules the wallet's node
+  // does not know.
+  const folder = join(place.folder, "newer");
+  mkdirSync(folder);
+  const newer = spawn(
+    join(place.bin, "scarecrowd"),
+    ["--data-dir", folder, "--rpc-bind", "127.0.0.1:0", "--newer-blocks", "60"],
+    { stdio: ["ignore", "ignore", "pipe"] },
+  );
+  let old;
+  try {
+    const peer = (await firstLine(newer.stderr)).split(" listens on ")[1];
+    old = await Wallet.start(place, "old", peer, 0, "outdated:600");
+    await create(old);
+    const words =
+      "The network has moved on to rules this version doesn't know. Get the newest release.";
+    for (const screen of ["Home", "Mining", "Node"]) {
+      await old.open(screen);
+      await old.sees(words, 120);
+      await old.shoot(`outdated-${screen.toLowerCase()}`);
+    }
+    await old.sees("Node outdated");
+    await old.open("Mining");
+    await old.choose("Start mining");
+    await old.sees(
+      "It waits: this version is outdated, and what it mined would be lost.",
+    );
+    assert.doesNotMatch(await old.text(), /Hashrate/);
+    await old.open("Home");
+    await old.sees("It waits: this version is outdated.");
+  } finally {
+    await old?.stop();
+    newer.kill();
+    await first.front();
+  }
+});
+
 test("a wallet restored from its words has the same history", async () => {
   const history = async (wallet) => {
     await wallet.open("Activity");

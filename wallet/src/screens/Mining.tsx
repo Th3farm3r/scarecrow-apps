@@ -17,7 +17,7 @@ export function MiningScreen() {
   const pause = pauseOf(mining);
   const waits = mining.on && !pause && !mining.error ? mining.begins_at : null;
   // Waiting for the network, it computes nothing: no hashrate stands there.
-  const forNetwork = pause === "no_peers" || pause === "syncing";
+  const forNetwork = pause === "no_peers" || pause === "syncing" || pause === "outdated";
   return (
     <>
       <div className="title-row">

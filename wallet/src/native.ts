@@ -23,6 +23,8 @@ export type NodeStatus = {
   read_to: number | null;
   peers: number;
   clock_warning: boolean;
+  /** The network has moved on to rules this version does not know. */
+  outdated: boolean;
   enough_memory_to_mine: boolean | null;
   own: boolean;
   data_dir: string;
@@ -47,6 +49,7 @@ export type Pause =
   | "node_not_ready"
   | "no_peers"
   | "syncing"
+  | "outdated"
   | "on_battery"
   | "not_enough_memory"
   | "not_away";
@@ -68,7 +71,7 @@ export type Mining = {
   /** While the miner waits for the test network to start: when it begins. */
   begins_at: number | null;
   /** While the node's miner waits for the network after the start, why. */
-  waits_for: "peers" | "catching_up" | null;
+  waits_for: "peers" | "catching_up" | "outdated" | null;
   /** The last search for the fastest number of threads. */
   trial: Trial | null;
 };

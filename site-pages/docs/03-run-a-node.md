@@ -54,6 +54,10 @@ curl -s http://127.0.0.1:28281/ \
 
 In the answer, `best_block` holds the best block's height, `peers` is the number of connected nodes, and `syncing` turns `false` once the node has caught up. All of it is in the [RPC reference](/docs/rpc).
 
+## When it says it is outdated
+
+"The network has moved on to rules this version doesn't know. Get the newest release." means that the network's rules changed at a block announced ahead of time, and this version doesn't have the new ones. The node can't follow the chain any more, and its miner waits, because what it mined would be lost. Install the newest version from the [download page](/docs/download). Your keys and your straw stay as they are.
+
 ## Keep it running
 
 On a Linux server, run the node as a service so it restarts with the machine. The repository's [docs/running-a-node.md](https://github.com/Th3farm3r/scarecrow/blob/main/docs/running-a-node.md) has a systemd service file and the steps. Keep the computer's clock synchronized: the network refuses blocks and shares stamped more than 60 seconds in the future.

@@ -62,7 +62,12 @@ const STATES: Record<NodeStatus["state"], string> = {
   synced: "Node synced",
   failed: "Node not running",
 };
-export const stateOf = (node: NodeStatus) => STATES[node.state];
+export const stateOf = (node: NodeStatus) =>
+  node.outdated ? "Node outdated" : STATES[node.state];
+
+/** What an outdated node says in its log (node Q170), word for word. */
+export const OUTDATED =
+  "The network has moved on to rules this version doesn't know. Get the newest release.";
 
 /** The age of a time on the chain. A miner's clock can be ahead of ours. */
 export const ageOf = (time: number) => Math.max(0, Date.now() / 1000 - time);
@@ -77,6 +82,8 @@ export function timeLeft(seconds: number | null): string {
 /** How far the node and the wallet are, in plain words. Nothing once done. */
 export function progress(status: Status): string | null {
   const { node } = status;
+  // It can't go on, and the notice says so.
+  if (node.outdated) return null;
   const age = node.block_time === null ? null : ageOf(node.block_time);
   if (node.state === "starting") return "The node is starting. This takes a moment.";
   if (node.state === "alone") {
@@ -103,11 +110,11 @@ export function progress(status: Status): string | null {
   return null;
 }
 
-/** Why the miner waits. */
 /** Why the node's own miner waits for the network, as the pauses say it. */
-export const NETWORK_WAITS: Record<"peers" | "catching_up", Pause> = {
+export const NETWORK_WAITS: Record<"peers" | "catching_up" | "outdated", Pause> = {
   peers: "no_peers",
   catching_up: "syncing",
+  outdated: "outdated",
 };
 
 /** Why a miner that is on does not compute: the wallet's own pause, or the
@@ -121,6 +128,7 @@ export function pauseOf(mining: Status["mining"]): Pause | null {
 export const SHORT_PAUSES: Partial<Record<Pause, string>> = {
   no_peers: "Waiting for the network: no connection yet.",
   syncing: "Waiting for the network: catching up.",
+  outdated: "It waits: this version is outdated.",
 };
 
 export const PAUSES: Record<Pause, string> = {
@@ -129,6 +137,7 @@ export const PAUSES: Record<Pause, string> = {
   no_peers:
     "Waiting for the network: no connection yet. Check that this is the newest version.",
   syncing: "Waiting for the network: catching up. Mining begins by itself.",
+  outdated: "It waits: this version is outdated, and what it mined would be lost.",
   on_battery: "It waits for mains power. Pause on battery is switched on.",
   not_enough_memory:
     "This computer does not have the free memory that it needs: about 2.5 GB.",

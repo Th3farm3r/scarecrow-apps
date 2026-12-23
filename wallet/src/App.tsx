@@ -99,7 +99,11 @@ function Sidebar({ current }: { current: string }) {
         ))}
       </div>
       <div className="side-foot">
-        <span className={node.state === "synced" ? "state is-good" : "state"}>
+        <span
+          className={
+            node.state === "synced" && !node.outdated ? "state is-good" : "state"
+          }
+        >
           {stateOf(node)}
         </span>
         {(node.state === "synced" || node.state === "syncing") && (

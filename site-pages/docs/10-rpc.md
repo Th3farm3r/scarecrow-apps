@@ -15,7 +15,7 @@ The node answers JSON-RPC 2.0 over HTTP and WebSocket on one port, `127.0.0.1:28
 
 | Method               | Takes                                    | Returns                                                                                                                                                    | Public RPC |
 | -------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `get_info`           | Nothing                                  | Best block and share, difficulties, peer count, sync state, clock warning, RandomX mode                                                                    | Yes        |
+| `get_info`           | Nothing                                  | Best block and share, difficulties, peer count, sync state, clock warning, whether this version is outdated, RandomX mode                                  | Yes        |
 | `get_block`          | A height (number) or an ID (string)      | The block, its transactions, and what it paid each miner                                                                                                   | Yes        |
 | `get_share`          | An ID                                    | The share, its candidate block and its uncles                                                                                                              | Yes        |
 | `get_account`        | An address                               | Balance, nonce, next nonce counting waiting transfers, whether its key is stored, locked buckets with unlock heights                                       | Yes        |
@@ -42,7 +42,7 @@ These come from a small network on one machine, so the numbers are not those of 
   "best_block":{"height":6453,"id":"ed2946cf…"},
   "best_share":{"height":6632,"id":"ed2946cf…"},
   "block_difficulty":"6880","share_difficulty":"1550",
-  "peers":2,"syncing":false,"clock_warning":false,
+  "peers":2,"syncing":false,"clock_warning":false,"outdated":false,
   "randomx_mode":"light","randomx_jit":true,"enough_memory_to_mine":true,
   "pool_transactions":0}}
 ```

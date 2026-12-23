@@ -6,6 +6,7 @@
 //! a stand-in for RandomX and share a clock that moves on with the work
 //! mined, so thousands of blocks take seconds.
 
+use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -16,16 +17,19 @@ use sc_chain::chain::OLD_AFTER_SECS;
 use sc_chain::template::{candidate_on, share_header_on};
 use sc_chain::{Chain, NativeRuntime};
 use sc_crypto::ml_dsa_87::SigningKey;
-use sc_crypto::{address_from_public_key, block_candidate_id, encode_address, tx_root};
+use sc_crypto::{address_from_public_key, block_candidate_id, encode_address, share_id, tx_root};
+/// What an outdated node says in its log.
+pub use sc_net::OUTDATED;
 use sc_net::{Clock, Config, Node, NodeHandle, start};
 use sc_node::mining_control::MiningControl;
 use sc_node::rpc::RpcContext;
 use sc_node::rpc_server::{self, Endpoint};
 use sc_pow::ProofOfWork;
+use sc_pow::difficulty::{WindowEntry, next_block_difficulty};
 use sc_pow::randomx::RandomxError;
 use sc_primitives::constants::{
-    CHAIN_ID_TESTNET, GENESIS_TIMESTAMP, MAX_BLOCK_SIZE, SCHEME_ID_ML_DSA_87,
-    TRANSACTION_SIGNATURE_CONTEXT, TRANSACTION_VERSION,
+    BLOCK_DIFFICULTY_WINDOW, CHAIN_ID_TESTNET, GENESIS_TIMESTAMP, MAX_BLOCK_SIZE,
+    SCHEME_ID_ML_DSA_87, SHARE_VERSION, TRANSACTION_SIGNATURE_CONTEXT, TRANSACTION_VERSION,
 };
 use sc_primitives::{
     Address, Block, BlockCandidate, Hash256, Network, Share, ShareHeader, Transaction,
@@ -201,6 +205,77 @@ pub fn make_share(chain: &Chain, miner: Address, now: u64, stale: bool) -> Share
     header.block_commitment = block_candidate_id(&candidate);
     header.nonce = u64::try_from(header.share_difficulty).unwrap();
     Share { header, candidate }
+}
+
+/// `count` headers of a higher share version on the best block, as after a
+/// change of the rules (node Q170).
+pub fn newer_headers(chain: &Chain, count: usize) -> Vec<Share> {
+    let best = chain.best_block();
+    let mut window = chain.blocks().difficulty_window(best);
+    let mut header = best.block().share_header.clone();
+    let mut parent = *best.id();
+    let mut headers = Vec::new();
+    for height in (best.height() + 1..).take(count) {
+        let candidate = BlockCandidate {
+            height,
+            prev_block: parent,
+            tx_root: tx_root(&[]),
+            state_root: Hash256::ZERO,
+            block_difficulty: next_block_difficulty(&window).unwrap(),
+        };
+        header.version = SHARE_VERSION + 1;
+        header.share_height += 1;
+        header.prev_share = parent;
+        header.timestamp += 120;
+        header.block_commitment = block_candidate_id(&candidate);
+        header.nonce = u64::try_from(candidate.block_difficulty).unwrap();
+        parent = share_id(&header);
+        window.push(WindowEntry {
+            timestamp: header.timestamp,
+            difficulty: candidate.block_difficulty,
+        });
+        if window.len() > BLOCK_DIFFICULTY_WINDOW as usize + 1 {
+            window.remove(0);
+        }
+        headers.push(Share {
+            header: header.clone(),
+            candidate,
+        });
+    }
+    headers
+}
+
+/// Makes a node answer as one that has gone on by `count` blocks under rules
+/// today's nodes do not know. Its own chain stays as it is.
+pub fn play_newer(node: &mut Node, count: usize) {
+    let newer = newer_headers(node.chain(), count);
+    let last = newer.last().expect("at least one");
+    let (block, share) = (last.candidate.height, last.header.share_height);
+    // The chain it shares with the others, oldest first, then the new part.
+    let mut chain: Vec<Share> = node
+        .chain()
+        .blocks()
+        .chain_from(node.chain().best_block().id())
+        .map(|stored| Share {
+            header: stored.block().share_header.clone(),
+            candidate: stored.block().candidate.clone(),
+        })
+        .collect();
+    chain.reverse();
+    chain.extend(newer);
+    let places: HashMap<Hash256, usize> = chain
+        .iter()
+        .enumerate()
+        .map(|(at, share)| (share_id(&share.header), at))
+        .collect();
+    node.claim_heights(block, share);
+    node.answer_headers_with(Box::new(move |locator| {
+        let from = locator
+            .iter()
+            .find_map(|id| places.get(id))
+            .map_or(1, |at| at + 1);
+        chain[from..].iter().take(64).cloned().collect()
+    }));
 }
 
 /// The height of the prepared chain. Its first rewards unlocked at 5,760,

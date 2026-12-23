@@ -49,6 +49,8 @@ pub struct NodeStatus {
     pub read_to: Option<u64>,
     pub peers: u64,
     pub clock_warning: bool,
+    /// The network has moved on to rules this version does not know.
+    pub outdated: bool,
     pub enough_memory_to_mine: Option<bool>,
     /// Whether it is the person's own node.
     pub own: bool,
@@ -117,7 +119,7 @@ pub struct MiningStatus {
     /// Unix time. Shares count from then on.
     pub begins_at: Option<u64>,
     /// While the node's miner waits for the network after the start, why:
-    /// `peers` or `catching_up`. It computes nothing meanwhile.
+    /// `peers`, `catching_up` or `outdated`. It computes nothing meanwhile.
     pub waits_for: Option<String>,
     /// The last search for the fastest number of threads, while the wallet
     /// runs.

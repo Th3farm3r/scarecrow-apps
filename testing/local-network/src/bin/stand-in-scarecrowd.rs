@@ -14,6 +14,9 @@
 //! `LOCAL_NETWORK_WAITS_FOR` or `--waits-for`, such as `peers:20` or `catching_up:20`, plays a
 //! miner that waits that many seconds for the network after it is switched
 //! on, as the real one does without a peer or while its node catches up.
+//!
+//! `--newer-blocks 60` plays a node that has gone on by that many blocks
+//! under rules today's nodes do not know (node Q170).
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -21,7 +24,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use local_network::{FakePow, make_block, make_share};
+use local_network::{FakePow, make_block, make_share, play_newer};
 use sc_net::{Clock, Config, SystemClock, start};
 use sc_node::mining_control::MiningControl;
 use sc_node::mining_gate::Waits;
@@ -48,6 +51,7 @@ fn waits_for_from(text: &str) -> Result<(Waits, Duration), String> {
     let why = match why {
         "peers" => Waits::Peers,
         "catching_up" => Waits::CatchingUp,
+        "outdated" => Waits::Outdated,
         _ => return Err(format!("--waits-for: {why} is no reason")),
     };
     let seconds: u64 = seconds.parse().map_err(|_| "a bad number of seconds")?;
@@ -67,6 +71,7 @@ fn run() -> Result<(), String> {
         Ok(text) => Some(waits_for_from(&text)?),
         Err(_) => None,
     };
+    let mut newer_blocks: usize = 0;
     if let Ok(seed) = std::env::var("LOCAL_NETWORK_SEED") {
         seeds.push(seed.parse().map_err(|_| "a bad seed")?);
     }
@@ -79,6 +84,9 @@ fn run() -> Result<(), String> {
             "--listen" => listen = value.parse().map_err(|_| "a bad address")?,
             "--seed" => seeds.push(value.parse().map_err(|_| "a bad seed")?),
             "--starts-in" => starts_in = value.parse().map_err(|_| "a bad number of seconds")?,
+            "--newer-blocks" => {
+                newer_blocks = value.parse().map_err(|_| "a bad number of blocks")?;
+            }
             "--waits-for" => waits_for = Some(waits_for_from(&value)?),
             _ => return Err(format!("unknown option {name}")),
         }
@@ -96,6 +104,9 @@ fn run() -> Result<(), String> {
     let pow = Arc::new(|| Box::new(FakePow) as Box<dyn ProofOfWork>);
     let handle = start(config, pow, Arc::new(FarAhead))
         .map_err(|error| format!("the node did not start: {error}"))?;
+    if newer_blocks > 0 {
+        handle.call(move |node| play_newer(node, newer_blocks));
+    }
     eprintln!("a stand-in node listens on {}", handle.listen_address());
 
     let node = handle.client();

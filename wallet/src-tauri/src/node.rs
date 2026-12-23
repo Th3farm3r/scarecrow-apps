@@ -83,6 +83,10 @@ pub struct Info {
     pub peers: u64,
     pub syncing: bool,
     pub clock_warning: bool,
+    /// Whether the network has moved on to rules the node does not know.
+    /// Missing from a node of the person's own that is older.
+    #[serde(default)]
+    pub outdated: bool,
     pub enough_memory_to_mine: Option<bool>,
 }
 
@@ -176,7 +180,7 @@ pub struct Mining {
     #[serde(default)]
     pub begins_at: Option<u64>,
     /// While the miner waits for the network after the start, why: `peers`
-    /// or `catching_up`.
+    /// `catching_up` or `outdated`.
     #[serde(default)]
     pub waits_for: Option<String>,
 }

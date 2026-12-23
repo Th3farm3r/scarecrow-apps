@@ -12,6 +12,7 @@ import {
   amountsHidden,
   brief,
   count,
+  OUTDATED,
   PAUSES,
   partOf,
   pauseOf,
@@ -90,6 +91,11 @@ export function NodeNotice({ status }: { status: Status }) {
       {node.state === "failed" && node.advice && (
         <p role="alert" className="notice is-loud">
           {node.advice}
+        </p>
+      )}
+      {node.outdated && (
+        <p role="alert" className="notice is-loud">
+          {OUTDATED}
         </p>
       )}
       {node.clock_warning && (

@@ -85,7 +85,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <div class="scroll" tabindex="0" role="group" aria-label="Table"><table>
 <thead><tr><th>Method</th><th>Takes</th><th>Returns</th><th>Public RPC</th></tr>
 </thead>
-<tbody><tr><td><code>get_info</code></td><td>Nothing</td><td>Best block and share, difficulties, peer count, sync state, clock warning, RandomX mode</td><td>Yes</td></tr>
+<tbody><tr><td><code>get_info</code></td><td>Nothing</td><td>Best block and share, difficulties, peer count, sync state, clock warning, whether this version is outdated, RandomX mode</td><td>Yes</td></tr>
 <tr><td><code>get_block</code></td><td>A height (number) or an ID (string)</td><td>The block, its transactions, and what it paid each miner</td><td>Yes</td></tr>
 <tr><td><code>get_share</code></td><td>An ID</td><td>The share, its candidate block and its uncles</td><td>Yes</td></tr>
 <tr><td><code>get_account</code></td><td>An address</td><td>Balance, nonce, next nonce counting waiting transfers, whether its key is stored, locked buckets with unlock heights</td><td>Yes</td></tr>
@@ -107,7 +107,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
   &quot;best_block&quot;:{&quot;height&quot;:6453,&quot;id&quot;:&quot;ed2946cf…&quot;},
   &quot;best_share&quot;:{&quot;height&quot;:6632,&quot;id&quot;:&quot;ed2946cf…&quot;},
   &quot;block_difficulty&quot;:&quot;6880&quot;,&quot;share_difficulty&quot;:&quot;1550&quot;,
-  &quot;peers&quot;:2,&quot;syncing&quot;:false,&quot;clock_warning&quot;:false,
+  &quot;peers&quot;:2,&quot;syncing&quot;:false,&quot;clock_warning&quot;:false,&quot;outdated&quot;:false,
   &quot;randomx_mode&quot;:&quot;light&quot;,&quot;randomx_jit&quot;:true,&quot;enough_memory_to_mine&quot;:true,
   &quot;pool_transactions&quot;:0}}</code></pre>
 <p><code>get_account</code>, with <code>&quot;params&quot;:[&quot;tscrw1qdgdfsr5ptvy57m3pw40a3vkxp9kcff4htdgkt7ug5ysla9axzxtgjnmz2w&quot;]</code>:</p>

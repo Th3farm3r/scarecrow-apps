@@ -1377,3 +1377,23 @@ and Q168 (a network's first minute says nothing about a node's clock). The
 wallet takes its clock warning from the node's `clock_warning`, so with this
 pin it no longer tells a miner with a right clock, in the minute before the
 start, that the clock is wrong. Nothing in the apps changes.
+
+### Q100. The wallet says when its version is outdated (2026-12-23)
+
+Node Q170 lets a node say that the network has moved on to rules it does not
+know. The apps pin the node at `d30aea8`, which has it.
+
+- **The notice:** Home, Mining, Node and Activity show the node's own sentence,
+  word for word, in the place of the clock's: "The network has moved on to
+  rules this version doesn't know. Get the newest release." A test compares
+  the two. It comes from `get_info`'s `outdated`, which counts as false when a
+  node of the person's own is older and doesn't send it.
+- **Instead of catching up:** the state reads "Node outdated", and the words
+  about fetching the chain are left out, for there is nothing it could fetch.
+- **The miner** that is on shows why it waits, and no hashrate. The node's own
+  gate holds it, so the wallet only shows it (`waits_for` is `outdated`).
+- **The docs:** Run a node says what the notice means and what to do, and so
+  does Troubleshooting. Both are in the wallet's help.
+- **The tests:** the local network can play a node that has gone on under newer
+  rules (`play_newer`, and the stand-in's `--newer-blocks`). The wallet's real
+  screens are checked against it.

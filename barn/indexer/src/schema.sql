@@ -13,6 +13,8 @@ CREATE TABLE blocks (
     reward            INTEGER NOT NULL,
     fees              INTEGER NOT NULL,
     treasury          INTEGER NOT NULL,
+    -- What nobody receives, out of the reward and the fees.
+    burned            INTEGER NOT NULL,
     unlocks_at_height INTEGER NOT NULL
 ) STRICT;
 CREATE INDEX blocks_by_unlock ON blocks (unlocks_at_height);

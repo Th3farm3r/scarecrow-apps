@@ -59,6 +59,7 @@ export default async function Home() {
               ),
             ],
             ["Straw issued so far", <Straw key="" wisps={now.issued} />],
+            ["Straw burned, last day", <Straw key="" wisps={now.burned_last_day} />],
             [
               "Treasury",
               now.treasury_balance === null ? (

@@ -1430,3 +1430,34 @@ network starts.
   every 10 minutes. Neither is among the rights it must have to start.
 - The button's message stands in the channel of the rules and is no rule: the
   bot leaves it out when it reads them.
+
+### Q103. The Barn shows what is burned, and counts it for nobody (2026-12-26)
+
+Under node Q177 an uncle across a lost block pays its miner 80%, and the rest
+is burned. The node is pinned at `92097a1`, a branch for the second update; the
+pin moves to its release before anything goes out.
+
+- **The block's page** shows "Burned", and the home page "Straw burned, last
+  day": the last 24 hours before the newest share, as everywhere on the page.
+- **"Straw issued so far" leaves the burned part out.** Those coins never come
+  into being. With it, the page would show more straw than there is. The bot
+  reads the same number. A test compares it with all balances in the node's
+  state.
+- **The largest miner's part** is worked out by the indexer itself. It gave the
+  miner who lists an uncle a fifth of it, every time. Now it does so only if the
+  uncle's parent is on the best share chain and the uncle at most 3 below, which
+  is what the node's first rules ask. For every other one the fifth counts in the
+  sum and for nobody. This holds for the shares from before the change too, for
+  they could list no others.
+- **The database's version is 3.** The first start of this indexer needs
+  `--rebuild` once (`barn/deploy/README.md`).
+- **An older node** sends no `burned`, and it counts as zero.
+
+### Q104. The wallet says when its version may be outdated (2026-12-26)
+
+Node Q170 has a hint now, `maybe_outdated`: most peers that the node dialed
+offer blocks of newer rules whose work it can't confirm, as after a change of
+the proof of work. The wallet shows the node's words where it shows the ones of
+an outdated node, with the same line under them about where to get a release. It
+is a quiet notice, not a loud one, and nothing else changes: the node can't be
+sure, and whoever runs most of its peers could bring it about.

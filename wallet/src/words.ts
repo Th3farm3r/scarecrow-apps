@@ -69,7 +69,10 @@ export const stateOf = (node: NodeStatus) =>
 export const OUTDATED =
   "The network has moved on to rules this version doesn't know. Get the newest release.";
 
-/** Under it, always: such a notice is what a scammer would wait for. */
+/** What a node says that can't tell it for sure (node Q170), word for word. */
+export const MAYBE_OUTDATED = "Your peers may run newer rules. Look for a new release.";
+
+/** Under both, always: such a notice is what a scammer would wait for. */
 export const OUTDATED_FROM =
   "Download it only from donotbuystraw.com, and check it with the verifier.";
 

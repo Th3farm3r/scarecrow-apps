@@ -152,12 +152,17 @@ impl Measure {
 pub struct Work {
     pub miner: String,
     pub difficulty: u128,
+    /// For an uncle: whether its parent is on the best share chain, 1 to 3
+    /// below the share that includes it. That share's miner is paid for such
+    /// an uncle only. For every other one that part is burned (node Q177).
+    pub is_beside: bool,
 }
 
 /// The work of one share of the best share chain and its uncles.
 struct Entry {
     time: u64,
     work: u128,
+    /// What is burned is in `work` and in none of these.
     weights: Vec<(String, u128)>,
 }
 
@@ -174,7 +179,7 @@ pub struct Field {
     hour_from: u64,
     day_from: u64,
     /// Each miner's weight in the payout window, as the node divides a block's
-    /// reward, and the sum.
+    /// reward, and the sum with what is burned.
     weights: BTreeMap<String, u128>,
     weight: u128,
     hour_work: u128,
@@ -247,9 +252,11 @@ impl Field {
             let mut own = share.difficulty;
             for uncle in uncles {
                 // An uncle's miner gets 80% of its weight, rounded down, and
-                // the miner who included it the rest.
+                // the miner who included it the rest, if anybody does.
                 let part = uncle.difficulty.checked_mul(UNCLE_WEIGHT_PERCENT)? / 100;
-                own = own.checked_add(uncle.difficulty - part)?;
+                if uncle.is_beside {
+                    own = own.checked_add(uncle.difficulty - part)?;
+                }
                 entry.work = entry.work.checked_add(uncle.difficulty)?;
                 entry.weights.push((uncle.miner, part));
             }
@@ -420,6 +427,7 @@ mod tests {
         Work {
             miner: miner.into(),
             difficulty,
+            is_beside: true,
         }
     }
 

@@ -12,6 +12,7 @@ import {
   amountsHidden,
   brief,
   count,
+  MAYBE_OUTDATED,
   OUTDATED,
   OUTDATED_FROM,
   PAUSES,
@@ -97,6 +98,12 @@ export function NodeNotice({ status }: { status: Status }) {
       {node.outdated && (
         <div role="alert" className="notice is-loud">
           <p>{OUTDATED}</p>
+          <p>{OUTDATED_FROM}</p>
+        </div>
+      )}
+      {node.maybe_outdated && !node.outdated && (
+        <div role="status" className="notice">
+          <p>{MAYBE_OUTDATED}</p>
           <p>{OUTDATED_FROM}</p>
         </div>
       )}

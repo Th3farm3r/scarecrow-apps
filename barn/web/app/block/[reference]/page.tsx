@@ -103,6 +103,7 @@ export default async function Block({ params }: Props) {
             ["New straw", <Straw key="" wisps={found.reward} />],
             ["Fees", <Straw key="" wisps={found.fees} />],
             ["To the treasury", <Straw key="" wisps={found.treasury} />],
+            ["Burned", <Straw key="" wisps={found.burned} />],
           ]}
         />
         <Table head={head} rows={payouts.slice(0, SHOWN)} empty="It paid no miner." />

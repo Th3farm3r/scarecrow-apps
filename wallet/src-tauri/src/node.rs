@@ -87,6 +87,10 @@ pub struct Info {
     /// Missing from a node of the person's own that is older.
     #[serde(default)]
     pub outdated: bool,
+    /// Whether most of the node's peers may run newer rules. Missing from a
+    /// node of the person's own that is older.
+    #[serde(default)]
+    pub maybe_outdated: bool,
     pub enough_memory_to_mine: Option<bool>,
 }
 

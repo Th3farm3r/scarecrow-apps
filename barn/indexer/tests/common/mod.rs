@@ -61,8 +61,8 @@ impl Indexer {
             let best = *node.chain().best_share().id();
             sc_sharechain::miner_weights(shares, &best, PAYOUT_WINDOW_SHARES).unwrap()
         });
-        let total: u128 = weights.values().sum();
-        let largest = *weights.values().max().unwrap();
+        let total = weights.total().unwrap();
+        let largest = *weights.miners.values().max().unwrap();
         let expected = i64::try_from((largest * 1_000_000).div_ceil(total)).unwrap();
         let (miner, part): (String, i64) = read(&self.path)
             .query_row(
@@ -72,7 +72,7 @@ impl Indexer {
             )
             .unwrap();
         assert_eq!(part, expected);
-        let holds_it = weights.iter().any(|(address, weight)| {
+        let holds_it = weights.miners.iter().any(|(address, weight)| {
             encode_address(Network::Testnet, address) == miner && *weight == largest
         });
         assert!(holds_it, "{miner} has the largest part");
@@ -153,6 +153,17 @@ pub fn assert_same_chain(net: &Net, path: &Path, from: u64) {
         })
         .collect();
     assert_eq!(transactions, expected, "the transactions");
+
+    let burned: Vec<i64> = column(
+        &database,
+        "SELECT burned FROM blocks WHERE height >= ?1 ORDER BY height",
+        from,
+    );
+    let expected: Vec<i64> = blocks
+        .iter()
+        .map(|block| i64::try_from(block.payouts.as_ref().unwrap().burned.0).unwrap())
+        .collect();
+    assert_eq!(burned, expected, "what is burned");
 
     let payouts: Vec<String> = column(
         &database,
@@ -287,7 +298,7 @@ pub fn assert_whole(database: &Path) {
         ),
         (
             "a block that pays more or less than it has",
-            "SELECT COUNT(*) FROM blocks WHERE height > 0 AND reward + fees <> treasury +
+            "SELECT COUNT(*) FROM blocks WHERE height > 0 AND reward + fees <> treasury + burned +
                  (SELECT SUM(amount) FROM payouts WHERE block_height = height)",
         ),
         (

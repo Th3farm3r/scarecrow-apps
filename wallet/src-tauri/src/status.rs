@@ -51,6 +51,8 @@ pub struct NodeStatus {
     pub clock_warning: bool,
     /// The network has moved on to rules this version does not know.
     pub outdated: bool,
+    /// It may have: the node's peers offer blocks whose work it can't check.
+    pub maybe_outdated: bool,
     pub enough_memory_to_mine: Option<bool>,
     /// Whether it is the person's own node.
     pub own: bool,

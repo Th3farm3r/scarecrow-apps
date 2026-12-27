@@ -4820,7 +4820,7 @@ dependencies = [
 [[package]]
 name = "sc-chain"
 version = "0.1.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=615a19b04bed67bd88fbd145ef9f6d770eb57925#615a19b04bed67bd88fbd145ef9f6d770eb57925"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=184168ab9f246f2826a6db9d092b55cc6660bf41#184168ab9f246f2826a6db9d092b55cc6660bf41"
 dependencies = [
  "anyhow",
  "borsh",
@@ -4836,7 +4836,7 @@ dependencies = [
 [[package]]
 name = "sc-crypto"
 version = "0.1.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=615a19b04bed67bd88fbd145ef9f6d770eb57925#615a19b04bed67bd88fbd145ef9f6d770eb57925"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=184168ab9f246f2826a6db9d092b55cc6660bf41#184168ab9f246f2826a6db9d092b55cc6660bf41"
 dependencies = [
  "aws-lc-rs",
  "bech32",
@@ -4848,7 +4848,7 @@ dependencies = [
 [[package]]
 name = "sc-net"
 version = "0.1.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=615a19b04bed67bd88fbd145ef9f6d770eb57925#615a19b04bed67bd88fbd145ef9f6d770eb57925"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=184168ab9f246f2826a6db9d092b55cc6660bf41#184168ab9f246f2826a6db9d092b55cc6660bf41"
 dependencies = [
  "borsh",
  "futures",
@@ -4866,7 +4866,7 @@ dependencies = [
 [[package]]
 name = "sc-node"
 version = "0.1.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=615a19b04bed67bd88fbd145ef9f6d770eb57925#615a19b04bed67bd88fbd145ef9f6d770eb57925"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=184168ab9f246f2826a6db9d092b55cc6660bf41#184168ab9f246f2826a6db9d092b55cc6660bf41"
 dependencies = [
  "getrandom 0.4.4",
  "hex",
@@ -4893,7 +4893,7 @@ dependencies = [
 [[package]]
 name = "sc-pow"
 version = "0.1.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=615a19b04bed67bd88fbd145ef9f6d770eb57925#615a19b04bed67bd88fbd145ef9f6d770eb57925"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=184168ab9f246f2826a6db9d092b55cc6660bf41#184168ab9f246f2826a6db9d092b55cc6660bf41"
 dependencies = [
  "cmake",
  "sc-primitives",
@@ -4902,7 +4902,7 @@ dependencies = [
 [[package]]
 name = "sc-primitives"
 version = "0.1.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=615a19b04bed67bd88fbd145ef9f6d770eb57925#615a19b04bed67bd88fbd145ef9f6d770eb57925"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=184168ab9f246f2826a6db9d092b55cc6660bf41#184168ab9f246f2826a6db9d092b55cc6660bf41"
 dependencies = [
  "borsh",
 ]
@@ -4910,7 +4910,7 @@ dependencies = [
 [[package]]
 name = "sc-private-file"
 version = "0.1.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=615a19b04bed67bd88fbd145ef9f6d770eb57925#615a19b04bed67bd88fbd145ef9f6d770eb57925"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=184168ab9f246f2826a6db9d092b55cc6660bf41#184168ab9f246f2826a6db9d092b55cc6660bf41"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
@@ -4919,7 +4919,7 @@ dependencies = [
 [[package]]
 name = "sc-runtime"
 version = "0.1.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=615a19b04bed67bd88fbd145ef9f6d770eb57925#615a19b04bed67bd88fbd145ef9f6d770eb57925"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=184168ab9f246f2826a6db9d092b55cc6660bf41#184168ab9f246f2826a6db9d092b55cc6660bf41"
 dependencies = [
  "sc-primitives",
 ]
@@ -4927,7 +4927,7 @@ dependencies = [
 [[package]]
 name = "sc-sharechain"
 version = "0.1.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=615a19b04bed67bd88fbd145ef9f6d770eb57925#615a19b04bed67bd88fbd145ef9f6d770eb57925"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=184168ab9f246f2826a6db9d092b55cc6660bf41#184168ab9f246f2826a6db9d092b55cc6660bf41"
 dependencies = [
  "borsh",
  "redb",
@@ -4939,7 +4939,7 @@ dependencies = [
 [[package]]
 name = "sc-wallet"
 version = "0.1.1"
-source = "git+https://github.com/Th3farm3r/scarecrow?rev=615a19b04bed67bd88fbd145ef9f6d770eb57925#615a19b04bed67bd88fbd145ef9f6d770eb57925"
+source = "git+https://github.com/Th3farm3r/scarecrow?rev=184168ab9f246f2826a6db9d092b55cc6660bf41#184168ab9f246f2826a6db9d092b55cc6660bf41"
 dependencies = [
  "argon2",
  "bip39",

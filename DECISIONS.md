@@ -1445,3 +1445,5 @@ graph, and `cargo-audit` reads the whole lock file: both report it all the same.
 - **The advisory is excepted by its number** in `deny.toml` and for `cargo-audit`.
 - **The exception can't hide a later use:** before it, `ci/check.sh` looks at
   what is built for each of the two systems, and fails if `zbus` is among it.
+- **It goes as soon as it can:** when `zbus` 5 has a repaired version, or the
+  plugin no longer names `zbus`.

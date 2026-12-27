@@ -1430,3 +1430,18 @@ network starts.
   every 10 minutes. Neither is among the rights it must have to start.
 - The button's message stands in the channel of the rules and is no rule: the
   bot leaves it out when it reads them.
+
+### Q105. An advisory for a crate that no program holds (2026-12-27)
+
+RUSTSEC-2026-0724, of 2026-12-26, says that one message can cut a program with
+`zbus` before 6.9.0 off from D-Bus. The lock file names `zbus` 5.19.0 and 6.7.0,
+both by way of `tauri-plugin-notification`. The wallet uses that plugin on
+Windows alone (Q80), and the plugin and its `notify-rust` use `zbus` on Linux
+alone. So it is in neither wallet. `cargo-deny` joins both systems into one
+graph, and `cargo-audit` reads the whole lock file: both report it all the same.
+
+- **An update doesn't help.** The 5 line has no repaired version, and 6.9.0 was
+  one day old.
+- **The advisory is excepted by its number** in `deny.toml` and for `cargo-audit`.
+- **The exception can't hide a later use:** before it, `ci/check.sh` looks at
+  what is built for each of the two systems, and fails if `zbus` is among it.

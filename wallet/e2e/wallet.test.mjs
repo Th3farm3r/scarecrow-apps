@@ -188,9 +188,10 @@ test("home: the balance, what is locked and until when", async () => {
         title === "Straw arrived" && text === "25 straw came to this wallet.",
     ),
   );
-  const text = await first.sees("unlocks in about");
+  // The balance is drawn before the list below it has the payment.
+  await first.sees("unlocks in about");
+  const text = await first.sees(/Received from\s+tscrw1/);
   assert.match(text, /[\d,.]+ straw, and [\d,.]+ of it unlocks in about/);
-  assert.match(text, /Received from\s+tscrw1/);
   assert.match(text, /Mining payouts/);
   await first.shoot("home");
   // Hidden amounts are dots, all alike, and stay hidden after a restart of the screen.

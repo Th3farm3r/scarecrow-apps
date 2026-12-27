@@ -148,6 +148,8 @@ export async function status() {
     block_difficulty: info?.block_difficulty ?? null,
     share_difficulty: info?.share_difficulty ?? null,
     node_syncing: info?.syncing ?? null,
+    /** What the connected nodes say they run: nodes, and not hashrate. */
+    peer_versions: info?.peer_versions ?? null,
     treasury_balance: account?.balance ?? null,
   };
 }

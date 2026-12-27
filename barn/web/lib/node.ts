@@ -5,6 +5,8 @@ export interface NodeInfo {
   block_difficulty: string;
   share_difficulty: string;
   peers: number;
+  /** Peers by the version they say they run. An older node doesn't send it. */
+  peer_versions?: Record<string, number>;
   syncing: boolean;
 }
 

@@ -1434,7 +1434,7 @@ network starts.
 ### Q103. The Barn shows what is burned, and counts it for nobody (2026-12-26)
 
 Under node Q177 an uncle across a lost block pays its miner 80%, and the rest
-is burned. The node is pinned at `92097a1`, a branch for the second update; the
+is burned. The node is pinned at `9688dbf`, a branch for the second update; the
 pin moves to its release before anything goes out.
 
 - **The block's page** shows "Burned", and the home page "Straw burned, last
@@ -1452,6 +1452,10 @@ pin moves to its release before anything goes out.
 - **The database's version is 3.** The first start of this indexer needs
   `--rebuild` once (`barn/deploy/README.md`).
 - **An older node** sends no `burned`, and it counts as zero.
+- **"Versions in use"** on the home page is the node's `peer_versions` (node
+  Q182): how many of the nodes connected to the Barn's own say they run each
+  version. Under the title it says that these are nodes and not hashrate. A
+  share's version can't show who has updated, for the rule sets it by height.
 
 ### Q104. The wallet says when its version may be outdated (2026-12-26)
 

@@ -33,6 +33,9 @@ test("the home page shows the network as the node has it", async () => {
     (await barn.network.ask("get_account", now.treasury)).balance,
   );
   assert.ok(html.includes(`href="/block/${info.best_block.height}"`));
+  assert.deepEqual(now.peer_versions, info.peer_versions);
+  const [version] = Object.keys(info.peer_versions);
+  assert.ok(html.includes("Nodes, not hashrate.") && html.includes(version));
   assert.ok(html.includes(Number(info.block_difficulty).toLocaleString("en-US")));
   for (const words of [
     "Test network",

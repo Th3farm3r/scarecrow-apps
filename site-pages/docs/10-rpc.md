@@ -61,7 +61,7 @@ These come from a small network on one machine, so the numbers are not those of 
 In `get_block`, the part that says what the block paid:
 
 ```
-"payouts":{"reward":"298750000","fees":"0","treasury":"29875000",
+"payouts":{"reward":"298750000","fees":"0","treasury":"29875000","burned":"0",
   "unlocks_at_height":11520,
   "miners":[{"address":"tscrw1qyfwlx8h…","amount":"8208117"}]}
 ```

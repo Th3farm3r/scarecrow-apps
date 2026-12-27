@@ -87,7 +87,7 @@ export default async function Home() {
       {now.peer_versions && (
         <Panel
           title="Versions in use"
-          note="What the nodes connected to the Barn's node say they run. Nodes, not hashrate."
+          note="What the nodes connected to the Barn's node say they run, as seen by one seed. Nodes, not hashrate."
         >
           <Table
             head={["Version", "#Nodes"]}

@@ -22,7 +22,7 @@ Two miners sometimes find shares at almost the same moment, and only one can be 
 
 Sometimes two blocks are found at almost the same moment, and only one can stay. The shares that others had already built on the losing block would be lost with it. So they can come back as uncles too, for up to 36 shares, about six minutes. Each earns its miner 80%, as always. The other 20% go to nobody: those coins are never made. If the share that includes such an uncle were paid for it, somebody could make blocks lose on purpose and earn from the uncles.
 
-This rule starts at a share height that is announced with its release. On an ordinary day it burns less than a thousandth of the rewards. The Barn's home page shows how much it was in the last day.
+This rule starts at a share height that is announced with its release. On an ordinary day, on a well-connected network, it burns less than a thousandth of the rewards. The Barn's home page shows how much it was in the last day.
 
 ## Why this design
 

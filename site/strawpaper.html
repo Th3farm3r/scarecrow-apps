@@ -146,7 +146,7 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <p>One part is not post-quantum: the encryption between nodes uses classical key exchange. Consensus does not depend on it, because every block, share and transaction is checked by hash and by signature whatever the connection.</p>
 <p>The ML-DSA libraries in use pass NIST&#39;s and Project Wycheproof&#39;s test vectors, but none has a confirmed independent audit.</p>
 <h2 id="supply-treasury-and-auctions">Supply, treasury and auctions</h2>
-<p>Every block creates 10 straw, forever. There is no halving and no supply cap.</p>
+<p>Every block creates at most 10 straw, forever. A small part can be burned; see Payouts. There is no halving and no supply cap.</p>
 <div class="scroll" tabindex="0" role="group" aria-label="Table"><table>
 <thead><tr><th>Item</th><th>Value</th></tr>
 </thead>
@@ -204,10 +204,10 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <ul>
 <li><strong>Rented and stolen hashrate.</strong> Any coin minable on ordinary CPUs will be mined on rented servers and on computers hijacked by botnets.</li>
 <li><strong>No finality on the test network.</strong> Until checkpoints exist, anyone with more than half of the hashrate can rewrite history, keep transactions out and take every reward. While the network is small, a few rented servers are enough for that.</li>
-<li><strong>Selfish mining.</strong> A large miner can hold back the blocks it finds and publish them at the right moment, so that others&#39; blocks lose and their work with them. Under the network&#39;s first rules this paid from about 11% of the hashrate, by our own simulation, in which half of the network hears the attacker first. Honest work on a block that lost now still earns 80%, and nobody is paid for including it. With that, it pays from about 28%, and holding each block back for a minute or two no longer pays at all. Three things remain:<ul>
+<li><strong>Selfish mining.</strong> A large miner can hold back the blocks it finds and publish them at the right moment, so that others&#39; blocks lose and their work with them. Under the network&#39;s first rules this paid from about 11% of the hashrate, by our own simulation, in which half of the network hears the attacker first. Honest work on a block that lost now still earns 80%, and nobody is paid for including it. With that, it pays from about 28%, and holding each block back for a minute or two no longer pays at all. These rules start at the share height announced with the second update. Until then, the first rules apply. Three things remain:<ul>
 <li>If the whole network heard the attacker first, it would pay from about 21%, and holding blocks back would bring a miner of 13% or more about a tenth of a percent.</li>
 <li>A miner with a quarter of the hashrate that accepts to lose about 1.4% of its own pay can still take about 5% from everybody else. The rule makes the attack a loss, not harmless.</li>
-<li>Against a miner with 40% or more it helps little: at 40% such a miner would still get about 46% of the rewards. That needs finality, which is planned for the main network.</li>
+<li>Against a miner with 40% or more it helps little: at 40% such a miner would still get about 46% of the rewards. That needs finality, which is planned for a later phase.</li>
 </ul>
 </li>
 <li><strong>Concentrated early finality.</strong> On the main network, finality is only as spread out as mining. With few miners, a handful of machines form the two-thirds majority.</li>

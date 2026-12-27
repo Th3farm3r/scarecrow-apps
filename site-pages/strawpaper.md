@@ -128,7 +128,7 @@ The ML-DSA libraries in use pass NIST's and Project Wycheproof's test vectors, b
 
 ## Supply, treasury and auctions
 
-Every block creates 10 straw, forever. There is no halving and no supply cap.
+Every block creates at most 10 straw, forever. A small part can be burned; see Payouts. There is no halving and no supply cap.
 
 | Item             | Value                                        |
 | ---------------- | -------------------------------------------- |
@@ -192,10 +192,10 @@ These are the ways Scarecrow can fail or be abused that are known today. The AI 
 
 - **Rented and stolen hashrate.** Any coin minable on ordinary CPUs will be mined on rented servers and on computers hijacked by botnets.
 - **No finality on the test network.** Until checkpoints exist, anyone with more than half of the hashrate can rewrite history, keep transactions out and take every reward. While the network is small, a few rented servers are enough for that.
-- **Selfish mining.** A large miner can hold back the blocks it finds and publish them at the right moment, so that others' blocks lose and their work with them. Under the network's first rules this paid from about 11% of the hashrate, by our own simulation, in which half of the network hears the attacker first. Honest work on a block that lost now still earns 80%, and nobody is paid for including it. With that, it pays from about 28%, and holding each block back for a minute or two no longer pays at all. Three things remain:
+- **Selfish mining.** A large miner can hold back the blocks it finds and publish them at the right moment, so that others' blocks lose and their work with them. Under the network's first rules this paid from about 11% of the hashrate, by our own simulation, in which half of the network hears the attacker first. Honest work on a block that lost now still earns 80%, and nobody is paid for including it. With that, it pays from about 28%, and holding each block back for a minute or two no longer pays at all. These rules start at the share height announced with the second update. Until then, the first rules apply. Three things remain:
   - If the whole network heard the attacker first, it would pay from about 21%, and holding blocks back would bring a miner of 13% or more about a tenth of a percent.
   - A miner with a quarter of the hashrate that accepts to lose about 1.4% of its own pay can still take about 5% from everybody else. The rule makes the attack a loss, not harmless.
-  - Against a miner with 40% or more it helps little: at 40% such a miner would still get about 46% of the rewards. That needs finality, which is planned for the main network.
+  - Against a miner with 40% or more it helps little: at 40% such a miner would still get about 46% of the rewards. That needs finality, which is planned for a later phase.
 - **Concentrated early finality.** On the main network, finality is only as spread out as mining. With few miners, a handful of machines form the two-thirds majority.
 - **Block withholding.** A miner can be paid for shares whose blocks would never be valid.
 

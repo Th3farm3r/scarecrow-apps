@@ -1502,7 +1502,12 @@ there is now `scarecrow-wallet-<version>-windows-x86_64.zip`.
 - **What it lacks:** the entry in the Start menu, WebView2 where it is missing,
   and the uninstaller, which would take the start with the computer away. The
   `README.txt` says what to do. Without the entry, Windows may not show the
-  wallet's notifications: this is not tried yet.
+  wallet's notifications. On GitHub's Windows Server 2025 it takes them and keeps
+  them in its notification centre without the entry too; whether they pop up on
+  a Windows 11 at home is not tried yet.
+- **Without WebView2,** tried by taking it away on GitHub's machine: the wallet
+  shows "Could not find the WebView2 Runtime" with the link to Microsoft's page,
+  and starts no node. The installer then fetched it.
 - **Tried on each run of Packages** (`try-zip.ps1`): unpacked into a folder with
   a space and an umlaut in its name, its node marked as coming from the
   internet, it starts its window and its own node, ends both, and writes nothing

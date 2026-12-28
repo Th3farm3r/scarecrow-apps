@@ -76,7 +76,7 @@ Every Linux release is also reproducible: building the tagged source with `relea
 
 It is made for Windows 11. Nobody has tried it on Windows 10.
 
-The wallet's window is drawn by Microsoft's WebView2, which Windows 11 has. Where it is missing, the installer fetches it from Microsoft. The zip file does not: there, get it from Microsoft yourself.
+The wallet's window is drawn by Microsoft's WebView2, which Windows 11 has. Where it is missing, the installer fetches it from Microsoft. Started from the zip file, the wallet says that it is missing, with the link to Microsoft's page for it.
 
 **With the zip file, your keys are not in the unpacked folder.** They are in the same place as with the installer, named below. So you can change from one to the other and keep your wallet. Copying the folder to another computer does not take the wallet along: for that you need your 24 words or a backup. Only one of the two runs at a time.
 

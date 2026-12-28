@@ -15,8 +15,9 @@ Start it
 Windows calls the publisher unknown. How to check the files first:
 https://donotbuystraw.com/docs/download
 
-If no window opens, Microsoft's WebView2 is missing. Windows 11 has it. The
-installer of the wallet fetches it, or get it from Microsoft.
+If it says "Could not find the WebView2 Runtime", that part of Windows is
+missing. Windows 11 has it. The message has the link to Microsoft's page for it,
+and the installer of the wallet fetches it by itself.
 
 Your keys are not in this folder
 --------------------------------

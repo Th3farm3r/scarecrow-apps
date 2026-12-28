@@ -189,6 +189,11 @@ test("home: the balance, what is locked and until when", async () => {
     ),
   );
   // The balance is drawn before the list below it has the payment.
+  //
+  // When this test ends early, the wallet mines on, and the tests after it fail:
+  // the wallet gets more than 200 shares ahead, over what its peers take from
+  // one node. That is no fault of the node. The proof of work here is a stand-in
+  // that costs nothing, and a real miner cannot get that far ahead.
   await first.sees("unlocks in about");
   const text = await first.sees(/Received from\s+tscrw1/);
   assert.match(text, /[\d,.]+ straw, and [\d,.]+ of it unlocks in about/);

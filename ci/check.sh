@@ -88,6 +88,10 @@ for target in x86_64-unknown-linux-gnu x86_64-pc-windows-msvc; do
         exit 1
     fi
 done
+# cargo-deny takes what crates.io said when each crate was last asked for here,
+# and misses a crate withdrawn since. This asks again, and changes nothing. Its
+# own "fetch index" does not (Q107).
+cargo update --dry-run --quiet
 cargo deny check advisories
 cargo audit --ignore RUSTSEC-2026-0724
 pnpm audit

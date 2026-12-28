@@ -1487,5 +1487,9 @@ there is now `scarecrow-wallet-<version>-windows-x86_64.zip`.
   templates. So 0.1.1, built and signed with 0.3.6, is not touched by the fault.
 - **The lock file moves to 0.3.8** right after 0.1.1's tag.
 - **The whole check here passed that day and GitHub's failed,** on the same
-  commit: the list of crates kept here was older. Before a release, GitHub's
-  run on the commit counts too, and it is looked at before the lists go out.
+  commit: cargo-deny took the older answer of crates.io that was kept here. The
+  check now asks again with `cargo update --dry-run`. Tried with an old answer
+  put in place: with it the check fails as it should, and after `cargo deny
+  fetch index` it still passes.
+- **Before a release, GitHub's run on the very commit counts too,** and it is
+  looked at before the lists go out to be signed.

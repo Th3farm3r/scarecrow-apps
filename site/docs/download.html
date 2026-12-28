@@ -75,10 +75,10 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4r
 <div class="scroll" tabindex="0" role="group" aria-label="Table"><table>
 <thead><tr><th>Release</th><th>Page</th><th>Files</th></tr>
 </thead>
-<tbody><tr><td>The Scarecrow wallet, with a window, for most people</td><td><a href="https://github.com/Th3farm3r/scarecrow-apps/releases">scarecrow-apps</a></td><td><code>scarecrow-wallet-&lt;version&gt;-linux-x86_64.AppImage</code>, <code>scarecrow-wallet_&lt;version&gt;_amd64.deb</code>, <code>scarecrow-wallet-&lt;version&gt;-windows-x86_64-setup.exe</code></td></tr>
+<tbody><tr><td>The Scarecrow wallet, with a window, for most people</td><td><a href="https://github.com/Th3farm3r/scarecrow-apps/releases">scarecrow-apps</a></td><td><code>scarecrow-wallet-&lt;version&gt;-linux-x86_64.AppImage</code>, <code>scarecrow-wallet_&lt;version&gt;_amd64.deb</code>, <code>scarecrow-wallet-&lt;version&gt;-windows-x86_64-setup.exe</code>, <code>scarecrow-wallet-&lt;version&gt;-windows-x86_64.zip</code></td></tr>
 <tr><td>The programs for the terminal</td><td><a href="https://github.com/Th3farm3r/scarecrow/releases">scarecrow</a></td><td><code>scarecrow-&lt;version&gt;-linux-x86_64.tar.gz</code>, <code>scarecrow-&lt;version&gt;-windows-x86_64.zip</code></td></tr>
 </tbody></table></div>
-<p>The wallet holds its own node and miner. The programs for the terminal are for servers and for people who work in a terminal. On Windows they run in PowerShell: a double click opens a window that only says so.</p>
+<p>The wallet holds its own node and miner. The programs for the terminal are for servers and for people who work in a terminal. On Windows they run in PowerShell: a double click opens a window that only says so. Both releases have a zip file for Windows: the wallet&#39;s name begins with <code>scarecrow-wallet</code>.</p>
 <p>Beside them, each release has <code>SHA256SUMS</code>, a list of the checksums of every file on its page, and <code>SHA256SUMS.sig</code>, the Farmer&#39;s signature on that list.</p>
 <h2 id="check-it">Check it</h2>
 <ol>
@@ -115,12 +115,15 @@ echo f963574d19af7a991b276ad858e82902ef9d4ecf49b90a7e2c1fb6ea086000a1 &gt; scare
 <tbody><tr><td><code>.deb</code></td><td><code>sudo apt install ./scarecrow-wallet_&lt;version&gt;_amd64.deb</code>, on Debian 12, Ubuntu 22.04 or newer</td></tr>
 <tr><td><code>.AppImage</code></td><td><code>chmod +x</code> the file, and start it. Nothing is installed.</td></tr>
 <tr><td><code>-setup.exe</code></td><td>Start it. It needs no administrator.</td></tr>
+<tr><td><code>scarecrow-wallet-&lt;version&gt;-windows-x86_64.zip</code></td><td>Unpack all of it, and start <code>scarecrow-wallet.exe</code>. Nothing is installed.</td></tr>
 </tbody></table></div>
 <p><strong>Windows will warn you.</strong> It says &quot;Windows protected your PC&quot; and calls the publisher unknown. The warning means that nobody paid for a certificate in a legal name, and this project has an anonymous founder. It says nothing about the file. Check the file as above. If the checksum and the signature are right, choose &quot;More info&quot; and then &quot;Run anyway&quot;. If either is wrong, delete the file.</p>
 <p>It is made for Windows 11. Nobody has tried it on Windows 10.</p>
-<p>The wallet&#39;s window is drawn by Microsoft&#39;s WebView2, which Windows 11 has. Where it is missing, the installer fetches it from Microsoft.</p>
+<p>The wallet&#39;s window is drawn by Microsoft&#39;s WebView2, which Windows 11 has. Where it is missing, the installer fetches it from Microsoft. The zip file does not: there, get it from Microsoft yourself.</p>
+<p><strong>With the zip file, your keys are not in the unpacked folder.</strong> They are in the same place as with the installer, named below. So you can change from one to the other and keep your wallet. Copying the folder to another computer does not take the wallet along: for that you need your 24 words or a backup. Only one of the two runs at a time.</p>
 <p>Every Windows release is built twice too, on the same version of GitHub&#39;s build machine, and its release notes name that version and its Visual Studio. A build on a later version may give other bytes.</p>
 <h2 id="remove-the-graphical-wallet">Remove the graphical wallet</h2>
+<p>If you use the zip file, switch off the start with the computer in Settings, if it is on, close the wallet and delete the unpacked folder.</p>
 <p>Removing the program does not remove your wallet. Your keys stay on the computer, in this folder:</p>
 <div class="scroll" tabindex="0" role="group" aria-label="Table"><table>
 <thead><tr><th>System</th><th>Folder</th></tr>

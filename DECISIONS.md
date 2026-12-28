@@ -1507,8 +1507,8 @@ there is now `scarecrow-wallet-<version>-windows-x86_64.zip`.
   a space and an umlaut in its name, its node marked as coming from the
   internet, it starts its window and its own node, ends both, and writes nothing
   into its folder.
-- **The documentation** is inside the wallet's program, so it follows with the
-  next change of the program, and 0.1.1's programs stay the tested ones.
+- **The documentation** is inside the wallet's program, so it names the zip file
+  from the second update on, and 0.1.1's programs stayed the tested ones.
 
 ### Q107. A library withdrawn by its author, between the check and the release (2026-12-28)
 

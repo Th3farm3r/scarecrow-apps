@@ -2,12 +2,12 @@
 
 Download releases only from the project's GitHub pages, and check them before you run them.
 
-| Release                                              | Page                                                                   | Files                                                                                                                                             |
-| ---------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The Scarecrow wallet, with a window, for most people | [scarecrow-apps](https://github.com/Th3farm3r/scarecrow-apps/releases) | `scarecrow-wallet-<version>-linux-x86_64.AppImage`, `scarecrow-wallet_<version>_amd64.deb`, `scarecrow-wallet-<version>-windows-x86_64-setup.exe` |
-| The programs for the terminal                        | [scarecrow](https://github.com/Th3farm3r/scarecrow/releases)           | `scarecrow-<version>-linux-x86_64.tar.gz`, `scarecrow-<version>-windows-x86_64.zip`                                                               |
+| Release                                              | Page                                                                   | Files                                                                                                                                                                                              |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Scarecrow wallet, with a window, for most people | [scarecrow-apps](https://github.com/Th3farm3r/scarecrow-apps/releases) | `scarecrow-wallet-<version>-linux-x86_64.AppImage`, `scarecrow-wallet_<version>_amd64.deb`, `scarecrow-wallet-<version>-windows-x86_64-setup.exe`, `scarecrow-wallet-<version>-windows-x86_64.zip` |
+| The programs for the terminal                        | [scarecrow](https://github.com/Th3farm3r/scarecrow/releases)           | `scarecrow-<version>-linux-x86_64.tar.gz`, `scarecrow-<version>-windows-x86_64.zip`                                                                                                                |
 
-The wallet holds its own node and miner. The programs for the terminal are for servers and for people who work in a terminal. On Windows they run in PowerShell: a double click opens a window that only says so.
+The wallet holds its own node and miner. The programs for the terminal are for servers and for people who work in a terminal. On Windows they run in PowerShell: a double click opens a window that only says so. Both releases have a zip file for Windows: the wallet's name begins with `scarecrow-wallet`.
 
 Beside them, each release has `SHA256SUMS`, a list of the checksums of every file on its page, and `SHA256SUMS.sig`, the Farmer's signature on that list.
 
@@ -65,21 +65,26 @@ Every Linux release is also reproducible: building the tagged source with `relea
 
 ## Install the graphical wallet
 
-| File         | How                                                                                            |
-| ------------ | ---------------------------------------------------------------------------------------------- |
-| `.deb`       | `sudo apt install ./scarecrow-wallet_<version>_amd64.deb`, on Debian 12, Ubuntu 22.04 or newer |
-| `.AppImage`  | `chmod +x` the file, and start it. Nothing is installed.                                       |
-| `-setup.exe` | Start it. It needs no administrator.                                                           |
+| File                                            | How                                                                                            |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `.deb`                                          | `sudo apt install ./scarecrow-wallet_<version>_amd64.deb`, on Debian 12, Ubuntu 22.04 or newer |
+| `.AppImage`                                     | `chmod +x` the file, and start it. Nothing is installed.                                       |
+| `-setup.exe`                                    | Start it. It needs no administrator.                                                           |
+| `scarecrow-wallet-<version>-windows-x86_64.zip` | Unpack all of it, and start `scarecrow-wallet.exe`. Nothing is installed.                      |
 
 **Windows will warn you.** It says "Windows protected your PC" and calls the publisher unknown. The warning means that nobody paid for a certificate in a legal name, and this project has an anonymous founder. It says nothing about the file. Check the file as above. If the checksum and the signature are right, choose "More info" and then "Run anyway". If either is wrong, delete the file.
 
 It is made for Windows 11. Nobody has tried it on Windows 10.
 
-The wallet's window is drawn by Microsoft's WebView2, which Windows 11 has. Where it is missing, the installer fetches it from Microsoft.
+The wallet's window is drawn by Microsoft's WebView2, which Windows 11 has. Where it is missing, the installer fetches it from Microsoft. The zip file does not: there, get it from Microsoft yourself.
+
+**With the zip file, your keys are not in the unpacked folder.** They are in the same place as with the installer, named below. So you can change from one to the other and keep your wallet. Copying the folder to another computer does not take the wallet along: for that you need your 24 words or a backup. Only one of the two runs at a time.
 
 Every Windows release is built twice too, on the same version of GitHub's build machine, and its release notes name that version and its Visual Studio. A build on a later version may give other bytes.
 
 ## Remove the graphical wallet
+
+If you use the zip file, switch off the start with the computer in Settings, if it is on, close the wallet and delete the unpacked folder.
 
 Removing the program does not remove your wallet. Your keys stay on the computer, in this folder:
 

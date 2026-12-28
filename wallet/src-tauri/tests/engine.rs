@@ -499,11 +499,41 @@ async fn a_node_that_is_outdated_is_shown_as_such() {
     assert_eq!(after.node.height, before.node.height);
 }
 
+/// Peers whose newer blocks the node can't confirm are a hint, and the wallet
+/// goes on (node Q170).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_node_that_may_be_outdated_is_shown_as_such() {
+    let net = network_mined_by("maybe-outdated", &[PEOPLE[0].address]);
+    let folder = Folder::new("maybe-outdated-wallet");
+    let engine = Engine::start(scarecrow_wallet::engine::Setup {
+        folder: folder.0.clone(),
+        program: common::stand_in(),
+        node_options: (0..3)
+            .flat_map(|node| ["--seed".into(), net.listen_address(node)])
+            .collect(),
+        on_battery: || false,
+        idle: || None,
+        backups: folder.0.join("backups"),
+    })
+    .unwrap();
+    create(&engine, "a passphrase").await;
+    let before = wait(&engine, "synced", synced).await;
+    assert!(!before.node.maybe_outdated);
+    for node in 0..3 {
+        net.call(node, |node| local_network::play_newer_unconfirmed(node, 60));
+    }
+    let after = wait(&engine, "the hint", |status| status.node.maybe_outdated).await;
+    assert!(!after.node.outdated);
+    assert_eq!(after.node.height, before.node.height);
+}
+
 /// The wallet shows the node's own words.
 #[test]
 fn the_wallet_says_what_an_outdated_node_says() {
     let words = include_str!("../../src/words.ts");
-    assert!(words.contains(&format!("\"{}\"", local_network::OUTDATED)));
+    for notice in [local_network::OUTDATED, local_network::MAYBE_OUTDATED] {
+        assert!(words.contains(&format!("\"{notice}\"")), "{notice}");
+    }
 }
 
 /// Before the network starts, the miner that is switched on waits, and the

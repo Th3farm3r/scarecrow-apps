@@ -6,6 +6,7 @@ import {
   Panel,
   ShareStrip,
   Straw,
+  Table,
   Time,
 } from "@/components/parts";
 import { status } from "@/lib/chain";
@@ -59,6 +60,7 @@ export default async function Home() {
               ),
             ],
             ["Straw issued so far", <Straw key="" wisps={now.issued} />],
+            ["Straw burned, last day", <Straw key="" wisps={now.burned_last_day} />],
             [
               "Treasury",
               now.treasury_balance === null ? (
@@ -82,6 +84,21 @@ export default async function Home() {
           <Link href="/blocks">All blocks</Link>
         </p>
       </Panel>
+      {now.peer_versions && (
+        <Panel
+          title="Versions in use"
+          note="What the nodes connected to the Barn's node say they run, as seen by one seed. Nodes, not hashrate."
+        >
+          <Table
+            head={["Version", "#Nodes"]}
+            empty="No node is connected."
+            rows={Object.entries(now.peer_versions).map(([version, nodes]) => ({
+              key: version,
+              cells: [version, count(nodes)],
+            }))}
+          />
+        </Panel>
+      )}
     </main>
   );
 }

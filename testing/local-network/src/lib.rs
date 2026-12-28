@@ -15,12 +15,12 @@ use std::time::{Duration, Instant};
 
 use sc_chain::chain::OLD_AFTER_SECS;
 use sc_chain::template::{candidate_on, share_header_on};
-use sc_chain::{Chain, NativeRuntime};
+use sc_chain::{Chain, NativeRuntime, Storage};
 use sc_crypto::ml_dsa_87::SigningKey;
 use sc_crypto::{address_from_public_key, block_candidate_id, encode_address, share_id, tx_root};
-/// What an outdated node says in its log.
-pub use sc_net::OUTDATED;
 use sc_net::{Clock, Config, Node, NodeHandle, start};
+/// What an outdated node says in its log.
+pub use sc_net::{MAYBE_OUTDATED, OUTDATED};
 use sc_node::mining_control::MiningControl;
 use sc_node::rpc::RpcContext;
 use sc_node::rpc_server::{self, Endpoint};
@@ -29,10 +29,10 @@ use sc_pow::difficulty::{WindowEntry, next_block_difficulty};
 use sc_pow::randomx::RandomxError;
 use sc_primitives::constants::{
     BLOCK_DIFFICULTY_WINDOW, CHAIN_ID_TESTNET, GENESIS_TIMESTAMP, MAX_BLOCK_SIZE,
-    SCHEME_ID_ML_DSA_87, SHARE_VERSION, TRANSACTION_SIGNATURE_CONTEXT, TRANSACTION_VERSION,
+    SCHEME_ID_ML_DSA_87, TRANSACTION_SIGNATURE_CONTEXT, TRANSACTION_VERSION,
 };
 use sc_primitives::{
-    Address, Block, BlockCandidate, Hash256, Network, Share, ShareHeader, Transaction,
+    Address, Block, BlockCandidate, Hash256, Network, RuleHeights, Share, ShareHeader, Transaction,
     TransactionBody, Wisps,
 };
 use tokio::runtime::Runtime;
@@ -214,8 +214,10 @@ pub fn make_share(chain: &Chain, miner: Address, now: u64, stale: bool) -> Share
 }
 
 /// `count` headers of a higher share version on the best block, as after a
-/// change of the rules (node Q170).
-pub fn newer_headers(chain: &Chain, count: usize) -> Vec<Share> {
+/// change of the rules (node Q170). Without `worked` they miss their
+/// difficulty, as those after a change of the proof of work do to a node that
+/// doesn't know it.
+pub fn newer_headers(chain: &Chain, count: usize, worked: bool) -> Vec<Share> {
     let best = chain.best_block();
     let mut window = chain.blocks().difficulty_window(best);
     let mut header = best.block().share_header.clone();
@@ -229,12 +231,13 @@ pub fn newer_headers(chain: &Chain, count: usize) -> Vec<Share> {
             state_root: Hash256::ZERO,
             block_difficulty: next_block_difficulty(&window).unwrap(),
         };
-        header.version = SHARE_VERSION + 1;
+        header.version = chain.rule_heights().newest_share_version() + 1;
         header.share_height += 1;
         header.prev_share = parent;
         header.timestamp += 120;
         header.block_commitment = block_candidate_id(&candidate);
-        header.nonce = u64::try_from(candidate.block_difficulty).unwrap();
+        let work = candidate.block_difficulty / if worked { 1 } else { 2 };
+        header.nonce = u64::try_from(work).unwrap();
         parent = share_id(&header);
         window.push(WindowEntry {
             timestamp: header.timestamp,
@@ -254,7 +257,16 @@ pub fn newer_headers(chain: &Chain, count: usize) -> Vec<Share> {
 /// Makes a node answer as one that has gone on by `count` blocks under rules
 /// today's nodes do not know. Its own chain stays as it is.
 pub fn play_newer(node: &mut Node, count: usize) {
-    let newer = newer_headers(node.chain(), count);
+    play(node, count, true);
+}
+
+/// The same with a proof of work that today's nodes can't confirm.
+pub fn play_newer_unconfirmed(node: &mut Node, count: usize) {
+    play(node, count, false);
+}
+
+fn play(node: &mut Node, count: usize, worked: bool) {
+    let newer = newer_headers(node.chain(), count, worked);
     let last = newer.last().expect("at least one");
     let (block, share) = (last.candidate.height, last.header.share_height);
     // The chain it shares with the others, oldest first, then the new part.
@@ -340,6 +352,69 @@ pub fn steady_chain(folder: &Folder, miners: &[Person], shares: usize) -> u64 {
     now
 }
 
+/// The rules under which uncles across a lost block count from the first share
+/// on (node Q177).
+pub const DEEP_UNCLES: RuleHeights = RuleHeights {
+    deep_uncles: Some(1),
+};
+
+/// Makes a chain under [`DEEP_UNCLES`]. Again and again the second miner's
+/// block, with two shares on it, loses to two blocks of the first. The third
+/// lists those shares, and finds the rest. Every other time they come late.
+/// Returns the time of the last share.
+pub fn chain_with_lost_blocks(folder: &Folder, miners: [&Person; 3], times: usize) -> u64 {
+    let storage = Storage::open(&folder.0).unwrap();
+    let mut chain =
+        Chain::with_rule_heights(Box::new(NativeRuntime), storage, DEEP_UNCLES).unwrap();
+    let mut now = GENESIS_TIMESTAMP;
+    let [winner, loser, lister] = miners.map(|miner| miner.address);
+    for time in 0..times {
+        let best = *chain.best_share().id();
+        let mut add = |on: Hash256, miner: Address, is_block: bool| {
+            now += 10;
+            let parent = chain.shares().get(&on).unwrap();
+            let block = chain.blocks().get(parent.newest_block()).unwrap();
+            let share_header = share_header_on(&chain, parent, miner, now).unwrap();
+            let candidate = candidate_on(&chain, block, &share_header, &[]).unwrap();
+            let mut block = Block {
+                share_header,
+                candidate,
+                transactions: Vec::new(),
+            };
+            hash_goal(&mut block);
+            if is_block {
+                return chain.add_block(&block, now, &mut FakePow).unwrap();
+            }
+            let mut header = block.share_header;
+            header.nonce = u64::try_from(header.share_difficulty).unwrap();
+            let candidate = block.candidate;
+            let share = Share { header, candidate };
+            chain.add_share(&share, now, &mut FakePow).unwrap()
+        };
+        let fork = add(best, lister, false);
+        let lose = |add: &mut dyn FnMut(Hash256, Address, bool) -> Hash256| {
+            let lost = add(fork, loser, true);
+            let lost = add(lost, loser, false);
+            add(lost, loser, false);
+        };
+        let comes_late = time % 2 == 1;
+        if !comes_late {
+            lose(&mut add);
+        }
+        let won = add(fork, winner, true);
+        let mut last = add(won, winner, true);
+        for share in 0..8 {
+            // By now its first share is too far below for the first rules too.
+            if comes_late && share == 4 {
+                lose(&mut add);
+            }
+            last = add(last, lister, false);
+        }
+    }
+    chain.storage().write_out().unwrap();
+    now
+}
+
 // ---- The network ----
 
 /// Three nodes that know each other, and the RPC of the first, as
@@ -389,7 +464,7 @@ fn start_node(mut config: Config, clock: &Arc<TestClock>) -> NodeHandle {
 impl Net {
     /// A network at the genesis block.
     pub fn at_genesis() -> Net {
-        Net::start(GENESIS_TIMESTAMP, || None)
+        Net::start(GENESIS_TIMESTAMP, Network::Testnet.rule_heights(), || None)
     }
 
     /// A network at the end of the prepared chain.
@@ -400,8 +475,13 @@ impl Net {
 
     /// A network whose nodes all start from a copy of the chain in `from`.
     pub fn going_on_from(name: &str, from: &Folder, now: u64) -> Net {
+        Net::going_on_under(name, from, now, Network::Testnet.rule_heights())
+    }
+
+    /// The same under rules that change at other heights.
+    pub fn going_on_under(name: &str, from: &Folder, now: u64, heights: RuleHeights) -> Net {
         let mut count = 0;
-        Net::start(now, move || {
+        Net::start(now, heights, move || {
             count += 1;
             let copy = Folder::new(&format!("{name}-node-{count}"));
             copy_files(&from.0, &copy.0);
@@ -409,7 +489,7 @@ impl Net {
         })
     }
 
-    fn start(now: u64, mut data: impl FnMut() -> Option<Folder>) -> Net {
+    fn start(now: u64, heights: RuleHeights, mut data: impl FnMut() -> Option<Folder>) -> Net {
         let clock = Arc::new(TestClock(AtomicU64::new(now)));
         let mut nodes: Vec<NodeHandle> = Vec::new();
         let mut folders = Vec::new();
@@ -420,6 +500,7 @@ impl Net {
                 folder.as_ref().map(|folder| folder.0.clone()),
                 seeds.collect(),
             );
+            config.rule_heights = heights;
             config.listen = vec![format!("/ip4/{}/tcp/0", fresh_ip()).parse().unwrap()];
             nodes.push(start_node(config, &clock));
             folders.extend(folder);

@@ -50,7 +50,7 @@ impl From<RpcError> for NodeError {
 /// An amount in wisps. SQLite's integers have 63 bits and a sign, which is
 /// far more than all the straw there will ever be. An amount that does not
 /// fit is refused.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Wisps(pub i64);
 
 impl<'de> Deserialize<'de> for Wisps {
@@ -128,6 +128,10 @@ pub struct Payouts {
     pub reward: Wisps,
     pub fees: Wisps,
     pub treasury: Wisps,
+    /// What nobody receives (node Q177). The reward and the fees hold it. A
+    /// node from before that rule doesn't send it.
+    #[serde(default)]
+    pub burned: Wisps,
     pub unlocks_at_height: u64,
     pub miners: Vec<Payout>,
 }

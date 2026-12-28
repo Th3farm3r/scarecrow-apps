@@ -25,6 +25,7 @@ export type NodeStatus = {
   clock_warning: boolean;
   /** The network has moved on to rules this version does not know. */
   outdated: boolean;
+  maybe_outdated: boolean;
   enough_memory_to_mine: boolean | null;
   own: boolean;
   data_dir: string;

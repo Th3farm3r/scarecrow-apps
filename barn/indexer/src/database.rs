@@ -13,14 +13,14 @@ use std::path::Path;
 
 use rusqlite::{Connection, OptionalExtension, Transaction as SqlTransaction, params};
 use sc_primitives::Network;
-use sc_primitives::constants::PAYOUT_WINDOW_SHARES;
+use sc_primitives::constants::{MAX_UNCLE_DEPTH, PAYOUT_WINDOW_SHARES};
 
 use crate::node::{Block, Payouts, Share, Tip};
 use crate::warnings::{Cause, Field, Measure, Rule, Thresholds, Warning, Work, judge};
 
 /// The version of `schema.sql`. A database of another version is refused and
 /// can be rebuilt: nothing is converted.
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -313,8 +313,8 @@ impl Writer<'_> {
         self.transaction
             .prepare_cached(
                 "INSERT INTO blocks (height, id, timestamp, reward, fees, treasury,
-                     unlocks_at_height)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                     burned, unlocks_at_height)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             )?
             .execute(params![
                 height,
@@ -323,6 +323,7 @@ impl Writer<'_> {
                 payouts.reward.0,
                 payouts.fees.0,
                 payouts.treasury.0,
+                payouts.burned.0,
                 payouts.unlocks_at_height,
             ])?;
         let mut insert = self.transaction.prepare_cached(
@@ -453,10 +454,14 @@ impl Writer<'_> {
         mut with: impl FnMut(u64, Work, Vec<Work>) -> Result<(), DatabaseError>,
     ) -> Result<(), DatabaseError> {
         let mut select = self.transaction.prepare_cached(
-            "SELECT uncle_index IS NULL, timestamp, miner, share_difficulty FROM shares
+            "SELECT uncle_index IS NULL, timestamp, miner, share_difficulty,
+                 chain_height - share_height <= ?2 AND EXISTS (
+                     SELECT 1 FROM shares AS parent
+                     WHERE parent.id = shares.prev_share AND parent.uncle_index IS NULL)
+             FROM shares
              WHERE chain_height >= ?1 ORDER BY chain_height, uncle_index DESC",
         )?;
-        let mut rows = select.query([from])?;
+        let mut rows = select.query([from, MAX_UNCLE_DEPTH])?;
         // The uncles come before the share that includes them.
         let mut uncles = Vec::new();
         while let Some(row) = rows.next()? {
@@ -464,6 +469,7 @@ impl Writer<'_> {
             let work = Work {
                 miner: row.get(2)?,
                 difficulty: difficulty.parse().map_err(|_| DatabaseError::Difficulty)?,
+                is_beside: row.get(4)?,
             };
             if row.get(0)? {
                 with(row.get(1)?, work, std::mem::take(&mut uncles))?;

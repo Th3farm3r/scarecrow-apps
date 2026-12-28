@@ -33,8 +33,17 @@ test("the home page shows the network as the node has it", async () => {
     (await barn.network.ask("get_account", now.treasury)).balance,
   );
   assert.ok(html.includes(`href="/block/${info.best_block.height}"`));
+  assert.deepEqual(now.peer_versions, info.peer_versions);
+  const [version] = Object.keys(info.peer_versions);
+  assert.ok(html.includes("Nodes, not hashrate.") && html.includes(version));
   assert.ok(html.includes(Number(info.block_difficulty).toLocaleString("en-US")));
-  for (const words of ["Test network", "Do not buy straw.", "Hashrate", "Treasury"]) {
+  for (const words of [
+    "Test network",
+    "Do not buy straw.",
+    "Hashrate",
+    "Treasury",
+    "burned",
+  ]) {
     assert.ok(html.includes(words), words);
   }
 });
@@ -56,6 +65,7 @@ test("a block shows its header, share, transactions and payouts", async () => {
     sorted(real.payouts.miners.map(({ address, amount }) => [address, amount])),
   );
   assert.equal(ours.unlocks_at_height, real.payouts.unlocks_at_height);
+  assert.equal(ours.burned, real.payouts.burned);
   const around = ours.shares_around.map((share) => share.height);
   assert.ok(around.includes(ours.share_height) && around.length > 3);
 

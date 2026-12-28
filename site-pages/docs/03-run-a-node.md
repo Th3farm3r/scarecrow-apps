@@ -58,6 +58,8 @@ In the answer, `best_block` holds the best block's height, `peers` is the number
 
 "The network has moved on to rules this version doesn't know. Get the newest release." means that the network's rules changed at a block announced ahead of time, and this version doesn't have the new ones. The node can't follow the chain any more. What it mines is lost, and after about two hours its miner stops by itself. Install the newest version from the [download page](/docs/download). Your keys and your straw stay as they are.
 
+"Your peers may run newer rules. Look for a new release." is a hint. Most of the nodes yours connected to offer blocks it can't check. That happens when the rules changed in a way this version can't recognize, but somebody could also fake it, so the miner goes on. Look at the [download page](/docs/download) for a newer version, and install it only from there.
+
 ## Keep it running
 
 On a Linux server, run the node as a service so it restarts with the machine. The repository's [docs/running-a-node.md](https://github.com/Th3farm3r/scarecrow/blob/main/docs/running-a-node.md) has a systemd service file and the steps. Keep the computer's clock synchronized: the network refuses blocks and shares stamped more than 60 seconds in the future.

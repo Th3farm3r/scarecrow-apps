@@ -121,9 +121,16 @@ export async function status() {
       hashrate: hashrate(view, now.time),
       average_block_time: averageBlockTime(view, now.time),
       miners_last_day: distinctMiners(view, now.time),
+      // What is burned never comes into being.
       issued:
         view.one<{ sum: string }>(
-          "SELECT CAST(COALESCE(SUM(reward), 0) AS TEXT) AS sum FROM blocks",
+          "SELECT CAST(COALESCE(SUM(reward - burned), 0) AS TEXT) AS sum FROM blocks",
+        )?.sum ?? "0",
+      burned_last_day:
+        view.one<{ sum: string }>(
+          `SELECT CAST(COALESCE(SUM(burned), 0) AS TEXT) AS sum FROM blocks
+           WHERE timestamp > ?`,
+          now.time - DAY,
         )?.sum ?? "0",
       treasury: treasuryAddress(view),
       warning: currentWarning(view),
@@ -141,6 +148,8 @@ export async function status() {
     block_difficulty: info?.block_difficulty ?? null,
     share_difficulty: info?.share_difficulty ?? null,
     node_syncing: info?.syncing ?? null,
+    /** What the connected nodes say they run: nodes, and not hashrate. */
+    peer_versions: info?.peer_versions ?? null,
     treasury_balance: account?.balance ?? null,
   };
 }
@@ -162,6 +171,8 @@ export function block(reference: string) {
       BlockSummary & {
         share_height: number;
         treasury: string;
+        /** What nobody receives, out of the reward and the fees. */
+        burned: string;
         unlocks_at_height: number;
         previous: string;
         tx_root: string;
@@ -172,7 +183,8 @@ export function block(reference: string) {
       }
     >(
       `SELECT summary.*, shares.chain_height AS share_height,
-          CAST(blocks.treasury AS TEXT) AS treasury, blocks.unlocks_at_height,
+          CAST(blocks.treasury AS TEXT) AS treasury,
+          CAST(blocks.burned AS TEXT) AS burned, blocks.unlocks_at_height,
           shares.prev_block AS previous, shares.tx_root, shares.state_root,
           shares.block_difficulty, shares.share_difficulty, shares.nonce
        FROM (${BLOCKS} WHERE ${byHeight ? "blocks.height" : "blocks.id"} = ?) AS summary

@@ -1067,6 +1067,7 @@ impl Engine {
             status.node.peers = info.peers;
             status.node.clock_warning = info.clock_warning;
             status.node.outdated = info.outdated;
+            status.node.maybe_outdated = info.maybe_outdated;
             status.node.enough_memory_to_mine = info.enough_memory_to_mine;
         });
         self.steer_miner(&node, state).await

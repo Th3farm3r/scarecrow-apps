@@ -1474,3 +1474,18 @@ there is now `scarecrow-wallet-<version>-windows-x86_64.zip`.
   into its folder.
 - **The documentation** is inside the wallet's program, so it follows with the
   next change of the program, and 0.1.1's programs stay the tested ones.
+
+### Q107. A library withdrawn by its author, between the check and the release (2026-12-28)
+
+`field-offset` 0.3.6 was withdrawn on 27 December at 20:18 UTC. Its
+`apply_mut` let safe code keep a reference to memory that is gone. Version
+0.3.8 repairs it.
+
+- **The wallet does not use that function.** Only `gtk` names the crate, on
+  Linux, in one function for windows made from templates, which reads a number
+  from it and never calls `apply_mut`. Neither Tauri nor the wallet uses such
+  templates. So 0.1.1, built and signed with 0.3.6, is not touched by the fault.
+- **The lock file moves to 0.3.8** right after 0.1.1's tag.
+- **The whole check here passed that day and GitHub's failed,** on the same
+  commit: the list of crates kept here was older. Before a release, GitHub's
+  run on the commit counts too, and it is looked at before the lists go out.

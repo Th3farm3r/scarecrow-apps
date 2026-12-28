@@ -1,8 +1,7 @@
 name: Packages
 
-# The wallet's packages: built twice and compared, then installed and started.
-# By hand, because it takes long. The files are kept with the run only once
-# all of that has passed (Q88).
+# Test only, never merged: the published 0.1.1 on a Windows without WebView2,
+# and notifications with and without the installer's entry in the Start menu.
 on:
   workflow_dispatch:
 
@@ -10,147 +9,28 @@ permissions:
   contents: read
 
 jobs:
-  linux:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Build the packages twice
-        run: |
-          wallet/release/build.sh "$RUNNER_TEMP/first"
-          wallet/release/build.sh "$RUNNER_TEMP/second"
-      - name: Compare the two builds
-        run: diff --recursive "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
-      - name: Install and start them on clean systems
-        run: |
-          for system in docker.io/library/debian:12 docker.io/library/debian:13 \
-            docker.io/library/ubuntu:22.04 docker.io/library/ubuntu:24.04; do
-            wallet/release/linux/try-package.sh "$system" "$RUNNER_TEMP"/first/*.deb
-            wallet/release/linux/try-package.sh "$system" "$RUNNER_TEMP"/first/*.AppImage
-          done
-          wallet/release/linux/try-package.sh registry.fedoraproject.org/fedora:43 "$RUNNER_TEMP"/first/*.AppImage
-      - name: Name the files after their version and commit
-        id: name
-        run: |
-          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
-          echo "files=scarecrow-wallet-${version}-linux-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
-      - name: Keep the files
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: ${{ steps.name.outputs.files }}
-          path: ${{ runner.temp }}/first
-
-  windows:
+  bare-windows:
     runs-on: windows-2025
-    timeout-minutes: 90
-    defaults:
-      run:
-        shell: bash
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Install Node.js, checked against its SHA-256
-        run: ci/install-node.sh
-      - name: Install the pinned toolchain
-        run: rustup show active-toolchain || rustup toolchain install
-      - name: Install NASM, which AWS-LC's Windows code is written for
-        run: ci/install-nasm.sh
-      - name: Build the installer and the zip file twice
-        run: |
-          wallet/release/build-windows.sh "$RUNNER_TEMP/first"
-          wallet/release/build-windows.sh "$RUNNER_TEMP/second"
-      - name: Install it, start it, and remove it
+      - name: Notifications, before anything is installed
+        shell: powershell
+        run: ci/try-toast.ps1 "nothing installed"
+      - name: Without WebView2
         shell: pwsh
-        run: |
-          $installer = (Get-Item "$env:RUNNER_TEMP\first\*-setup.exe").FullName
-          wallet\release\windows\try-installer.ps1 $installer "$env:RUNNER_TEMP\pictures"
-      - name: Start it from the zip file, without the installer
-        shell: pwsh
-        run: |
-          $zip = (Get-Item "$env:RUNNER_TEMP\first\*-windows-x86_64.zip").FullName
-          wallet\release\windows\try-zip.ps1 $zip "$env:RUNNER_TEMP\pictures"
-      - name: Compare the two builds
-        run: diff --recursive "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
+        run: ci/try-bare.ps1 "$env:RUNNER_TEMP\pictures"
+      - name: Notifications, with the installer's entry
+        if: always()
+        shell: powershell
+        run: ci/try-toast.ps1 "after the installer"
+      - name: Notifications, with a registered name of its own
+        if: always()
+        shell: powershell
+        run: ci/try-toast.ps1 "registered" -Register
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: pictures-installer-${{ github.sha }}
+          name: pictures-bare
           path: ${{ runner.temp }}/pictures
-      - name: Name the files after their version and commit
-        id: name
-        run: |
-          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
-          echo "files=scarecrow-wallet-${version}-windows-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
-      - name: Keep the files
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: ${{ steps.name.outputs.files }}
-          path: |
-            ${{ runner.temp }}/first
-            ${{ runner.temp }}/second/SHA256SUMS-windows
-            ${{ runner.temp }}/second/PROGRAMS-SHA256SUMS-windows
-
-  wallet-on-windows:
-    # The native side's tests, with the stand-in node.
-    runs-on: windows-2025
-    timeout-minutes: 90
-    defaults:
-      run:
-        shell: bash
-    env:
-      CARGO_PROFILE_DEV_DEBUG: "0"
-      CARGO_INCREMENTAL: "0"
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Install Node.js, checked against its SHA-256
-        run: ci/install-node.sh
-      - name: Install the pinned toolchain
-        run: rustup show active-toolchain || rustup toolchain install
-      - name: Install NASM, which AWS-LC's Windows code is written for
-        run: ci/install-nasm.sh
-      # The tests' times follow the machine that GitHub gives: see Q63.
-      - name: The runner's processor and memory
-        shell: pwsh
-        run: |
-          Get-CimInstance Win32_Processor | Format-List Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed
-          "{0:N1} GB of memory" -f ((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
-      - name: Build the interface, which the program holds
-        run: |
-          corepack enable pnpm
-          pnpm install --frozen-lockfile --filter '@scarecrow/wallet...'
-          pnpm --filter @scarecrow/wallet build
-      - name: Lints
-        run: cargo clippy -p scarecrow-wallet -p scarecrow-away -p scarecrow-tied -p local-network --all-targets --locked -- -D warnings
-      - name: How long the disks take to flush, as the node does after each share
-        env:
-          WORK: ${{ runner.temp }}
-        run: |
-          python - "$TEMP" "$WORK" <<'END'
-          import os, sys, time
-          for folder in sys.argv[1:]:
-              path = os.path.join(folder, "flush.bin")
-              with open(path, "wb") as file:
-                  start = time.perf_counter()
-                  for _ in range(200):
-                      file.write(bytes(4096))
-                      file.flush()
-                      os.fsync(file.fileno())
-                  print(f"{folder[:2]} {(time.perf_counter() - start) * 5:.2f} ms a flush")
-              os.remove(path)
-          END
-      # The tests keep their chains on the disk that flushes faster. That alone
-      # does not make them quick enough: see Q63 in DECISIONS.md.
-      - name: Tests
-        env:
-          TEMP: ${{ runner.temp }}
-          TMP: ${{ runner.temp }}
-        run: |
-          cargo build --locked -p local-network
-          cargo test --locked -p scarecrow-wallet --no-fail-fast
-      - name: The real node under the wallet
-        env:
-          TEMP: ${{ runner.temp }}
-          TMP: ${{ runner.temp }}
-        run: |
-          wallet/build-node.sh
-          cargo test --locked -p scarecrow-wallet --test real_node -- --ignored

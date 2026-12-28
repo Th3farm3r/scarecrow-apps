@@ -54,7 +54,7 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - name: Install NASM, which AWS-LC's Windows code is written for
         run: ci/install-nasm.sh
-      - name: Build the installer twice
+      - name: Build the installer and the zip file twice
         run: |
           wallet/release/build-windows.sh "$RUNNER_TEMP/first"
           wallet/release/build-windows.sh "$RUNNER_TEMP/second"
@@ -63,6 +63,11 @@ jobs:
         run: |
           $installer = (Get-Item "$env:RUNNER_TEMP\first\*-setup.exe").FullName
           wallet\release\windows\try-installer.ps1 $installer "$env:RUNNER_TEMP\pictures"
+      - name: Start it from the zip file, without the installer
+        shell: pwsh
+        run: |
+          $zip = (Get-Item "$env:RUNNER_TEMP\first\*-windows-x86_64.zip").FullName
+          wallet\release\windows\try-zip.ps1 $zip "$env:RUNNER_TEMP\pictures"
       - name: Compare the two builds
         run: diff --recursive "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
       - name: Keep the pictures

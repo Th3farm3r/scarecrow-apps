@@ -1,5 +1,6 @@
 #!/bin/sh
-# Builds the wallet's Windows installer of the current commit. GitHub Actions
+# Builds the wallet's Windows installer of the current commit, and a zip file
+# with the same programs for those who want no installer (Q106). GitHub Actions
 # runs it on a Windows runner. It also runs in Git Bash on a Windows machine
 # with rustup, Python 3, NASM, the Node.js of .nvmrc and the C++ tools of
 # Visual Studio.
@@ -114,8 +115,19 @@ version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Car
 name=scarecrow-wallet-$version-windows-x86_64-setup.exe
 cp "$built"/bundle/nsis/*-setup.exe "$out/$name"
 
+echo "== The zip file"
+folder=scarecrow-wallet-$version-windows-x86_64
+mkdir -p "$root/zip/$folder"
+cp "$built/scarecrow-wallet.exe" "$node_files/scarecrowd.exe" \
+    wallet/release-files/THIRD-PARTY-LICENCES.txt wallet/release/windows/README.txt "$root/zip/$folder/"
+cp LICENSE-MIT "$root/zip/$folder/LICENSE-MIT.txt"
+cp LICENSE-APACHE "$root/zip/$folder/LICENSE-APACHE.txt"
+# The node's own script: sorted names, one time, one set of permissions.
+python -I "$(windows "$root/node/release/zip.py")" "$(windows "$root/zip")" \
+    "$(windows "$out/$folder.zip")" "$SOURCE_DATE_EPOCH"
+
 list() { sha256sum "$@" | sed 's/ \*/  /'; }
-(cd "$out" && list "$name" > SHA256SUMS-windows)
+(cd "$out" && list "$name" "$folder.zip" > SHA256SUMS-windows)
 mkdir "$root/programs"
 cp "$built/scarecrow-wallet.exe" "$node_files/scarecrowd.exe" "$root/programs/"
 (cd "$root/programs" && list scarecrow-wallet.exe scarecrowd.exe > "$out/PROGRAMS-SHA256SUMS-windows")

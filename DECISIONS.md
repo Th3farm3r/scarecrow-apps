@@ -1447,3 +1447,30 @@ graph, and `cargo-audit` reads the whole lock file: both report it all the same.
   what is built for each of the two systems, and fails if `zbus` is among it.
 - **It goes as soon as it can:** when `zbus` 5 has a repaired version, or the
   plugin no longer names `zbus`.
+
+### Q106. The wallet for Windows without an installer (2026-12-28)
+
+The Farmer asked for it: not everybody wants to run an installer, and the only
+zip file for Windows was the node's, which has no window. Beside the installer
+there is now `scarecrow-wallet-<version>-windows-x86_64.zip`.
+
+- **The same programs, byte for byte,** as the installer holds, with the
+  licences and a `README.txt`. `PROGRAMS-SHA256SUMS` names them once for both,
+  and `SHA256SUMS` names the zip file. The node's `zip.py` writes it, so two
+  builds give the same bytes.
+- **On the wallet's page, not in the node's zip file.** The node's repository
+  does not know the wallet, which is built from it.
+- **The keys stay where they are,** in `%LOCALAPPDATA%\com.donotbuystraw.wallet`,
+  as with the installer. Someone can go from one to the other and keeps the
+  wallet, and the lock lets only one run. A wallet that keeps its keys beside
+  the program would lose them with a deleted folder, or carry them on a stick.
+- **What it lacks:** the entry in the Start menu, WebView2 where it is missing,
+  and the uninstaller, which would take the start with the computer away. The
+  `README.txt` says what to do. Without the entry, Windows may not show the
+  wallet's notifications: this is not tried yet.
+- **Tried on each run of Packages** (`try-zip.ps1`): unpacked into a folder with
+  a space and an umlaut in its name, its node marked as coming from the
+  internet, it starts its window and its own node, ends both, and writes nothing
+  into its folder.
+- **The documentation** is inside the wallet's program, so it follows with the
+  next change of the program, and 0.1.1's programs stay the tested ones.

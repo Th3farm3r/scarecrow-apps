@@ -1535,7 +1535,7 @@ there is now `scarecrow-wallet-<version>-windows-x86_64.zip`.
 - **Before a release, GitHub's run on the very commit counts too,** and it is
   looked at before the lists go out to be signed.
 
-### Q108. The repaired `zbus`, and no exception any more (2026-12-31)
+### Q108. The repaired `zbus` and `ws`, and no exception any more (2026-12-31)
 
 RUSTSEC-2026-0740 and RUSTSEC-2026-0741, new on this day, name `zbus` before
 5.19.2 and 6.10.0 and `zvariant` before 5.15.2: a message can use up memory, end
@@ -1546,3 +1546,8 @@ version, so the lock file goes to `zbus` 5.19.2 and 6.11.1 and `zvariant` 5.15.2
   (Q105), 0.1.1 included.
 - **The exception of Q105 is gone,** and with it the look at what is built for
   each system: the lock file holds no version that an advisory names.
+- **The bot's `ws` goes from 8.23.2 to 8.23.4** in the same change, for
+  GHSA-25qv-j4h4-x525 and GHSA-8862-65x6-997w: whoever is at the other end of
+  its connection could keep it busy for seconds with odd frames. That is
+  Discord's own server alone, so the bot that runs now needs no hurry. It gets
+  this with its next pack.

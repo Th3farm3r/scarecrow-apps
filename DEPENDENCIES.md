@@ -97,5 +97,5 @@ The local network in `testing/` runs real nodes for the tests: `sc-net`, `sc-nod
 `sc-sharechain` and `sc-pow` from the node's repository, at the same commit. They bring in libp2p,
 and with it `paste`, which is no longer maintained (RUSTSEC-2024-0436).
 
-The bot's tests run a small Discord of their own, with `ws` 8.23.2 as its gateway. The bot's
+The bot's tests run a small Discord of their own, with `ws` 8.23.4 as its gateway. The bot's
 database is the SQLite built into Node.js.

@@ -1482,6 +1482,7 @@ graph, and `cargo-audit` reads the whole lock file: both report it all the same.
   what is built for each of the two systems, and fails if `zbus` is among it.
 - **It goes as soon as it can:** when `zbus` 5 has a repaired version, or the
   plugin no longer names `zbus`.
+- **Gone since 2026-12-31** (Q108).
 
 ### Q106. The wallet for Windows without an installer (2026-12-28)
 
@@ -1533,3 +1534,15 @@ there is now `scarecrow-wallet-<version>-windows-x86_64.zip`.
   fetch index` it still passes.
 - **Before a release, GitHub's run on the very commit counts too,** and it is
   looked at before the lists go out to be signed.
+
+### Q108. The repaired `zbus`, and no exception any more (2026-12-31)
+
+RUSTSEC-2026-0740 and RUSTSEC-2026-0741, new on this day, name `zbus` before
+5.19.2 and 6.10.0 and `zvariant` before 5.15.2: a message can use up memory, end
+the connection to D-Bus or cause a panic. Both lines now have a repaired
+version, so the lock file goes to `zbus` 5.19.2 and 6.11.1 and `zvariant` 5.15.2.
+
+- **No wallet was open to it.** Neither crate is built for Linux or for Windows
+  (Q105), 0.1.1 included.
+- **The exception of Q105 is gone,** and with it the look at what is built for
+  each system: the lock file holds no version that an advisory names.

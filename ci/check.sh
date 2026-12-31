@@ -78,22 +78,12 @@ cargo deny check bans licenses sources
 pnpm -r licenses list --json | node ci/js-licences.mjs
 
 step "Advisories"
-# cargo-deny joins the systems into one graph, and cargo-audit reads the whole
-# lock file. So both name zbus, which a plugin for Windows would bring on Linux
-# only. The exception holds while it is built for neither (Q105).
-for target in x86_64-unknown-linux-gnu x86_64-pc-windows-msvc; do
-    tree=$(cargo tree --locked --workspace --all-features --target "$target" --prefix none)
-    if printf '%s\n' "$tree" | grep '^zbus v'; then
-        echo "zbus is built for $target: the exception for RUSTSEC-2026-0724 must go"
-        exit 1
-    fi
-done
 # cargo-deny takes what crates.io said when each crate was last asked for here,
 # and misses a crate withdrawn since. This asks again, and changes nothing. Its
 # own "fetch index" does not (Q107).
 cargo update --dry-run --quiet
 cargo deny check advisories
-cargo audit --ignore RUSTSEC-2026-0724
+cargo audit
 pnpm audit
 
 printf '\nAll checks passed.\n'

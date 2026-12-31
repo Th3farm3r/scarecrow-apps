@@ -7,10 +7,6 @@ targets = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"]
 
 [advisories]
 yanked = "deny"
-# Only what ci/check.sh proves to be in none of the programs (Q105).
-ignore = [
-    { id = "RUSTSEC-2026-0724", reason = "zbus is built for neither system" },
-]
 
 [licenses]
 # Extend this list only with a matching entry in DEPENDENCIES.md.

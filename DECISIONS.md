@@ -1575,3 +1575,10 @@ the bot alone, and nothing ever wrote in it. The Farmer asked for the letter on
   so far are those of the moment.
 - **If GitHub is away** the letter waits for it for three hours, and then goes
   without its lines. If the Barn is away it waits for as long as it is Monday.
+
+### Q110. `zbus` repaired once more (2027-01-01)
+
+RUSTSEC-2026-0752, new on this day, names `zbus` before 5.19.3 and 6.12.0: a
+program that offers a service on D-Bus could lock up. The wallet offers none,
+and neither version is built into it for Linux or for Windows, as with Q108. The
+lock file goes to 5.19.3 and 6.12.0.

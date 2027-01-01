@@ -22,6 +22,7 @@ export interface Config {
     log: string;
     appeals: string;
     rules: string;
+    letter: string;
   };
   roles: { helper: string; newcomer: string };
   barn: { api: string; page: string };
@@ -44,6 +45,7 @@ export const DEFAULTS: Config = {
     log: "mod-log",
     appeals: "appeals",
     rules: "rules",
+    letter: "weekly-letter",
   },
   roles: { helper: "Helper", newcomer: "Newcomer" },
   barn: { api: "http://127.0.0.1:28300", page: "https://barn.donotbuystraw.com" },

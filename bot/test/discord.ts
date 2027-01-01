@@ -107,6 +107,7 @@ export class Discord {
       "appeals",
       "mod-log",
       "mining",
+      "weekly-letter",
     ]) {
       this.channels.set(name, idAt(OLD));
     }

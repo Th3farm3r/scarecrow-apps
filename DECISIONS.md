@@ -1551,3 +1551,27 @@ version, so the lock file goes to `zbus` 5.19.2 and 6.11.1 and `zvariant` 5.15.2
   its connection could keep it busy for seconds with odd frames. That is
   Discord's own server alone, so the bot that runs now needs no hurry. It gets
   this with its next pack.
+
+### Q109. The bot's weekly letter (2027-01-01)
+
+The Discord server has had a channel `#weekly-letter` since it was set up, for
+the bot alone, and nothing ever wrote in it. The Farmer asked for the letter on
+1 January 2027.
+
+- **Every Monday at 17:00 UTC,** in the channel of the setting
+  `channels.letter`. If there is none, the bot says so in `#mod-log` and does
+  everything else.
+- **Its lines are written by people, not by the bot's model,** in
+  `bot/letters/<Monday>.md` of this repository, and pushed to `main` only after
+  the Farmer approved them. The bot reads that file from GitHub when the letter
+  is due. So no week needs a command on the server. Without a file the letter
+  has its numbers alone.
+- **Whoever could write to `main` could write in the letter,** as they could
+  publish a release page. Links go to the project's places only (Q91), nobody is
+  mentioned, and the lines are cut at 1,300 letters.
+- **The numbers are the week's:** the blocks since the first one that is not
+  older than seven days, the time between them, the warnings that began, and
+  reorganizations deeper than 3 blocks. The hashrate, the miners and the straw
+  so far are those of the moment.
+- **If GitHub is away** the letter waits for it for three hours, and then goes
+  without its lines. If the Barn is away it waits for as long as it is Monday.

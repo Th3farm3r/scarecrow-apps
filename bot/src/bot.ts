@@ -20,6 +20,7 @@ import { Away, type Barn, type Status } from "./barn.ts";
 import { Commands, commandList } from "./commands.ts";
 import type { Config } from "./config.ts";
 import type { Topic } from "./knowledge.ts";
+import { Letter, type Lines } from "./letter.ts";
 import { ownLinksOnly } from "./links.ts";
 import { Moderation, type Place } from "./moderation.ts";
 import { CHAIN_FACTS, Network } from "./network.ts";
@@ -35,6 +36,7 @@ import {
   helperIsDeaf,
   NOT_STARTED,
   nobodyHelps,
+  noLetter,
   phraseAlert,
   SPENT,
   TROUBLE,
@@ -64,6 +66,8 @@ export interface Parts {
   welcome: string;
   /** The newest release of a repository. */
   newestRelease: (repository: string) => Promise<Release | null>;
+  /** The project's lines for the weekly letter of a day. */
+  lines: Lines;
   reports: string;
   now: () => number;
   /** Where Discord is. A test has its own. */
@@ -101,6 +105,7 @@ export class Bot {
   private readonly timers: NodeJS.Timeout[] = [];
   private moderation: Moderation | undefined;
   private network: Network | undefined;
+  private letter: Letter | undefined;
   private rules = "";
 
   constructor(parts: Parts) {
@@ -143,7 +148,9 @@ export class Bot {
   }
 
   /** Finds the channels and roles it needs, and says which are missing. */
-  private async place(): Promise<Place & { status: TextChannel; rules: TextChannel }> {
+  private async place(): Promise<
+    Place & { status: TextChannel; rules: TextChannel; letter: TextChannel | null }
+  > {
     const { config } = this.parts;
     const guild = await this.client.guilds.fetch(config.server);
     const channels = await guild.channels.fetch();
@@ -163,8 +170,11 @@ export class Bot {
     };
     const { help, chat, appeals } = config.channels;
     for (const name of [help, ...chat, appeals]) channel(name);
+    // Without the letter's channel it does everything else.
+    const letter = channels.find((one) => one?.name === config.channels.letter);
     const place = {
       guild,
+      letter: letter instanceof TextChannel ? letter : null,
       log: channel(config.channels.log),
       status: channel(config.channels.status),
       rules: channel(config.channels.rules),
@@ -213,6 +223,22 @@ export class Bot {
         await place.status.send(text);
       },
     });
+    const { letter } = place;
+    if (letter) {
+      this.letter = new Letter({
+        barn,
+        store,
+        now,
+        page: config.barn.page,
+        lines: this.parts.lines,
+        post: async (text) => {
+          await letter.send(text);
+        },
+      });
+    } else {
+      console.error(`warning: ${noLetter(config.channels.letter)}`);
+      await place.log.send(noLetter(config.channels.letter));
+    }
     await this.readRules(place.rules);
     await place.guild.commands.set(commandList(topics));
 
@@ -260,6 +286,7 @@ export class Bot {
       every(5, () => this.tick());
       every(15, () => this.lookAtNetwork());
       every(600, () => this.lookForReleases());
+      every(600, () => this.lookAtLetter());
       every(600, () => this.readRules(place.rules));
       every(600, tour);
     }
@@ -313,6 +340,16 @@ export class Bot {
       await this.network?.look();
     } catch (error) {
       if (!(error instanceof Away)) throw error;
+    }
+  }
+
+  async lookAtLetter() {
+    if (!this.parts.config.started) return;
+    try {
+      await this.letter?.look();
+    } catch (error) {
+      // It tries again in ten minutes, and the letter waits that long.
+      console.error(`the letter: ${error}`);
     }
   }
 

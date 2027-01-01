@@ -18,7 +18,8 @@ For the Farmer. The bot runs on the Barn's server as its own system user,
 
 1. These text channels must exist: `#rules`, `#general`, `#off-topic`,
    `#wallet-and-node-help`, `#network-status`, `#appeals` and `#mod-log`.
-   Only the bot writes in `#network-status`. Only Helpers and the bot see
+   Only the bot writes in `#network-status`, and in `#weekly-letter` if there
+   is one: without it the bot posts no letter, and says so in `#mod-log`. Only Helpers and the bot see
    `#mod-log` and write there, and Helpers type `/undo` in it.
 2. Two roles must exist: `Helper` and `Newcomer`. In every public channel, deny
    `Newcomer` the permission **Send Messages**. For `Helper`, switch on **Allow
@@ -123,6 +124,9 @@ moment is not news.
 
 ## Later
 
+- **The weekly letter** goes to `#weekly-letter` every Monday at 17:00 UTC. Its
+  numbers come from the Barn, and its lines from `bot/letters/` in the
+  repository, which has a file for each Monday once the Farmer approved it.
 - **A wrong action:** a Helper types `/undo` with its number from `#mod-log`.
 - **A new scam:** add a line to `scam-patterns.txt`. The bot reads it again by
   itself.

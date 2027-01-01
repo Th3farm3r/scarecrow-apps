@@ -7,6 +7,7 @@ import { Barn } from "./barn.ts";
 import { Bot } from "./bot.ts";
 import { readConfig } from "./config.ts";
 import { knowledge, readTopics } from "./knowledge.ts";
+import { linesOn } from "./letter.ts";
 import { newestRelease } from "./releases.ts";
 import { Patterns } from "./rules.ts";
 import { bindSource, sourceAddress, sourceProblem } from "./source.ts";
@@ -68,6 +69,7 @@ const bot = new Bot({
   topics,
   welcome: readFileSync(own("../welcome.md"), "utf8"),
   newestRelease: (repository) => newestRelease("https://api.github.com", repository),
+  lines: (day) => linesOn("https://raw.githubusercontent.com", day),
   reports: join(state, "reports"),
   now,
 });

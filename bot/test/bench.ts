@@ -147,6 +147,8 @@ export async function startBench(options: Options = {}) {
     barn: { ...DEFAULTS.barn, api: options.barn ?? "http://127.0.0.1:9" },
   };
   const releases = new Map<string, Release>();
+  /** The lines of each day's letter. An error is GitHub being away. */
+  const lines = new Map<string, string | Error>();
   const topics = readTopics(root);
   let store: Store;
   let bot: Bot;
@@ -170,6 +172,11 @@ export async function startBench(options: Options = {}) {
       topics,
       welcome: readFileSync(join(root, "bot/welcome.md"), "utf8"),
       newestRelease: async (repository) => releases.get(repository) ?? null,
+      lines: async (day) => {
+        const found = lines.get(day) ?? null;
+        if (found instanceof Error) throw found;
+        return found;
+      },
       reports: join(folder, "reports"),
       now,
       discord: discord.base,
@@ -188,6 +195,7 @@ export async function startBench(options: Options = {}) {
     model,
     config,
     releases,
+    lines,
     start,
     end,
     get bot() {

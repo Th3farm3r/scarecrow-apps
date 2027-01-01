@@ -105,6 +105,10 @@ export function fit(text: string, most = 1900): string {
 export const helperIsDeaf = (role: string) =>
   `My alerts notify nobody: the role ${role} cannot be mentioned. Server Settings, Roles, ${role}: switch on "Allow anyone to @mention this role".`;
 
+/** The letter has nowhere to go. */
+export const noLetter = (channel: string) =>
+  `I post no weekly letter: there is no text channel #${channel}.`;
+
 /** A mention of a role reaches its members only, and not the server's owner. */
 export const nobodyHelps = (role: string) =>
   `My alerts notify nobody: no person has the role ${role}. Owning the server does not count. Give the role to whoever should hear them.`;

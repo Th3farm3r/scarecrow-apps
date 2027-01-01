@@ -1566,6 +1566,8 @@ the bot alone, and nothing ever wrote in it. The Farmer asked for the letter on
   the Farmer approved them. The bot reads that file from GitHub when the letter
   is due. So no week needs a command on the server. Without a file the letter
   has its numbers alone.
+- **No formatter touches these files** (`biome.json`): the Farmer approved them
+  as they are, and Discord shows every blank line.
 - **Whoever could write to `main` could write in the letter,** as they could
   publish a release page. Links go to the project's places only (Q91), nobody is
   mentioned, and the lines are cut at 1,300 letters.
